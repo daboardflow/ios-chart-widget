@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Field AR Diagnostic HUD</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: #000; color: #fff; overflow: hidden; height: 100dvh; width: 100vw; }
+    #camera { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+    .hud { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; pointer-events: none; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(10px); padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(56, 189, 248, 0.35); pointer-events: auto; }
+    .badge { font-size: 12px; font-weight: 700; color: #38bdf8; letter-spacing: 0.5px; }
+    .reticle-wrap { position: relative; width: 260px; height: 260px; margin: auto; border: 2px dashed rgba(56, 189, 248, 0.75); border-radius: 20px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; }
+    .reticle-label { font-size: 11px; background: rgba(0,0,0,0.65); padding: 4px 10px; border-radius: 999px; color: #e2e8f0; }
+    .callout-card { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(12px); border-left: 4px solid #22c55e; padding: 12px 14px; border-radius: 12px; margin-bottom: 12px; pointer-events: auto; }
+    .callout-title { font-size: 13px; font-weight: 700; color: #4ade80; margin-bottom: 4px; }
+    .callout-body { font-size: 12px; line-height: 1.4; color: #f1f5f9; }
+    .controls { display: flex; gap: 10px; pointer-events: auto; }
+    button { flex: 1; padding: 14px; border: none; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; }
+    .btn-primary { background: #0284c7; color: #fff; }
+    .btn-secondary { background: rgba(30, 41, 59, 0.9); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3); }
+  </style>
+</head>
+<body>
+  <video id="camera" autoplay playsinline muted></video>
+  <canvas id="snapshot" style="display:none;"></canvas>
+
+  <div class="hud">
+    <div class="top-bar">
+      <span class="badge">LIVE FIELD AR • HVAC MODE</span>
+      <span id="status" style="font-size:12px; color:#94a3b8;">Initializing camera...</span>
+    </div>
+
+    <div class="reticle-wrap">
+      <span class="reticle-label">Align Rating Plate, QR, or Contactor</span>
+    </div>
+
+    <div>
+      <div class="callout-card" id="overlayCard">
+        <div class="callout-title" id="cardTitle">Ready for Visual Inspection</div>
+        <div class="callout-body" id="cardBody">Point rear camera at unit nameplate, wiring diagram, or control board and tap Capture Frame to query AI Vault.</div>
+      </div>
+
+      <div class="controls">
+        <button class="btn-secondary" id="toggleMode">Mode: Circuit Check</button>
+        <button class="btn-primary" id="captureBtn">Capture & Analyze</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const video = document.getElementById('camera');
+    const canvas = document.getElementById('snapshot');
+    const statusEl = document.getElementById('status');
+    const cardTitle = document.getElementById('cardTitle');
+    const cardBody = document.getElementById('cardBody');
+    const modes = ['Circuit Check', 'QR Equipment Passport', 'Nameplate OCR'];
+    let modeIdx = 0;
+
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false
+        });
+        video.srcObject = stream;
+        statusEl.textContent = 'Rear Cam Active';
+      } catch (err) {
+        statusEl.textContent = 'Camera Blocked (HTTPS required)';
+        cardTitle.textContent = 'Camera Permission Needed';
+        cardBody.textContent = 'Serve over HTTPS (e.g., GitHub Pages) and allow Safari camera access.';
+      }
+    }
+
+    document.getElementById('toggleMode').onclick = (e) => {
+      modeIdx = (modeIdx + 1) % modes.length;
+      e.target.textContent = `Mode: ${modes[modeIdx]}`;
+    };
+
+    document.getElementById('captureBtn').onclick = () => {
+      if (!video.videoWidth) return;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+      // Hook: POST jpegDataUrl + active mode to your Tailscale/LLM or OCR endpoint
+      cardTitle.textContent = `Frame Captured (${modes[modeIdx]})`;
+      cardBody.textContent = `Image ready (${Math.round(jpegDataUrl.length / 1024)} KB). Connect this payload to your Tailscale/Mesa + Vision LLM webhook to return live pinouts and test-point steps.`;
+    };
+
+    startCamera();
+  </script>
+</body>
+</html>
