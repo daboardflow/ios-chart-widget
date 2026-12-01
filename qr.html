@@ -1,1 +1,209 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Desert Air Pros • AR QR to Wiring Diagram Demo</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; }
+    body { background: #070b14; color: #f8fafc; min-height: 100dvh; width: 100vw; overflow-x: hidden; display: flex; flex-direction: column; }
+
+    .top-bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(12px); padding: 10px 14px; border-bottom: 1px solid rgba(56, 189, 248, 0.3); }
+    .brand-title { font-size: 12px; font-weight: 800; color: #38bdf8; letter-spacing: 0.7px; }
+    .brand-sub { font-size: 11px; color: #cbd5e1; }
+    .status-pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.45); }
+    .status-pill.locked { background: rgba(34, 197, 94, 0.2); color: #4ade80; border-color: rgba(74, 222, 128, 0.45); }
+
+    .stage { position: relative; width: 100%; height: 56dvh; min-height: 320px; background: #020617; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .scene-img { width: 100%; height: 100%; object-fit: cover; transition: all 0.25s ease; }
+    .scene-img.diagram-mode { object-fit: contain; background: #ffffff; }
+
+    .ar-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; }
+    .reticle { position: relative; width: 210px; height: 210px; margin: auto; border: 2px solid rgba(56, 189, 248, 0.85); border-radius: 18px; box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.25), 0 0 24px rgba(56, 189, 248, 0.35); transition: all 0.25s ease; }
+    .reticle.scanning { border-color: #fbbf24; box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.35), 0 0 28px rgba(251, 191, 36, 0.55); }
+    .reticle.matched { border-color: #22c55e; box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.2), 0 0 32px rgba(34, 197, 94, 0.75); transform: scale(1.04); }
+    .laser { position: absolute; left: 8%; right: 8%; height: 2px; background: linear-gradient(90deg, transparent, #38bdf8, transparent); top: 12px; animation: sweep 2s infinite ease-in-out; }
+    @keyframes sweep { 0%, 100% { top: 12px; opacity: 0.4; } 50% { top: 190px; opacity: 1; } }
+
+    .qr-badge-box { position: absolute; right: 12px; bottom: 12px; pointer-events: auto; background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55); }
+    .qr-badge-box.hidden { display: none; }
+    #qrCanvas, #qrFallbackImg { width: 76px; height: 76px; background: #ffffff; border-radius: 6px; padding: 3px; }
+    .qr-caption { font-size: 10px; font-weight: 700; color: #7dd3fc; text-align: center; max-width: 84px; line-height: 1.2; }
+
+    .drawer { flex: 1; background: #0f172a; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; border-top: 1px solid rgba(148, 163, 184, 0.2); }
+    .info-card { background: rgba(30, 41, 59, 0.72); border-left: 4px solid #38bdf8; border-radius: 12px; padding: 12px; }
+    .info-card.matched { border-left-color: #22c55e; }
+    .info-title { font-size: 13px; font-weight: 800; color: #38bdf8; margin-bottom: 4px; }
+    .info-card.matched .info-title { color: #4ade80; }
+    .info-body { font-size: 12px; line-height: 1.45; color: #e2e8f0; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: rgba(15, 23, 42, 0.9); color: #93c5fd; border: 1px solid rgba(56, 189, 248, 0.25); }
+
+    .actions { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; }
+    button { padding: 13px 10px; border: none; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    button:active { opacity: 0.8; }
+    .btn-trigger { background: #16a34a; color: #fff; }
+    .btn-reset { background: #1e293b; color: #f1f5f9; border: 1px solid rgba(148, 163, 184, 0.35); }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div>
+      <div class="brand-title">DESERT AIR PROS • FIELD AR</div>
+      <div class="brand-sub" id="stepLabel">Step 1: Cabinet View &amp; QR Tag</div>
+    </div>
+    <span class="status-pill" id="statusPill">AWAITING QR</span>
+  </div>
+
+  <div class="stage">
+    <img id="sceneImg" class="scene-img" src="./furnace-cabinet.jpg" alt="Furnace Cabinet Interior" />
+
+    <div class="ar-layer" id="arOverlay">
+      <div class="reticle" id="reticle">
+        <div class="laser" id="laser"></div>
+      </div>
+    </div>
+
+    <div class="qr-badge-box" id="qrBadgeBox" title="Tap to trigger QR scan">
+      <canvas id="qrCanvas" width="84" height="84"></canvas>
+      <img id="qrFallbackImg" style="display:none;" alt="QR Code" />
+      <span class="qr-caption">UNIT QR • TAP OR SCAN</span>
+    </div>
+  </div>
+
+  <div class="drawer">
+    <div class="info-card" id="infoCard">
+      <div class="info-title" id="infoTitle">Furnace Cabinet Detected (#GAS-104)</div>
+      <div class="info-body" id="infoBody">
+        Viewing interior cabinet (gas valve, draft inducer, blower harness, and unit QR tag). Trigger the QR scan to pull up the matching <strong>Rev B Main &amp; Gas Board Wiring Diagram</strong>.
+      </div>
+      <div class="meta-row" id="metaRow">
+        <span class="chip">Scene: Cabinet Photo</span>
+        <span class="chip">QR Target: GAS-104</span>
+        <span class="chip">Next: Wiring Schematic</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-trigger" id="triggerQrBtn">Scan QR → Pull Wiring Diagram</button>
+      <button class="btn-reset" id="resetBtn">Back to Cabinet</button>
+    </div>
+  </div>
+
+  <script>
+    const QR_URL = 'https://daboardflow.github.io/ios-chart-widget/qr.html?unit=GAS-104&doc=rev-b';
+    const CABINET_SRC = './furnace-cabinet.jpg';
+    const DIAGRAM_SRC = './wiring-diagram.jpg';
+
+    const sceneImg = document.getElementById('sceneImg');
+    const reticle = document.getElementById('reticle');
+    const laser = document.getElementById('laser');
+    const qrBadgeBox = document.getElementById('qrBadgeBox');
+    const qrCanvas = document.getElementById('qrCanvas');
+    const qrFallbackImg = document.getElementById('qrFallbackImg');
+    const statusPill = document.getElementById('statusPill');
+    const stepLabel = document.getElementById('stepLabel');
+    const infoCard = document.getElementById('infoCard');
+    const infoTitle = document.getElementById('infoTitle');
+    const infoBody = document.getElementById('infoBody');
+    const metaRow = document.getElementById('metaRow');
+
+    sceneImg.addEventListener('error', () => {
+      infoTitle.textContent = 'Image Path Check Needed';
+      infoBody.textContent = 'Could not load ' + sceneImg.getAttribute('src') + '. Confirm the file name in the repository root and wait for Pages deployment.';
+    });
+
+    function renderQrCode() {
+      const fallbackUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent(QR_URL);
+      if (window.QRCode && typeof QRCode.toCanvas === 'function') {
+        QRCode.toCanvas(qrCanvas, QR_URL, { width: 84, margin: 1 }, (err) => {
+          if (err) {
+            qrCanvas.style.display = 'none';
+            qrFallbackImg.style.display = 'block';
+            qrFallbackImg.src = fallbackUrl;
+          }
+        });
+      } else {
+        qrCanvas.style.display = 'none';
+        qrFallbackImg.style.display = 'block';
+        qrFallbackImg.src = fallbackUrl;
+      }
+    }
+
+    function verifyQrPayload() {
+      if (qrCanvas.style.display !== 'none' && window.jsQR) {
+        const ctx = qrCanvas.getContext('2d');
+        const img = ctx.getImageData(0, 0, qrCanvas.width, qrCanvas.height);
+        const found = jsQR(img.data, img.width, img.height);
+        if (found && found.data) return found.data;
+      }
+      return QR_URL;
+    }
+
+    function runQrScanSequence() {
+      const decodedUrl = verifyQrPayload();
+      reticle.classList.remove('matched');
+      reticle.classList.add('scanning');
+      statusPill.textContent = 'SCANNING QR...';
+      infoTitle.textContent = 'QR Trigger Detected';
+      infoBody.textContent = 'Resolving equipment passport (' + decodedUrl + ') and fetching linked wiring schematic...';
+
+      setTimeout(() => {
+        reticle.classList.remove('scanning');
+        reticle.classList.add('matched');
+        laser.style.display = 'none';
+        if (navigator.vibrate) navigator.vibrate(70);
+
+        sceneImg.src = DIAGRAM_SRC;
+        sceneImg.classList.add('diagram-mode');
+        qrBadgeBox.classList.add('hidden');
+
+        statusPill.textContent = 'DIAGRAM LOADED';
+        statusPill.classList.add('locked');
+        stepLabel.textContent = 'Step 2: Rev B Wiring Diagram Active';
+
+        infoCard.classList.add('matched');
+        infoTitle.textContent = 'Wiring Diagram Loaded (2022/06/15 - Rev B)';
+        infoBody.innerHTML = 'Matched QR <strong>GAS-104</strong> to Main Board, Gas Board, DC Fan Module, and Compressor schematic. Confirm power is disconnected before testing components.';
+
+        metaRow.innerHTML = `
+          <span class="chip">Doc: Rev B Schematic</span>
+          <span class="chip">Main + Gas Board</span>
+          <span class="chip">QR Linked</span>
+        `;
+      }, 650);
+    }
+
+    function resetToCabinet() {
+      sceneImg.src = CABINET_SRC;
+      sceneImg.classList.remove('diagram-mode');
+      qrBadgeBox.classList.remove('hidden');
+      reticle.classList.remove('scanning', 'matched');
+      laser.style.display = 'block';
+      statusPill.textContent = 'AWAITING QR';
+      statusPill.classList.remove('locked');
+      stepLabel.textContent = 'Step 1: Cabinet View & QR Tag';
+      infoCard.classList.remove('matched');
+      infoTitle.textContent = 'Furnace Cabinet Detected (#GAS-104)';
+      infoBody.innerHTML = 'Viewing interior cabinet (gas valve, draft inducer, blower harness, and unit QR tag). Trigger the QR scan to pull up the matching <strong>Rev B Main &amp; Gas Board Wiring Diagram</strong>.';
+      metaRow.innerHTML = `
+        <span class="chip">Scene: Cabinet Photo</span>
+        <span class="chip">QR Target: GAS-104</span>
+        <span class="chip">Next: Wiring Schematic</span>
+      `;
+    }
+
+    window.addEventListener('DOMContentLoaded', renderQrCode);
+    document.getElementById('triggerQrBtn').addEventListener('click', runQrScanSequence);
+    qrBadgeBox.addEventListener('click', runQrScanSequence);
+    document.getElementById('resetBtn').addEventListener('click', resetToCabinet);
+
+    if (new URLSearchParams(window.location.search).get('scan') === '1') {
+      setTimeout(runQrScanSequence, 400);
+    }
+  </script>
+</body>
+</html>
