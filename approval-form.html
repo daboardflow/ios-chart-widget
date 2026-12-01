@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Customer Approval</title>
+<style>
+  * {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  }
+  body {
+    margin: 0;
+    padding: 18px 16px 36px;
+    background: #09090b;
+    color: #f4f4f5;
+  }
+  .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .page-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .badge {
+    background: #3b1d14;
+    color: #f59e0b;
+    border: 1px solid #78350f;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .card {
+    background: #18181b;
+    border: 1px solid #27272a;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+  }
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #a1a1aa;
+    margin-bottom: 4px;
+  }
+  .company {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0 0 4px;
+  }
+  .muted {
+    color: #a1a1aa;
+    font-size: 13px;
+    margin: 0;
+    line-height: 1.45;
+  }
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0 0 12px;
+  }
+  .item-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .thumb {
+    width: 64px;
+    height: 64px;
+    border-radius: 10px;
+    background: #27272a;
+    border: 1px solid #3f3f46;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #d4d4d8;
+    flex-shrink: 0;
+  }
+  .item-title {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .item-price {
+    font-size: 18px;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+  .line-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    font-size: 14px;
+  }
+  .line-row .label {
+    color: #a1a1aa;
+  }
+  .total-row {
+    border-top: 1px solid #27272a;
+    margin-top: 6px;
+    padding-top: 10px;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .otp-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  input {
+    width: 100%;
+    background: #09090b;
+    color: #ffffff;
+    border: 1px solid #3f3f46;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 15px;
+  }
+  .btn-secondary {
+    background: #27272a;
+    color: #f4f4f5;
+    border: 1px solid #3f3f46;
+    border-radius: 12px;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-approve {
+    width: 100%;
+    background: #ffffff;
+    color: #09090b;
+    border: none;
+    border-radius: 999px;
+    padding: 15px;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .btn-decline {
+    width: 100%;
+    background: #141417;
+    color: #e4e4e7;
+    border: 1px solid #27272a;
+    border-radius: 999px;
+    padding: 14px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .msg {
+    font-size: 13px;
+    margin-top: 10px;
+    min-height: 18px;
+    color: #f87171;
+  }
+  .msg.ok {
+    color: #4ade80;
+  }
+  .msg.info {
+    color: #a1a1aa;
+  }
+</style>
+</head>
+<body>
+  <div id="app">
+    <div class="top-row">
+      <h1 class="page-title">Customer approval</h1>
+      <span class="badge" id="statusBadge">Awaiting approval</span>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">Service Company</div>
+      <div class="company" id="companyName">Phoenix Comfort HVAC</div>
+      <p class="muted" id="quoteMeta">Repair estimate #EST-10482</p>
+    </div>
+
+    <div class="section-title">Recommended repair</div>
+    <div class="card item-row">
+      <div class="thumb">CAPACITOR</div>
+      <div>
+        <div class="item-title" id="itemTitle">Replace run capacitor</div>
+        <p class="muted" id="itemSubtitle">Part, labor and testing</p>
+        <div class="item-price" id="itemPrice">$285.00</div>
+      </div>
+    </div>
+
+    <div class="section-title">Technician's findings</div>
+    <p class="muted" id="findingsText" style="margin-bottom: 12px;">
+      The existing capacitor is outside its operating specifications. Replacement is recommended to restore reliable operation.
+    </p>
+    <div class="card">
+      <div class="line-row"><span class="label">Parts</span><span id="partsVal">$65.00</span></div>
+      <div class="line-row"><span class="label">Labor</span><span id="laborVal">$220.00</span></div>
+      <div class="line-row total-row"><span>Total</span><span id="totalVal">$285.00</span></div>
+    </div>
+
+    <div class="section-title">Verification &amp; sign-off</div>
+    <div class="card">
+      <p class="muted">Enter the 6-digit verification code sent to <strong style="color:#f4f4f5;" id="contactVal">j***@example.com</strong>.</p>
+      <div class="otp-row">
+        <input
+          id="codeInput"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          placeholder="6-digit code"
+        />
+        <button type="button" class="btn-secondary" onclick="sendCode()">Send code</button>
+      </div>
+      <div style="margin-top: 10px;">
+        <input
+          id="signerInput"
+          type="text"
+          autocomplete="name"
+          placeholder="Customer full name"
+        />
+      </div>
+      <div id="msg" class="msg"></div>
+    </div>
+
+    <button type="button" class="btn-approve" onclick="submitDecision('approve')">
+      Approve repair
+    </button>
+    <button type="button" class="btn-decline" onclick="submitDecision('decline')">
+      Request changes / Decline
+    </button>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const quote = {
+      id: params.get("quoteId") || "#EST-10482",
+      company: params.get("company") || "Phoenix Comfort HVAC",
+      status: params.get("status") || "Awaiting approval",
+      title: params.get("title") || "Replace run capacitor",
+      subtitle: params.get("subtitle") || "Part, labor and testing",
+      findings:
+        params.get("findings") ||
+        "The existing capacitor is outside its operating specifications. Replacement is recommended to restore reliable operation.",
+      parts: params.get("parts") || "$65.00",
+      labor: params.get("labor") || "$220.00",
+      total: params.get("total") || "$285.00",
+      contact: params.get("contact") || "j***@example.com"
+    };
+
+    document.getElementById("statusBadge").textContent = quote.status;
+    document.getElementById("companyName").textContent = quote.company;
+    document.getElementById("quoteMeta").textContent = "Repair estimate " + quote.id;
+    document.getElementById("itemTitle").textContent = quote.title;
+    document.getElementById("itemSubtitle").textContent = quote.subtitle;
+    document.getElementById("itemPrice").textContent = quote.total;
+    document.getElementById("findingsText").textContent = quote.findings;
+    document.getElementById("partsVal").textContent = quote.parts;
+    document.getElementById("laborVal").textContent = quote.labor;
+    document.getElementById("totalVal").textContent = quote.total;
+    document.getElementById("contactVal").textContent = quote.contact;
+
+    const OTP_ENDPOINT = "https://your-backend.example.com/api/otp/send";
+    const SUBMIT_ENDPOINT = "https://your-backend.example.com/api/quotes/respond";
+
+    function setMsg(text, type = "err") {
+      const el = document.getElementById("msg");
+      el.className = "msg" + (type === "ok" ? " ok" : type === "info" ? " info" : "");
+      el.textContent = text;
+    }
+
+    async function sendCode() {
+      setMsg("Requesting verification code...", "info");
+      try {
+        const res = await fetch(OTP_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ quoteId: quote.id, contact: quote.contact })
+        });
+        if (!res.ok) throw new Error("Failed to send code (" + res.status + ")");
+        setMsg("Verification code sent.", "ok");
+      } catch (err) {
+        setMsg(err.message || "Could not send code.");
+      }
+    }
+
+    async function submitDecision(decision) {
+      const code = document.getElementById("codeInput").value.trim();
+      const signerName = document.getElementById("signerInput").value.trim();
+
+      if (!/^\d{4,8}$/.test(code)) {
+        setMsg("Please enter the verification code you received.");
+        return;
+      }
+      if (!signerName) {
+        setMsg("Please enter the customer's full name.");
+        return;
+      }
+
+      setMsg("Submitting response...", "info");
+      try {
+        const res = await fetch(SUBMIT_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            quoteId: quote.id,
+            total: quote.total,
+            decision,
+            code,
+            signerName,
+            submittedAt: new Date().toISOString()
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Verification failed (" + res.status + ")");
+
+        document.getElementById("app").innerHTML = `
+          <div class="top-row">
+            <h1 class="page-title">Response recorded</h1>
+            <span class="badge">${decision === "approve" ? "Approved" : "Updated"}</span>
+          </div>
+          <div class="card">
+            <div class="eyebrow">Estimate ${quote.id}</div>
+            <div class="company">${decision === "approve" ? "Repair Approved" : "Changes Requested / Declined"}</div>
+            <p class="muted" style="margin-top:8px;">Signed by: <strong style="color:#f4f4f5;">${signerName}</strong></p>
+            <p class="muted" style="margin-top:4px;">Status: Recorded</p>
+          </div>
+        `;
+      } catch (err) {
+        setMsg(err.message || "Could not submit response.");
+      }
+    }
+  </script>
+</body>
+</html>
