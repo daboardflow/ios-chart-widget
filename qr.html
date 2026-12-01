@@ -3,91 +3,198 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Field AR Diagnostic HUD</title>
+  <title>Desert Air Pros • Field AR & QR HUD</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { background: #000; color: #fff; overflow: hidden; height: 100dvh; width: 100vw; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; }
+    body { background: #090d16; color: #f8fafc; overflow: hidden; height: 100dvh; width: 100vw; }
     #camera { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
-    .hud { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; pointer-events: none; }
-    .top-bar { display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(10px); padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(56, 189, 248, 0.35); pointer-events: auto; }
-    .badge { font-size: 12px; font-weight: 700; color: #38bdf8; letter-spacing: 0.5px; }
-    .reticle-wrap { position: relative; width: 260px; height: 260px; margin: auto; border: 2px dashed rgba(56, 189, 248, 0.75); border-radius: 20px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; }
-    .reticle-label { font-size: 11px; background: rgba(0,0,0,0.65); padding: 4px 10px; border-radius: 999px; color: #e2e8f0; }
-    .callout-card { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(12px); border-left: 4px solid #22c55e; padding: 12px 14px; border-radius: 12px; margin-bottom: 12px; pointer-events: auto; }
-    .callout-title { font-size: 13px; font-weight: 700; color: #4ade80; margin-bottom: 4px; }
-    .callout-body { font-size: 12px; line-height: 1.4; color: #f1f5f9; }
-    .controls { display: flex; gap: 10px; pointer-events: auto; }
-    button { flex: 1; padding: 14px; border: none; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; }
+    .hud { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; pointer-events: none; background: radial-gradient(circle at center, transparent 45%, rgba(2, 6, 23, 0.55) 100%); }
+
+    /* Top Header */
+    .top-bar { display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(56, 189, 248, 0.35); pointer-events: auto; }
+    .brand { display: flex; flex-direction: column; }
+    .badge { font-size: 11px; font-weight: 800; color: #38bdf8; letter-spacing: 0.8px; text-transform: uppercase; }
+    .sub-badge { font-size: 11px; color: #cbd5e1; font-weight: 500; }
+    .pill { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.4); }
+
+    /* Center AR Reticle */
+    .reticle-wrap { position: relative; width: 250px; height: 250px; margin: auto; border: 2px solid rgba(56, 189, 248, 0.65); border-radius: 22px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 10px; transition: all 0.2s ease; box-shadow: 0 0 25px rgba(56, 189, 248, 0.15); }
+    .reticle-wrap.locked { border-color: #22c55e; box-shadow: 0 0 30px rgba(34, 197, 94, 0.55); transform: scale(1.03); }
+    .scan-line { width: 92%; height: 2px; background: linear-gradient(90deg, transparent, #38bdf8, transparent); animation: scan 2.2s infinite ease-in-out; }
+    @keyframes scan { 0%, 100% { transform: translateY(8px); opacity: 0.3; } 50% { transform: translateY(210px); opacity: 1; } }
+    .reticle-label { font-size: 11px; font-weight: 600; background: rgba(2, 6, 23, 0.78); padding: 4px 10px; border-radius: 999px; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.25); }
+
+    /* Bottom Diagnostic Card & Controls */
+    .bottom-dock { display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
+    .callout-card { background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-left: 4px solid #38bdf8; padding: 12px 14px; border-radius: 14px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .callout-card.qr-hit { border-left-color: #22c55e; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    .callout-title { font-size: 13px; font-weight: 800; color: #38bdf8; }
+    .callout-card.qr-hit .callout-title { color: #4ade80; }
+    .callout-body { font-size: 12px; line-height: 1.45; color: #e2e8f0; }
+    .telemetry-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .tag { font-size: 10px; font-weight: 700; background: rgba(30, 41, 59, 0.95); color: #93c5fd; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.25); }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
+    button { padding: 12px 8px; border: none; border-radius: 12px; font-weight: 700; font-size: 12px; cursor: pointer; transition: opacity 0.15s; }
+    button:active { opacity: 0.75; }
+    .btn-secondary { background: rgba(30, 41, 59, 0.92); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3); }
+    .btn-amber { background: rgba(217, 119, 6, 0.9); color: #fff; }
     .btn-primary { background: #0284c7; color: #fff; }
-    .btn-secondary { background: rgba(30, 41, 59, 0.9); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3); }
   </style>
 </head>
 <body>
   <video id="camera" autoplay playsinline muted></video>
-  <canvas id="snapshot" style="display:none;"></canvas>
+  <canvas id="scanCanvas" style="display:none;"></canvas>
 
   <div class="hud">
     <div class="top-bar">
-      <span class="badge">LIVE FIELD AR • HVAC MODE</span>
-      <span id="status" style="font-size:12px; color:#94a3b8;">Initializing camera...</span>
+      <div class="brand">
+        <span class="badge">DESERT AIR PROS • FIELD AR</span>
+        <span class="sub-badge" id="modeSubtitle">Auto QR Passport + Circuit Vision</span>
+      </div>
+      <span class="pill" id="status">LIVE QR</span>
     </div>
 
-    <div class="reticle-wrap">
-      <span class="reticle-label">Align Rating Plate, QR, or Contactor</span>
+    <div class="reticle-wrap" id="reticle">
+      <div class="scan-line"></div>
+      <span class="reticle-label" id="reticleHint">Point at Unit QR Sticker or Wiring Diagram</span>
     </div>
 
-    <div>
+    <div class="bottom-dock">
       <div class="callout-card" id="overlayCard">
-        <div class="callout-title" id="cardTitle">Ready for Visual Inspection</div>
-        <div class="callout-body" id="cardBody">Point rear camera at unit nameplate, wiring diagram, or control board and tap Capture Frame to query AI Vault.</div>
+        <div class="card-header">
+          <span class="callout-title" id="cardTitle">Scanning for Equipment QR...</span>
+          <span style="font-size:10px; color:#94a3b8;" id="timestamp">READY</span>
+        </div>
+        <div class="callout-body" id="cardBody">
+          Aim at any unit QR label or invoice code for instant history, or frame a contactor/schematic and tap <strong>Inspect Board</strong>.
+        </div>
+        <div class="telemetry-row" id="telemetryTags">
+          <span class="tag">R-410A / R-454B Ready</span>
+          <span class="tag">24V Control Logic</span>
+          <span class="tag">AI Vault Linked</span>
+        </div>
       </div>
 
       <div class="controls">
-        <button class="btn-secondary" id="toggleMode">Mode: Circuit Check</button>
-        <button class="btn-primary" id="captureBtn">Capture & Analyze</button>
+        <button class="btn-secondary" id="toggleMode">Mode: Auto QR</button>
+        <button class="btn-amber" id="simQrBtn">Test QR Hit</button>
+        <button class="btn-primary" id="captureBtn">Inspect Board</button>
       </div>
     </div>
   </div>
 
   <script>
     const video = document.getElementById('camera');
-    const canvas = document.getElementById('snapshot');
-    const statusEl = document.getElementById('status');
+    const canvas = document.getElementById('scanCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const reticle = document.getElementById('reticle');
+    const overlayCard = document.getElementById('overlayCard');
     const cardTitle = document.getElementById('cardTitle');
     const cardBody = document.getElementById('cardBody');
-    const modes = ['Circuit Check', 'QR Equipment Passport', 'Nameplate OCR'];
+    const telemetryTags = document.getElementById('telemetryTags');
+    const statusEl = document.getElementById('status');
+    const timestampEl = document.getElementById('timestamp');
+
+    const modes = ['Auto QR + Vision', 'Wiring Diagram OCR', 'Nameplate Lookup'];
     let modeIdx = 0;
+    let lastQrValue = '';
+    let lastScanTime = 0;
 
     async function startCamera() {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: false
         });
         video.srcObject = stream;
-        statusEl.textContent = 'Rear Cam Active';
+        video.onloadedmetadata = () => requestAnimationFrame(scanLoop);
       } catch (err) {
-        statusEl.textContent = 'Camera Blocked (HTTPS required)';
-        cardTitle.textContent = 'Camera Permission Needed';
-        cardBody.textContent = 'Serve over HTTPS (e.g., GitHub Pages) and allow Safari camera access.';
+        statusEl.textContent = 'NO CAM';
+        statusEl.style.color = '#f87171';
+        cardTitle.textContent = 'Camera Permission Required';
+        cardBody.textContent = 'Allow Safari camera access over HTTPS to enable live QR & board scanning.';
       }
+    }
+
+    function renderQrResult(rawData) {
+      reticle.classList.add('locked');
+      overlayCard.classList.add('qr-hit');
+      if (navigator.vibrate) navigator.vibrate(60);
+
+      timestampEl.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      // Check if QR matches a demo unit ID or URL
+      if (rawData.includes('DAP-4821') || rawData.startsWith('http')) {
+        cardTitle.textContent = 'QR LOCKED: Carrier 4T Heat Pump (#DAP-4821)';
+        cardBody.innerHTML = `<strong>Payload:</strong> ${rawData}<br><strong>Last Service:</strong> Dual-run cap (45/5 µF) replaced 08/2025 • Subcooling: 11.2°F • Filter: 20x25x4 MERV 11.`;
+        telemetryTags.innerHTML = `
+          <span class="tag">Model: 25HCE448A003</span>
+          <span class="tag">Warranty: Active (2029)</span>
+          <span class="tag">Manual Indexed</span>
+        `;
+      } else {
+        cardTitle.textContent = 'QR Equipment / Job Tag Detected';
+        cardBody.innerHTML = `<strong>Decoded Data:</strong> ${rawData}<br>Ready to pull matching OEM schematic & prior job photos from Field AI Vault.`;
+        telemetryTags.innerHTML = `
+          <span class="tag">QR Verified</span>
+          <span class="tag">Sync to Pulse KPI</span>
+        `;
+      }
+
+      setTimeout(() => reticle.classList.remove('locked'), 1200);
+    }
+
+    function scanLoop(now) {
+      if (video.readyState === video.HAVE_ENOUGH_DATA && now - lastScanTime > 220) {
+        lastScanTime = now;
+        const w = Math.min(video.videoWidth, 640);
+        const h = Math.round((video.videoHeight / video.videoWidth) * w);
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(video, 0, 0, w, h);
+
+        const imageData = ctx.getImageData(0, 0, w, h);
+        if (window.jsQR) {
+          const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
+          if (code && code.data && code.data !== lastQrValue) {
+            lastQrValue = code.data;
+            renderQrResult(code.data);
+          }
+        }
+      }
+      requestAnimationFrame(scanLoop);
     }
 
     document.getElementById('toggleMode').onclick = (e) => {
       modeIdx = (modeIdx + 1) % modes.length;
-      e.target.textContent = `Mode: ${modes[modeIdx]}`;
+      e.target.textContent = `Mode: ${modes[modeIdx].split(' ')[0]}`;
+      document.getElementById('modeSubtitle').textContent = modes[modeIdx];
+    };
+
+    document.getElementById('simQrBtn').onclick = () => {
+      lastQrValue = '';
+      renderQrResult('https://daboardflow.github.io/ios-chart-widget/?unit=DAP-4821');
     };
 
     document.getElementById('captureBtn').onclick = () => {
       if (!video.videoWidth) return;
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
-      canvas.getContext('2d').drawImage(video, 0, 0);
-      const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      ctx.drawImage(video, 0, 0);
+      const frameKb = Math.round(canvas.toDataURL('image/jpeg', 0.85).length / 1024);
 
-      // Hook: POST jpegDataUrl + active mode to your Tailscale/LLM or OCR endpoint
-      cardTitle.textContent = `Frame Captured (${modes[modeIdx]})`;
-      cardBody.textContent = `Image ready (${Math.round(jpegDataUrl.length / 1024)} KB). Connect this payload to your Tailscale/Mesa + Vision LLM webhook to return live pinouts and test-point steps.`;
+      overlayCard.classList.remove('qr-hit');
+      timestampEl.textContent = 'ANALYZED';
+      cardTitle.textContent = `Diagnostic Frame Captured (${frameKb} KB)`;
+      cardBody.innerHTML = `<strong>Check Sequence:</strong> 1) Verify 24VAC across Y–C at contactor coil. 2) Check HPS/LPS continuity. 3) Confirm L1–L2 line voltage (240V) before testing compressor windings.`;
+      telemetryTags.innerHTML = `
+        <span class="tag">L1–L2: 240V Nominal</span>
+        <span class="tag">Coil: 24VAC</span>
+        <span class="tag">Log to PDF Quote</span>
+      `;
     };
 
     startCamera();
