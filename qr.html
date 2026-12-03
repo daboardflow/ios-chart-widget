@@ -1,209 +1,691 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Desert Air Pros • AR QR to Wiring Diagram Demo</title>
+  <title>Desert Air Pros • Field Command</title>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; }
-    body { background: #070b14; color: #f8fafc; min-height: 100dvh; width: 100vw; overflow-x: hidden; display: flex; flex-direction: column; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; }
+    
+    body {
+      background: #090314;
+      color: #ffffff;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
 
-    .top-bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(12px); padding: 10px 14px; border-bottom: 1px solid rgba(56, 189, 248, 0.3); }
-    .brand-title { font-size: 12px; font-weight: 800; color: #38bdf8; letter-spacing: 0.7px; }
-    .brand-sub { font-size: 11px; color: #cbd5e1; }
-    .status-pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.45); }
-    .status-pill.locked { background: rgba(34, 197, 94, 0.2); color: #4ade80; border-color: rgba(74, 222, 128, 0.45); }
+    /* Main Gradient Canvas (Matches Reference UI) */
+    .app-shell {
+      flex: 1;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #16052c 0%, #2b0c4e 38%, #5e246c 72%, #c96266 90%, #f19168 100%);
+      padding: 18px 16px 24px;
+      display: flex;
+      flex-direction: column;
+    }
 
-    .stage { position: relative; width: 100%; height: 56dvh; min-height: 320px; background: #020617; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-    .scene-img { width: 100%; height: 100%; object-fit: cover; transition: all 0.25s ease; }
-    .scene-img.diagram-mode { object-fit: contain; background: #ffffff; }
+    .view { display: none; flex-direction: column; flex: 1; gap: 18px; }
+    .view.active { display: flex; }
 
-    .ar-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; }
-    .reticle { position: relative; width: 210px; height: 210px; margin: auto; border: 2px solid rgba(56, 189, 248, 0.85); border-radius: 18px; box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.25), 0 0 24px rgba(56, 189, 248, 0.35); transition: all 0.25s ease; }
-    .reticle.scanning { border-color: #fbbf24; box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.35), 0 0 28px rgba(251, 191, 36, 0.55); }
-    .reticle.matched { border-color: #22c55e; box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.2), 0 0 32px rgba(34, 197, 94, 0.75); transform: scale(1.04); }
-    .laser { position: absolute; left: 8%; right: 8%; height: 2px; background: linear-gradient(90deg, transparent, #38bdf8, transparent); top: 12px; animation: sweep 2s infinite ease-in-out; }
-    @keyframes sweep { 0%, 100% { top: 12px; opacity: 0.4; } 50% { top: 190px; opacity: 1; } }
+    /* Header */
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .page-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #ffffff;
+    }
+    .pill-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #f3e8ff;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
 
-    .qr-badge-box { position: absolute; right: 12px; bottom: 12px; pointer-events: auto; background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55); }
-    .qr-badge-box.hidden { display: none; }
-    #qrCanvas, #qrFallbackImg { width: 76px; height: 76px; background: #ffffff; border-radius: 6px; padding: 3px; }
-    .qr-caption { font-size: 10px; font-weight: 700; color: #7dd3fc; text-align: center; max-width: 84px; line-height: 1.2; }
+    /* Multi-line Trend Chart Card */
+    .chart-wrap {
+      width: 100%;
+      padding: 6px 0 4px;
+    }
+    .chart-svg {
+      width: 100%;
+      height: 195px;
+      overflow: visible;
+    }
 
-    .drawer { flex: 1; background: #0f172a; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; border-top: 1px solid rgba(148, 163, 184, 0.2); }
-    .info-card { background: rgba(30, 41, 59, 0.72); border-left: 4px solid #38bdf8; border-radius: 12px; padding: 12px; }
-    .info-card.matched { border-left-color: #22c55e; }
-    .info-title { font-size: 13px; font-weight: 800; color: #38bdf8; margin-bottom: 4px; }
-    .info-card.matched .info-title { color: #4ade80; }
-    .info-body { font-size: 12px; line-height: 1.45; color: #e2e8f0; }
-    .meta-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .chip { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: rgba(15, 23, 42, 0.9); color: #93c5fd; border: 1px solid rgba(56, 189, 248, 0.25); }
+    /* Two-Column KPI Block */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 2px;
+    }
+    .kpi-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .kpi-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.78);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      color: #ffffff;
+    }
+    .kpi-delta {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffb088;
+    }
+    .kpi-sub {
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.7);
+      margin-left: 4px;
+    }
 
-    .actions { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; }
-    button { padding: 13px 10px; border: none; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
-    button:active { opacity: 0.8; }
-    .btn-trigger { background: #16a34a; color: #fff; }
-    .btn-reset { background: #1e293b; color: #f1f5f9; border: 1px solid rgba(148, 163, 184, 0.35); }
+    /* Breakdown Rows */
+    .metric-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 6px;
+    }
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      font-weight: 500;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .metric-row:last-child { border-bottom: none; }
+    .metric-val {
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    /* Glass Card Utility */
+    .glass-card {
+      background: rgba(18, 6, 36, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 14px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* QR Scanner View */
+    .scanner-stage {
+      position: relative;
+      flex: 1;
+      min-height: 360px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #0b0418;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #camera {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .reticle {
+      position: relative;
+      z-index: 2;
+      width: 210px;
+      height: 210px;
+      border: 2px solid rgba(255, 176, 136, 0.9);
+      border-radius: 20px;
+      box-shadow: 0 0 0 9999px rgba(14, 4, 30, 0.42);
+      transition: all 0.2s ease;
+    }
+    .reticle.locked {
+      border-color: #4ade80;
+      transform: scale(1.04);
+    }
+    .scan-line {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #ffb088, transparent);
+      top: 12px;
+      animation: sweep 2s infinite ease-in-out;
+    }
+    @keyframes sweep { 0%, 100% { top: 12px; opacity: 0.4; } 50% { top: 192px; opacity: 1; } }
+
+    /* Document View (Inside QR Tab) */
+    .doc-panel {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      gap: 12px;
+    }
+    .doc-panel.active { display: flex; }
+    .doc-img-box {
+      flex: 1;
+      min-height: 340px;
+      background: #ffffff;
+      border-radius: 16px;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+    .doc-img-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    /* Before & After View */
+    .ba-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(18, 6, 36, 0.55);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .ba-btn {
+      padding: 10px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ba-btn.active {
+      background: #f19168;
+      color: #16052c;
+    }
+    .ba-photo-wrap {
+      position: relative;
+      width: 100%;
+      height: 300px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #0d041c;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .ba-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: filter 0.25s ease;
+    }
+    .ba-photo-wrap img.after-sim {
+      filter: brightness(1.12) contrast(1.06) saturate(1.1);
+    }
+    .ba-tag {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(18, 6, 36, 0.85);
+      color: #ffb088;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    /* Good / Better / Best Cards */
+    .tier-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tier-card {
+      background: rgba(18, 6, 36, 0.52);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tier-card.selected {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: #ffb088;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .tier-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+    .tier-name { font-size: 15px; font-weight: 800; color: #ffffff; }
+    .tier-price { font-size: 18px; font-weight: 800; color: #ffb088; }
+    .tier-desc { font-size: 12px; line-height: 1.45; color: rgba(255, 255, 255, 0.82); }
+
+    .action-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 14px;
+      background: #ffffff;
+      color: #16052c;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .action-btn:active { opacity: 0.85; }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: #120424;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 8px 6px calc(10px + env(safe-area-inset-bottom));
+      gap: 4px;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 8px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-btn.active {
+      background: rgba(241, 145, 104, 0.2);
+      color: #ffb088;
+    }
+    .nav-icon { font-size: 16px; line-height: 1; }
   </style>
 </head>
 <body>
-  <div class="top-bar">
-    <div>
-      <div class="brand-title">DESERT AIR PROS • FIELD AR</div>
-      <div class="brand-sub" id="stepLabel">Step 1: Cabinet View &amp; QR Tag</div>
-    </div>
-    <span class="status-pill" id="statusPill">AWAITING QR</span>
-  </div>
 
-  <div class="stage">
-    <img id="sceneImg" class="scene-img" src="./furnace-cabinet.jpg" alt="Furnace Cabinet Interior" />
-
-    <div class="ar-layer" id="arOverlay">
-      <div class="reticle" id="reticle">
-        <div class="laser" id="laser"></div>
+  <main class="app-shell">
+    <!-- 1. TECH DASHBOARD VIEW -->
+    <section id="view-dashboard" class="view active">
+      <div class="header-row">
+        <h1 class="page-title">AHU Baseline</h1>
+        <span class="pill-badge">UNIT #GAS-104</span>
       </div>
-    </div>
 
-    <div class="qr-badge-box" id="qrBadgeBox" title="Tap to trigger QR scan">
-      <canvas id="qrCanvas" width="84" height="84"></canvas>
-      <img id="qrFallbackImg" style="display:none;" alt="QR Code" />
-      <span class="qr-caption">UNIT QR • TAP OR SCAN</span>
-    </div>
-  </div>
+      <div class="chart-wrap">
+        <svg class="chart-svg" viewBox="0 0 340 190" preserveAspectRatio="none">
+          <!-- Y-Axis Labels -->
+          <text x="0" y="18" fill="rgba(255,255,255,0.55)" font-size="10">80°</text>
+          <text x="0" y="54" fill="rgba(255,255,255,0.55)" font-size="10">70°</text>
+          <text x="0" y="90" fill="rgba(255,255,255,0.55)" font-size="10">60°</text>
+          <text x="0" y="126" fill="rgba(255,255,255,0.55)" font-size="10">50°</text>
+          <text x="0" y="162" fill="rgba(255,255,255,0.55)" font-size="10">40°</text>
 
-  <div class="drawer">
-    <div class="info-card" id="infoCard">
-      <div class="info-title" id="infoTitle">Furnace Cabinet Detected (#GAS-104)</div>
-      <div class="info-body" id="infoBody">
-        Viewing interior cabinet (gas valve, draft inducer, blower harness, and unit QR tag). Trigger the QR scan to pull up the matching <strong>Rev B Main &amp; Gas Board Wiring Diagram</strong>.
+          <!-- Line 1: Return Air (Coral) -->
+          <path d="M 32 32 C 95 45, 130 62, 180 48 C 220 38, 250 24, 278 20" fill="none" stroke="#ff8a5b" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="278" cy="20" r="4.5" fill="#16052c" stroke="#ff8a5b" stroke-width="2.5"/>
+          <text x="288" y="24" fill="#ffffff" font-size="11" font-weight="700">74.0°F</text>
+
+          <!-- Line 2: Supply Air (White) -->
+          <path d="M 32 76 C 90 84, 135 96, 185 80 C 225 68, 250 62, 278 60" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="278" cy="60" r="4.5" fill="#16052c" stroke="#ffffff" stroke-width="2.5"/>
+          <text x="288" y="64" fill="#ffffff" font-size="11" font-weight="700">55.0°F</text>
+
+          <!-- Line 3: VFD Speed (Peach) -->
+          <path d="M 32 108 C 95 110, 145 116, 195 106 C 235 100, 255 98, 278 96" fill="none" stroke="#ffb899" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="278" cy="96" r="4" fill="#16052c" stroke="#ffb899" stroke-width="2.5"/>
+          <text x="288" y="100" fill="#ffffff" font-size="11" font-weight="700">52 Hz</text>
+
+          <!-- Line 4: Duct Static (Lavender) -->
+          <path d="M 32 136 C 100 138, 150 142, 200 135 C 240 130, 255 130, 278 128" fill="none" stroke="#c084fc" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="278" cy="128" r="4" fill="#16052c" stroke="#c084fc" stroke-width="2.5"/>
+          <text x="288" y="132" fill="#ffffff" font-size="11" font-weight="700">1.45"</text>
+
+          <!-- Line 5: Filter dP (Violet) -->
+          <path d="M 32 162 C 110 163, 165 164, 215 160 C 245 159, 260 158, 278 158" fill="none" stroke="#9333ea" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="278" cy="158" r="4" fill="#16052c" stroke="#9333ea" stroke-width="2.5"/>
+          <text x="288" y="162" fill="#ffffff" font-size="11" font-weight="700">0.35"</text>
+        </svg>
       </div>
-      <div class="meta-row" id="metaRow">
-        <span class="chip">Scene: Cabinet Photo</span>
-        <span class="chip">QR Target: GAS-104</span>
-        <span class="chip">Next: Wiring Schematic</span>
-      </div>
-    </div>
 
-    <div class="actions">
-      <button class="btn-trigger" id="triggerQrBtn">Scan QR → Pull Wiring Diagram</button>
-      <button class="btn-reset" id="resetBtn">Back to Cabinet</button>
-    </div>
-  </div>
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">✦ Temp Split (ΔT)</div>
+          <div class="kpi-value">19.0°F</div>
+          <div class="kpi-delta">↑ 2.1% <span class="kpi-sub">Design Pass</span></div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">❖ Static Pressure</div>
+          <div class="kpi-value">1.45 in</div>
+          <div class="kpi-delta">↓ 0.8% <span class="kpi-sub">TESP OK</span></div>
+        </div>
+      </div>
+
+      <div class="metric-list">
+        <div class="metric-row">
+          <span>Supply Fan VFD</span>
+          <span class="metric-val">52.0 Hz (86.7%)</span>
+        </div>
+        <div class="metric-row">
+          <span>Cooling Valve</span>
+          <span class="metric-val">100% Open</span>
+        </div>
+        <div class="metric-row">
+          <span>Filter ΔP Drop</span>
+          <span class="metric-val">0.35 in. w.g.</span>
+        </div>
+        <div class="metric-row">
+          <span>Outside Air Damper</span>
+          <span class="metric-val">10% Min</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. QR SCAN & WIRING DIAGRAM VIEW -->
+    <section id="view-qr" class="view">
+      <div class="header-row">
+        <h1 class="page-title">QR Diagram</h1>
+        <span class="pill-badge" id="qrStatusPill">LIVE CAM</span>
+      </div>
+
+      <div id="scannerContainer" style="display:flex; flex-direction:column; flex:1; gap:12px;">
+        <div class="scanner-stage">
+          <video id="camera" autoplay playsinline muted></video>
+          <canvas id="scanCanvas" style="display:none;"></canvas>
+          <div class="reticle" id="reticle">
+            <div class="scan-line"></div>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div style="font-size:13px; font-weight:800; color:#ffb088; margin-bottom:4px;" id="scanTitle">Point Camera at Real QR Code</div>
+          <div style="font-size:12px; color:rgba(255,255,255,0.82);" id="scanBody">Hold any QR sticker in the frame to load the matched OEM wiring diagram without reticle clutter.</div>
+        </div>
+      </div>
+
+      <div id="docPanel" class="doc-panel">
+        <div class="doc-img-box">
+          <img id="docImage" src="./wiring-diagram.jpg" alt="Wiring Diagram" />
+        </div>
+        <div class="glass-card">
+          <div style="font-size:13px; font-weight:800; color:#4ade80;" id="docTitle">Main &amp; Gas Board Wiring Diagram (Rev B)</div>
+          <div style="font-size:11px; color:rgba(255,255,255,0.75); margin-top:3px;" id="docPayload">QR Payload: —</div>
+        </div>
+        <button class="action-btn" id="returnScannerBtn">Return to QR Scanner</button>
+      </div>
+    </section>
+
+    <!-- 3. BEFORE & AFTER PROOF VIEW -->
+    <section id="view-ba" class="view">
+      <div class="header-row">
+        <h1 class="page-title">Repair Proof</h1>
+        <span class="pill-badge">JOB #4821</span>
+      </div>
+
+      <div class="ba-toggle">
+        <button class="ba-btn active" id="btnBefore">Before Repair</button>
+        <button class="ba-btn" id="btnAfter">After Repair</button>
+      </div>
+
+      <div class="ba-photo-wrap">
+        <img id="baPhoto" src="./furnace-cabinet.jpg" alt="Equipment Repair Photo" />
+        <span class="ba-tag" id="baTag">BEFORE • 08:42 AM</span>
+      </div>
+
+      <div class="glass-card">
+        <div style="font-size:14px; font-weight:800; color:#ffb088; margin-bottom:6px;" id="baTitle">Initial Inspection — Gas Valve &amp; Inducer</div>
+        <div style="font-size:12px; line-height:1.5; color:rgba(255,255,255,0.85);" id="baDesc">
+          Documented original harness routing, pressure switch tubing, and dual-run capacitor reading out of tolerance before replacement.
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. GOOD / BETTER / BEST UPSELL VIEW -->
+    <section id="view-gbb" class="view">
+      <div class="header-row">
+        <h1 class="page-title">Options</h1>
+        <span class="pill-badge">CUSTOMER QUOTE</span>
+      </div>
+
+      <div class="tier-list">
+        <div class="tier-card" data-tier="Good — Repair Only ($485)">
+          <div class="tier-top">
+            <span class="tier-name">GOOD • Repair Only</span>
+            <span class="tier-price">$485</span>
+          </div>
+          <div class="tier-desc">Replace dual-run capacitor, clean flame sensor, verify 24V control circuit &amp; safety limits. 1-year parts warranty.</div>
+        </div>
+
+        <div class="tier-card selected" data-tier="Better — Standard 15 SEER2 ($6,850)">
+          <div class="tier-top">
+            <span class="tier-name">BETTER • Standard System</span>
+            <span class="tier-price">$6,850</span>
+          </div>
+          <div class="tier-desc">Full 4-Ton 15 SEER2 condenser &amp; air handler replacement, new whip/disconnect, 10-year parts warranty. Est. $119/mo.</div>
+        </div>
+
+        <div class="tier-card" data-tier="Best — High-Efficiency Heat Pump ($9,400)">
+          <div class="tier-top">
+            <span class="tier-name">BEST • Variable Heat Pump</span>
+            <span class="tier-price">$9,400</span>
+          </div>
+          <div class="tier-desc">Inverter-driven 18+ SEER2 heat pump, smart thermostat, MERV-13 media cabinet, 10-year parts + 5-year labor. Est. $159/mo.</div>
+        </div>
+      </div>
+
+      <button class="action-btn" id="approveOptionBtn">Approve: Better — Standard 15 SEER2 ($6,850)</button>
+    </section>
+  </main>
+
+  <!-- 4-BUTTON NAVIGATION BAR -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-target="view-dashboard">
+      <span class="nav-icon">📊</span>
+      <span>Tech Dash</span>
+    </button>
+    <button class="nav-btn" data-target="view-qr">
+      <span class="nav-icon">📷</span>
+      <span>QR Scan</span>
+    </button>
+    <button class="nav-btn" data-target="view-ba">
+      <span class="nav-icon">🔄</span>
+      <span>Before/After</span>
+    </button>
+    <button class="nav-btn" data-target="view-gbb">
+      <span class="nav-icon">⭐</span>
+      <span>Options</span>
+    </button>
+  </nav>
 
   <script>
-    const QR_URL = 'https://daboardflow.github.io/ios-chart-widget/qr.html?unit=GAS-104&doc=rev-b';
-    const CABINET_SRC = './furnace-cabinet.jpg';
-    const DIAGRAM_SRC = './wiring-diagram.jpg';
+    // --- TAB NAVIGATION ---
+    const navBtns = document.querySelectorAll('.nav-btn');
+    const views = document.querySelectorAll('.view');
 
-    const sceneImg = document.getElementById('sceneImg');
-    const reticle = document.getElementById('reticle');
-    const laser = document.getElementById('laser');
-    const qrBadgeBox = document.getElementById('qrBadgeBox');
-    const qrCanvas = document.getElementById('qrCanvas');
-    const qrFallbackImg = document.getElementById('qrFallbackImg');
-    const statusPill = document.getElementById('statusPill');
-    const stepLabel = document.getElementById('stepLabel');
-    const infoCard = document.getElementById('infoCard');
-    const infoTitle = document.getElementById('infoTitle');
-    const infoBody = document.getElementById('infoBody');
-    const metaRow = document.getElementById('metaRow');
+    navBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.target;
+        navBtns.forEach(b => b.classList.remove('active'));
+        views.forEach(v => v.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(targetId).classList.add('active');
 
-    sceneImg.addEventListener('error', () => {
-      infoTitle.textContent = 'Image Path Check Needed';
-      infoBody.textContent = 'Could not load ' + sceneImg.getAttribute('src') + '. Confirm the file name in the repository root and wait for Pages deployment.';
+        if (targetId === 'view-qr') {
+          startCameraIfNeeded();
+        } else {
+          stopCamera();
+        }
+      });
     });
 
-    function renderQrCode() {
-      const fallbackUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent(QR_URL);
-      if (window.QRCode && typeof QRCode.toCanvas === 'function') {
-        QRCode.toCanvas(qrCanvas, QR_URL, { width: 84, margin: 1 }, (err) => {
-          if (err) {
-            qrCanvas.style.display = 'none';
-            qrFallbackImg.style.display = 'block';
-            qrFallbackImg.src = fallbackUrl;
-          }
+    // --- LIVE QR SCANNER ---
+    const video = document.getElementById('camera');
+    const canvas = document.getElementById('scanCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const reticle = document.getElementById('reticle');
+    const scannerContainer = document.getElementById('scannerContainer');
+    const docPanel = document.getElementById('docPanel');
+    const qrStatusPill = document.getElementById('qrStatusPill');
+    const docPayload = document.getElementById('docPayload');
+    const scanTitle = document.getElementById('scanTitle');
+    const scanBody = document.getElementById('scanBody');
+
+    let mediaStream = null;
+    let isScanning = false;
+    let lastScanAt = 0;
+
+    async function startCameraIfNeeded() {
+      if (docPanel.classList.contains('active')) return;
+      if (mediaStream) {
+        isScanning = true;
+        requestAnimationFrame(scanFrame);
+        return;
+      }
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
         });
-      } else {
-        qrCanvas.style.display = 'none';
-        qrFallbackImg.style.display = 'block';
-        qrFallbackImg.src = fallbackUrl;
+        video.srcObject = mediaStream;
+        video.onloadedmetadata = () => {
+          isScanning = true;
+          qrStatusPill.textContent = 'SCANNING';
+          requestAnimationFrame(scanFrame);
+        };
+      } catch (err) {
+        qrStatusPill.textContent = 'CAM BLOCKED';
+        scanTitle.textContent = 'Camera Permission Needed';
+        scanBody.textContent = 'Allow Safari rear camera access over HTTPS to scan real QR codes.';
       }
     }
 
-    function verifyQrPayload() {
-      if (qrCanvas.style.display !== 'none' && window.jsQR) {
-        const ctx = qrCanvas.getContext('2d');
-        const img = ctx.getImageData(0, 0, qrCanvas.width, qrCanvas.height);
-        const found = jsQR(img.data, img.width, img.height);
-        if (found && found.data) return found.data;
+    function stopCamera() {
+      isScanning = false;
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+        video.srcObject = null;
       }
-      return QR_URL;
     }
 
-    function runQrScanSequence() {
-      const decodedUrl = verifyQrPayload();
-      reticle.classList.remove('matched');
-      reticle.classList.add('scanning');
-      statusPill.textContent = 'SCANNING QR...';
-      infoTitle.textContent = 'QR Trigger Detected';
-      infoBody.textContent = 'Resolving equipment passport (' + decodedUrl + ') and fetching linked wiring schematic...';
+    function scanFrame(now) {
+      if (!isScanning) return;
+      if (video.readyState === video.HAVE_ENOUGH_DATA && now - lastScanAt > 180) {
+        lastScanAt = now;
+        const w = Math.min(video.videoWidth, 640);
+        const h = Math.round((video.videoHeight / video.videoWidth) * w);
+        if (w > 0 && h > 0) {
+          canvas.width = w;
+          canvas.height = h;
+          ctx.drawImage(video, 0, 0, w, h);
+          const imgData = ctx.getImageData(0, 0, w, h);
+          if (window.jsQR) {
+            const code = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'attemptBoth' });
+            if (code && code.data) {
+              openDiagram(code.data);
+              return;
+            }
+          }
+        }
+      }
+      requestAnimationFrame(scanFrame);
+    }
 
+    function openDiagram(payload) {
+      isScanning = false;
+      reticle.classList.add('locked');
+      if (navigator.vibrate) navigator.vibrate(70);
       setTimeout(() => {
-        reticle.classList.remove('scanning');
-        reticle.classList.add('matched');
-        laser.style.display = 'none';
-        if (navigator.vibrate) navigator.vibrate(70);
-
-        sceneImg.src = DIAGRAM_SRC;
-        sceneImg.classList.add('diagram-mode');
-        qrBadgeBox.classList.add('hidden');
-
-        statusPill.textContent = 'DIAGRAM LOADED';
-        statusPill.classList.add('locked');
-        stepLabel.textContent = 'Step 2: Rev B Wiring Diagram Active';
-
-        infoCard.classList.add('matched');
-        infoTitle.textContent = 'Wiring Diagram Loaded (2022/06/15 - Rev B)';
-        infoBody.innerHTML = 'Matched QR <strong>GAS-104</strong> to Main Board, Gas Board, DC Fan Module, and Compressor schematic. Confirm power is disconnected before testing components.';
-
-        metaRow.innerHTML = `
-          <span class="chip">Doc: Rev B Schematic</span>
-          <span class="chip">Main + Gas Board</span>
-          <span class="chip">QR Linked</span>
-        `;
-      }, 650);
+        stopCamera();
+        scannerContainer.style.display = 'none';
+        docPanel.classList.add('active');
+        docPayload.textContent = 'QR Payload: ' + payload;
+        qrStatusPill.textContent = 'DOC OPEN';
+      }, 220);
     }
 
-    function resetToCabinet() {
-      sceneImg.src = CABINET_SRC;
-      sceneImg.classList.remove('diagram-mode');
-      qrBadgeBox.classList.remove('hidden');
-      reticle.classList.remove('scanning', 'matched');
-      laser.style.display = 'block';
-      statusPill.textContent = 'AWAITING QR';
-      statusPill.classList.remove('locked');
-      stepLabel.textContent = 'Step 1: Cabinet View & QR Tag';
-      infoCard.classList.remove('matched');
-      infoTitle.textContent = 'Furnace Cabinet Detected (#GAS-104)';
-      infoBody.innerHTML = 'Viewing interior cabinet (gas valve, draft inducer, blower harness, and unit QR tag). Trigger the QR scan to pull up the matching <strong>Rev B Main &amp; Gas Board Wiring Diagram</strong>.';
-      metaRow.innerHTML = `
-        <span class="chip">Scene: Cabinet Photo</span>
-        <span class="chip">QR Target: GAS-104</span>
-        <span class="chip">Next: Wiring Schematic</span>
-      `;
-    }
+    document.getElementById('returnScannerBtn').addEventListener('click', () => {
+      docPanel.classList.remove('active');
+      scannerContainer.style.display = 'flex';
+      reticle.classList.remove('locked');
+      qrStatusPill.textContent = 'SCANNING';
+      lastScanAt = performance.now() + 800;
+      startCameraIfNeeded();
+    });
 
-    window.addEventListener('DOMContentLoaded', renderQrCode);
-    document.getElementById('triggerQrBtn').addEventListener('click', runQrScanSequence);
-    qrBadgeBox.addEventListener('click', runQrScanSequence);
-    document.getElementById('resetBtn').addEventListener('click', resetToCabinet);
+    // --- BEFORE & AFTER TOGGLE ---
+    const btnBefore = document.getElementById('btnBefore');
+    const btnAfter = document.getElementById('btnAfter');
+    const baPhoto = document.getElementById('baPhoto');
+    const baTag = document.getElementById('baTag');
+    const baTitle = document.getElementById('baTitle');
+    const baDesc = document.getElementById('baDesc');
 
-    if (new URLSearchParams(window.location.search).get('scan') === '1') {
-      setTimeout(runQrScanSequence, 400);
-    }
+    btnBefore.addEventListener('click', () => {
+      btnBefore.classList.add('active');
+      btnAfter.classList.remove('active');
+      baPhoto.classList.remove('after-sim');
+      baTag.textContent = 'BEFORE • 08:42 AM';
+      baTitle.textContent = 'Initial Inspection — Gas Valve & Inducer';
+      baDesc.textContent = 'Documented original harness routing, pressure switch tubing, and dual-run capacitor reading out of tolerance before replacement.';
+    });
+
+    btnAfter.addEventListener('click', () => {
+      btnAfter.classList.add('active');
+      btnBefore.classList.remove('active');
+      baPhoto.classList.add('after-sim');
+      baTag.textContent = 'AFTER • 09:35 AM • VERIFIED';
+      baTitle.textContent = 'Completed Repair — Tested & Balanced';
+      baDesc.textContent = 'Installed new 45/5 µF capacitor, secured low-voltage harness, verified 19.0°F ΔT and 1.45 in. w.g. static pressure.';
+    });
+
+    // --- GOOD / BETTER / BEST SELECTOR ---
+    const tierCards = document.querySelectorAll('.tier-card');
+    const approveBtn = document.getElementById('approveOptionBtn');
+
+    tierCards.forEach(card => {
+      card.addEventListener('click', () => {
+        tierCards.forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        approveBtn.textContent = 'Approve: ' + card.dataset.tier;
+      });
+    });
+
+    approveBtn.addEventListener('click', () => {
+      approveBtn.textContent = '✓ Selection Logged to Customer PDF';
+      setTimeout(() => {
+        const active = document.querySelector('.tier-card.selected');
+        if (active) approveBtn.textContent = 'Approve: ' + active.dataset.tier;
+      }, 1800);
+    });
   </script>
 </body>
 </html>
