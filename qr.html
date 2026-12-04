@@ -1833,6 +1833,7 @@
   </div>
 
   <script>
+    // Offline/missing asset fallbacks (only triggered if local image files are absent)
     const WIRING_FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" style="background:#f8fafc;font-family:-apple-system,sans-serif">
         <rect x="16" y="16" width="568" height="388" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
@@ -1848,9 +1849,43 @@
       </svg>`
     );
 
-    const docImage = document.getElementById('docImage');
-    docImage.addEventListener('error', () => { if (docImage.src !== WIRING_FALLBACK) docImage.src = WIRING_FALLBACK; });
+    const FURNACE_FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" style="background:#0B0B0F;font-family:-apple-system,sans-serif">
+        <rect x="40" y="24" width="520" height="352" rx="14" fill="#14141B" stroke="#2d2d3a" stroke-width="2"/>
+        <rect x="96" y="48" width="408" height="46" rx="6" fill="#1d1d27" stroke="#4b5563" stroke-width="1.5"/>
+        <text x="300" y="76" text-anchor="middle" fill="#e5e7eb" font-size="13" font-weight="700">TRANE S-SERIES BURNER BOX</text>
+        <circle cx="290" cy="186" r="56" fill="#111117" stroke="#FF3B5C" stroke-width="3"/>
+        <circle cx="290" cy="186" r="22" fill="#1f1f2b" stroke="#ffffff" stroke-width="2"/>
+        <text x="290" y="264" text-anchor="middle" fill="#9A9AA6" font-size="11" font-weight="700">INDUCER ASSEMBLY</text>
+        <rect x="242" y="286" width="96" height="68" rx="6" fill="#064e3b" stroke="#22C55E" stroke-width="2"/>
+        <text x="290" y="324" text-anchor="middle" fill="#a7f3d0" font-size="11" font-weight="700">IFC BOARD</text>
+      </svg>`
+    );
 
+    const QR_FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" style="background:#f5f0e6">
+        <rect x="10" y="10" width="32" height="32" rx="6" fill="none" stroke="#1f2937" stroke-width="5"/>
+        <rect x="18" y="18" width="16" height="16" rx="3" fill="#dc2626"/>
+        <rect x="78" y="10" width="32" height="32" rx="6" fill="none" stroke="#1f2937" stroke-width="5"/>
+        <rect x="86" y="18" width="16" height="16" rx="3" fill="#dc2626"/>
+        <rect x="10" y="78" width="32" height="32" rx="6" fill="none" stroke="#1f2937" stroke-width="5"/>
+        <rect x="18" y="86" width="16" height="16" rx="3" fill="#dc2626"/>
+        <circle cx="58" cy="30" r="4" fill="#1f2937"/><circle cx="52" cy="54" r="5" fill="#1f2937"/>
+        <circle cx="70" cy="64" r="5" fill="#dc2626"/><circle cx="58" cy="88" r="5" fill="#1f2937"/>
+        <circle cx="88" cy="88" r="6" fill="#1f2937"/><circle cx="102" cy="60" r="4" fill="#1f2937"/>
+      </svg>`
+    );
+
+    const docImage = document.getElementById('docImage');
+    const baPhotoEl = document.getElementById('baPhoto');
+    const qrThumbImg = document.getElementById('qrThumbImg');
+    const qrModalImg = document.getElementById('qrModalImg');
+    docImage.addEventListener('error', () => { if (docImage.src !== WIRING_FALLBACK) docImage.src = WIRING_FALLBACK; });
+    baPhotoEl.addEventListener('error', () => { if (baPhotoEl.src !== FURNACE_FALLBACK) baPhotoEl.src = FURNACE_FALLBACK; });
+    qrThumbImg.addEventListener('error', () => { if (qrThumbImg.src !== QR_FALLBACK) qrThumbImg.src = QR_FALLBACK; });
+    qrModalImg.addEventListener('error', () => { if (qrModalImg.src !== QR_FALLBACK) qrModalImg.src = QR_FALLBACK; });
+
+    // Tab Navigation
     const navBtns = document.querySelectorAll('.nav-btn');
     const views = document.querySelectorAll('.view');
     const appShell = document.querySelector('.app-shell');
@@ -1864,6 +1899,7 @@
     }
     navBtns.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.target)));
 
+    // Chart Legend Series Isolation
     const legendChips = document.querySelectorAll('.legend-chip');
     const seriesGroups = document.querySelectorAll('.series-group');
     const chartFocusBadge = document.getElementById('chartFocusBadge');
@@ -1878,6 +1914,7 @@
       });
     });
 
+    // QR Modal & Field AI Vault Sheet
     const qrModal = document.getElementById('qrModal');
     const vaultSheet = document.getElementById('vaultSheet');
 
@@ -1903,6 +1940,7 @@
       switchTab('view-qr');
     });
 
+    // Live QR Scanner + DOC_MAP
     const video = document.getElementById('camera');
     const canvas = document.getElementById('scanCanvas');
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -2004,6 +2042,7 @@
     document.getElementById('simulateScanBtn').addEventListener('click', () => openDiagram('DAP://UNIT/GAS-104/WIRING-REV-B', false));
     document.getElementById('returnScannerBtn').addEventListener('click', () => { resetScannerToLive(); startCameraIfNeeded(); });
 
+    // Before / After Toggle
     const btnBefore = document.getElementById('btnBefore');
     const btnAfter = document.getElementById('btnAfter');
     const baPhoto = document.getElementById('baPhoto');
@@ -2033,6 +2072,7 @@
       baDesc.textContent = 'Installed new 45/5 µF capacitor, secured low-voltage harness, verified 19.0°F ΔT and 1.45 in. w.g. static pressure.';
     });
 
+    // Good / Better / Best Selector
     const tierCards = document.querySelectorAll('.tier-card');
     const approveBtn = document.getElementById('approveOptionBtn');
     const approveBtnText = approveBtn.querySelector('span');
@@ -2062,3 +2102,4 @@
   </script>
 </body>
 </html>
+```
