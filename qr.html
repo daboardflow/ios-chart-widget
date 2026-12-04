@@ -3,29 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#120524" />
+  <meta name="theme-color" content="#0B0B0F" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="Desert Air Pros Field Command mobile HVAC telemetry, QR equipment passport, proof of work, and customer estimate demo." />
+  <meta name="description" content="Desert Air Pros Field Command mobile HVAC telemetry, reporting, QR passport, proof of work, and package selector." />
   <title>Desert Air Pros • Field Command</title>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     :root {
-      --surface-card: rgba(16, 7, 34, 0.72);
-      --border-subtle: rgba(255, 255, 255, 0.11);
-      --border-bright: rgba(255, 255, 255, 0.2);
-      --text-primary: #ffffff;
-      --text-secondary: rgba(240, 232, 255, 0.74);
-      --text-muted: rgba(226, 214, 248, 0.52);
-      --accent-coral: #ff9468;
-      --accent-peach: #ffb48f;
-      --accent-emerald: #34d399;
-      --accent-emerald-bg: rgba(52, 211, 153, 0.14);
-      --accent-emerald-border: rgba(52, 211, 153, 0.28);
-      --radius-xl: 22px;
-      --radius-lg: 18px;
-      --radius-md: 14px;
-      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --bg-base: #0B0B0F;
+      --glow-purple: #3B2878;
+      --glow-crimson: #A81E3A;
+      --accent-red: #FF3B5C;
+      --accent-coral: #FF5B45;
+      --accent-green: #22C55E;
+      --accent-amber: #F59E0B;
+      --surface-card: rgba(14, 14, 20, 0.84);
+      --surface-card-solid: #111117;
+      --surface-elevated: rgba(24, 24, 33, 0.86);
+      --border-hairline: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #FFFFFF;
+      --text-secondary: #C4C4CF;
+      --text-muted: #9A9AA6;
+      --footer-bg: #0A0A0E;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * {
@@ -33,28 +37,26 @@
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     }
 
     html, body {
       height: 100%;
       width: 100%;
-      background: #080212;
+      background: #060609;
       color: var(--text-primary);
+      font-family: var(--font-sans);
       overflow: hidden;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
     body {
       display: flex;
       justify-content: center;
       align-items: stretch;
-      background:
-        radial-gradient(circle at 20% 0%, rgba(124, 58, 178, 0.28), transparent 48%),
-        radial-gradient(circle at 85% 95%, rgba(241, 145, 104, 0.24), transparent 45%),
-        #070210;
     }
 
+    /* Matte near-black canvas with smooth band-free radial ambient glows (#3B2878 top-left, #A81E3A lower-right) */
     .device-frame {
       position: relative;
       width: 100%;
@@ -63,590 +65,1509 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      background:
-        radial-gradient(120% 42% at 50% -4%, rgba(139, 68, 196, 0.34) 0%, transparent 65%),
-        radial-gradient(95% 38% at 88% 100%, rgba(241, 145, 104, 0.42) 0%, transparent 72%),
-        linear-gradient(180deg, #120426 0%, #210a42 32%, #441a60 66%, #944365 88%, #df8262 100%);
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(95% 58% at 14% 12%, rgba(59, 40, 120, 0.62) 0%, rgba(59, 40, 120, 0.28) 34%, rgba(59, 40, 120, 0.06) 62%, transparent 82%),
+        radial-gradient(92% 58% at 84% 76%, rgba(168, 30, 58, 0.56) 0%, rgba(168, 30, 58, 0.24) 35%, rgba(168, 30, 58, 0.05) 64%, transparent 84%);
     }
 
     @media (min-width: 500px) {
-      body { padding: 16px; align-items: center; }
+      body {
+        padding: 16px;
+        align-items: center;
+      }
       .device-frame {
         height: min(880px, calc(100dvh - 32px));
-        border-radius: 34px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        border-radius: 30px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 32px 90px rgba(0, 0, 0, 0.85);
       }
     }
 
+    /* Top Header Bar */
     .top-bar {
-      position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
-      background: linear-gradient(180deg, rgba(14, 4, 29, 0.82) 0%, rgba(14, 4, 29, 0.2) 100%);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06); flex-shrink: 0;
+      background: rgba(10, 10, 14, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-hairline);
+      flex-shrink: 0;
     }
 
-    .brand-cluster { display: flex; align-items: center; gap: 10px; }
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
     .brand-mark {
-      width: 34px; height: 34px; border-radius: 10px;
-      background: linear-gradient(135deg, rgba(255, 148, 104, 0.26) 0%, rgba(124, 58, 178, 0.42) 100%);
-      border: 1px solid rgba(255, 180, 143, 0.34);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
-      display: flex; align-items: center; justify-content: center; color: var(--accent-peach); flex-shrink: 0;
-    }
-    .brand-text { display: flex; flex-direction: column; gap: 1px; }
-    .brand-name { font-size: 13px; font-weight: 800; letter-spacing: 0.75px; text-transform: uppercase; color: #ffffff; line-height: 1.1; }
-    .brand-sub { font-size: 10.5px; font-weight: 600; letter-spacing: 0.45px; color: var(--text-muted); line-height: 1.1; }
-
-    .top-actions { display: flex; align-items: center; gap: 10px; }
-    .icon-circle-btn {
-      position: relative; width: 36px; height: 36px; border-radius: 50%;
-      border: 1px solid var(--border-subtle); background: rgba(16, 7, 34, 0.56);
-      color: rgba(255, 255, 255, 0.88);
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
-    }
-    .notif-dot {
-      position: absolute; top: 7px; right: 8px; width: 7px; height: 7px; border-radius: 50%;
-      background: var(--accent-emerald); box-shadow: 0 0 0 2px #16072d, 0 0 8px rgba(52, 211, 153, 0.85);
-    }
-    .tech-avatar {
-      width: 34px; height: 34px; border-radius: 50%;
-      background: linear-gradient(135deg, #f19168 0%, #7c3aed 100%);
-      border: 1.5px solid rgba(255, 255, 255, 0.28);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 12px; font-weight: 800; color: #ffffff;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: #171720;
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: -0.5px;
     }
 
-    .notif-popover {
-      position: absolute; top: calc(58px + env(safe-area-inset-top)); right: 16px;
-      width: min(310px, calc(100% - 32px)); z-index: 40;
-      background: rgba(16, 7, 34, 0.94); border: 1px solid var(--border-bright);
-      border-radius: var(--radius-lg); padding: 14px;
-      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
-      opacity: 0; transform: translateY(-8px) scale(0.97); pointer-events: none;
-      transition: opacity 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+    .brand-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      line-height: 1.1;
     }
-    .notif-popover.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
-    .notif-header { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-muted); }
-    .notif-item { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
-    .notif-item:first-of-type { border-top: none; padding-top: 2px; }
-    .notif-badge { width: 28px; height: 28px; border-radius: 9px; background: rgba(255, 148, 104, 0.14); color: var(--accent-peach); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .notif-badge.ok { background: var(--accent-emerald-bg); color: var(--accent-emerald); }
-    .notif-title { font-size: 12.5px; font-weight: 700; color: #ffffff; margin-bottom: 2px; }
-    .notif-desc { font-size: 11.5px; line-height: 1.35; color: var(--text-secondary); }
 
+    .brand-sub {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.09); color: #ffffff; }
+    .icon-btn:active { transform: scale(0.95); }
+
+    .status-dot {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-red);
+      box-shadow: 0 0 8px var(--accent-red);
+    }
+
+    /* Main Scrollable Canvas */
     .app-shell {
-      flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
-      padding: 14px 16px 22px; display: flex; flex-direction: column; scrollbar-width: none;
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      scrollbar-width: none;
     }
     .app-shell::-webkit-scrollbar { display: none; }
 
-    .view { display: none; flex-direction: column; flex: 1; gap: 14px; animation: viewIn 0.28s var(--ease-out); }
+    .view {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      gap: 12px;
+      animation: fadeSlide 0.22s var(--ease);
+    }
     .view.active { display: flex; }
-    @keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
-    .context-header { display: flex; flex-direction: column; gap: 6px; }
-    .eyebrow { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
-    .headline-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .page-title { font-size: 24px; font-weight: 800; letter-spacing: -0.55px; line-height: 1.15; color: #ffffff; }
-    .context-sub { font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); max-width: 34ch; }
-
-    .live-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px;
-      background: rgba(14, 7, 30, 0.64); border: 1px solid var(--accent-emerald-border);
-      color: #a7f3d0; font-size: 10.5px; font-weight: 800; letter-spacing: 0.75px; text-transform: uppercase; white-space: nowrap;
-    }
-    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-emerald); box-shadow: 0 0 8px rgba(52, 211, 153, 0.9); animation: pulseDot 2.2s infinite ease-in-out; }
-    @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.82); } }
-
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px;
-      background: rgba(16, 7, 34, 0.62); border: 1px solid var(--border-subtle);
-      color: var(--accent-peach); font-size: 10.5px; font-weight: 800; letter-spacing: 0.75px; text-transform: uppercase; white-space: nowrap;
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    .hero-card {
-      border-radius: var(--radius-xl); padding: 14px;
+    /* Section Headers (Matches Work Orders / Sales Report widget typography) */
+    .view-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kicker {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .page-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.45px;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .outline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(11, 11, 15, 0.55);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .outline-pill.live {
+      border-color: rgba(255, 59, 92, 0.4);
+      color: #ffffff;
+    }
+
+    .outline-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-red);
+      box-shadow: 0 0 8px var(--accent-red);
+    }
+
+    /* Matte Widget Surface */
+    .widget-card {
+      position: relative;
+      background: var(--surface-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 20px;
+      padding: 15px;
+      overflow: hidden;
+    }
+
+    .widget-card.crimson-foot {
       background:
-        radial-gradient(110% 100% at 15% 0%, rgba(168, 85, 247, 0.36) 0%, transparent 56%),
-        radial-gradient(90% 90% at 95% 10%, rgba(241, 145, 104, 0.22) 0%, transparent 52%),
-        rgba(17, 7, 36, 0.76);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      box-shadow: 0 14px 34px rgba(8, 2, 20, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      display: flex; flex-direction: column; gap: 13px;
-    }
-    .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .hero-tag {
-      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
-      background: rgba(12, 4, 28, 0.62); border: 1px solid rgba(255, 255, 255, 0.12);
-      font-size: 10.5px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: #ede9fe;
-    }
-    .hero-tag svg { color: var(--accent-peach); }
-    .hero-metric-pill {
-      padding: 5px 10px; border-radius: 999px; background: var(--accent-emerald-bg);
-      border: 1px solid var(--accent-emerald-border); color: #86efac;
-      font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
-    }
-    .hero-actions { display: flex; align-items: center; gap: 10px; }
-    .hero-cta-btn {
-      flex: 1; height: 44px; border: none; border-radius: 13px;
-      background: linear-gradient(135deg, #fff5f0 0%, #ffd9c7 100%);
-      color: #1a0734; font-size: 13.5px; font-weight: 800; letter-spacing: -0.15px; padding: 0 14px;
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
-      box-shadow: 0 6px 18px rgba(241, 145, 104, 0.26);
-    }
-    .hero-icon-btn {
-      width: 44px; height: 44px; border-radius: 13px;
-      border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(12, 4, 28, 0.65);
-      color: rgba(255, 255, 255, 0.88);
-      display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+        radial-gradient(120% 42% at 50% 105%, rgba(168, 30, 58, 0.52) 0%, transparent 72%),
+        var(--surface-card);
     }
 
-    .section-header { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 0; }
-    .section-label { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: rgba(240, 232, 255, 0.72); }
-    .section-meta { font-size: 11.5px; font-weight: 600; color: var(--text-muted); }
+    .widget-card.glow-duotone {
+      background:
+        radial-gradient(90% 75% at 14% 16%, rgba(59, 40, 120, 0.42) 0%, transparent 70%),
+        radial-gradient(85% 70% at 84% 78%, rgba(168, 30, 58, 0.44) 0%, transparent 72%),
+        #0B0B0F;
+    }
 
-    .bento-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
-    .kpi-card {
-      border-radius: var(--radius-lg); padding: 13px 13px 12px; background: var(--surface-card);
-      border: 1px solid var(--border-subtle);
-      box-shadow: 0 8px 24px rgba(8, 2, 20, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      display: flex; flex-direction: column; gap: 8px;
+    /* TAB 1: TECH DASH (AHU BASELINE) */
+    .hero-metric-strip {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
     }
-    .kpi-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .kpi-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .kpi-icon-tile {
-      width: 28px; height: 28px; border-radius: 9px; background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.08); color: var(--accent-peach);
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .kpi-icon-tile.cool { color: #c4b5fd; }
-    .kpi-icon-tile.emerald { color: #6ee7b7; background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.2); }
-    .kpi-value { font-size: 23px; font-weight: 800; letter-spacing: -0.6px; line-height: 1.05; color: #ffffff; font-variant-numeric: tabular-nums; }
-    .kpi-unit { font-size: 13px; font-weight: 700; color: var(--text-secondary); margin-left: 2px; }
-    .kpi-foot { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .kpi-trend-up { color: var(--accent-emerald); font-weight: 700; }
-    .kpi-trend-warm { color: var(--accent-peach); font-weight: 700; }
 
-    .chart-card {
-      border-radius: var(--radius-xl); padding: 15px 14px 13px; background: var(--surface-card);
-      border: 1px solid var(--border-subtle);
-      box-shadow: 0 12px 30px rgba(8, 2, 20, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.11);
-      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      display: flex; flex-direction: column; gap: 10px;
+    .dot-matrix-val {
+      font-family: var(--font-mono);
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      color: #ffffff;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
     }
-    .chart-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-    .chart-title { font-size: 15.5px; font-weight: 800; letter-spacing: -0.3px; color: #ffffff; }
-    .chart-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
-    .chart-badge {
-      padding: 4px 9px; border-radius: 999px; background: rgba(255, 148, 104, 0.18);
-      border: 1px solid rgba(255, 176, 136, 0.34); color: #ffd5c2;
-      font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap;
+
+    .hero-sub-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
     }
-    .chart-svg { width: 100%; height: 178px; display: block; overflow: visible; }
-    .series-group { transition: opacity 0.22s ease; }
-    .series-group.dimmed { opacity: 0.2; }
-    .legend-strip { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+
+    .hero-status {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: var(--accent-green);
+    }
+
+    .hero-meta-mono {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 174px;
+      display: block;
+      overflow: visible;
+    }
+
+    .series-group { transition: opacity 0.2s ease; }
+    .series-group.dimmed { opacity: 0.16; }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
     .legend-chip {
-      display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.05);
-      color: var(--text-secondary); font-size: 10.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .legend-chip.active { background: rgba(255, 255, 255, 0.15); border-color: rgba(255, 255, 255, 0.32); color: #ffffff; }
-    .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
 
-    .glass-card {
-      background: var(--surface-card); border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg); padding: 14px;
-      box-shadow: 0 10px 26px rgba(8, 2, 20, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    .legend-chip.active {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
     }
 
-    .scanner-wrap { display: flex; flex-direction: column; flex: 1; gap: 12px; }
+    .legend-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    /* Two-column KPI Block (Matches widget_layout14.JPG Monthly / Yearly block) */
+    .kpi-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .kpi-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .kpi-cell-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .kpi-cell-val {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .kpi-cell-delta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-green);
+      font-weight: 600;
+    }
+
+    .kpi-cell-delta span {
+      color: var(--text-muted);
+      margin-left: 4px;
+      font-weight: 500;
+    }
+
+    /* Breakdown Rows (Matches widget_layout14.JPG bottom rows) */
+    .data-table {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .data-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+      font-size: 13.5px;
+    }
+
+    .data-row:first-child { padding-top: 2px; }
+    .data-row:last-child { border-bottom: none; padding-bottom: 2px; }
+
+    .data-row-label {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .data-row-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .vault-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .vault-strip-btn {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 59, 92, 0.38);
+      background: rgba(255, 59, 92, 0.14);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* TAB 2: REPORTS 2x2 GRID (4 Charts modeled on the attached widgets) */
+    .reports-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .report-tile {
+      position: relative;
+      border-radius: 18px;
+      padding: 12px 11px 10px;
+      background: #0B0B0F;
+      border: 1px solid var(--border-hairline);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 222px;
+    }
+
+    .report-tile.wo-bg {
+      background:
+        radial-gradient(100% 68% at 14% 16%, rgba(59, 40, 120, 0.6) 0%, transparent 72%),
+        radial-gradient(90% 68% at 85% 78%, rgba(168, 30, 58, 0.58) 0%, transparent 74%),
+        #0B0B0F;
+    }
+
+    .report-tile.sales-bg {
+      background:
+        radial-gradient(115% 42% at 50% 104%, rgba(168, 30, 58, 0.62) 0%, transparent 72%),
+        #0A0A0E;
+    }
+
+    .report-tile.matrix-bg {
+      background:
+        radial-gradient(90% 60% at 75% 60%, rgba(16, 185, 129, 0.16) 0%, transparent 70%),
+        #0A0A0E;
+    }
+
+    .report-tile.stream-bg {
+      background:
+        radial-gradient(95% 65% at 70% 68%, rgba(168, 30, 58, 0.34) 0%, transparent 72%),
+        #0A0A0E;
+    }
+
+    .tile-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .tile-kicker {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .tile-hero-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .tile-num {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.7px;
+      color: #ffffff;
+      line-height: 1.05;
+    }
+
+    .tile-delta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent-green);
+    }
+
+    .tile-sub {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-muted);
+      line-height: 1.25;
+      margin-top: 2px;
+    }
+
+    .tile-pill-tag {
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tile-spark-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.25);
+      color: #4ade80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .tile-svg {
+      width: 100%;
+      height: 98px;
+      display: block;
+      overflow: visible;
+    }
+
+    .tile-footer-axis {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      margin: 0 -11px -10px;
+      background: var(--footer-bg);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-muted);
+    }
+
+    .tile-footer-axis .hot {
+      color: var(--accent-red);
+      font-weight: 700;
+    }
+
+    .mini-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 10px;
+      margin-top: 2px;
+    }
+
+    .mini-row {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-secondary);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 3px;
+    }
+
+    .mini-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .mini-row span:last-child { font-family: var(--font-mono); color: #ffffff; font-weight: 700; }
+
+    /* Live Dispatch Summary Strip under 2x2 grid */
+    .dispatch-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .dispatch-stat {
+      background: var(--surface-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      padding: 10px 11px;
+    }
+
+    .dispatch-stat-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .dispatch-stat-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-top: 3px;
+    }
+
+    /* TAB 3: QR SCAN & UNIT PASSPORT (Includes qr-code.png + wiring-diagram.jpg + S-Series PDF) */
+    .scanner-wrap {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 11px;
+    }
+
     .scanner-stage {
-      position: relative; flex: 1; min-height: 300px; border-radius: var(--radius-xl); overflow: hidden;
-      background: radial-gradient(circle at 50% 40%, #1c0c38 0%, #0b0418 100%);
-      border: 1px solid var(--border-bright); display: flex; align-items: center; justify-content: center;
+      position: relative;
+      flex: 1;
+      min-height: 265px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #08080C;
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    #camera { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .reticle { position: relative; z-index: 2; width: 204px; height: 204px; border-radius: 22px; box-shadow: 0 0 0 9999px rgba(11, 3, 24, 0.48); transition: transform 0.22s var(--ease-out); }
+
+    #camera {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .reticle {
+      position: relative;
+      z-index: 2;
+      width: 196px;
+      height: 196px;
+      border-radius: 20px;
+      box-shadow: 0 0 0 9999px rgba(8, 8, 12, 0.54);
+      transition: transform 0.2s var(--ease);
+    }
+
     .reticle::before, .reticle::after, .reticle-corners::before, .reticle-corners::after {
-      content: ""; position: absolute; width: 28px; height: 28px; border-color: var(--accent-peach); border-style: solid;
+      content: "";
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      border-color: #ffffff;
+      border-style: solid;
     }
-    .reticle::before { top: 0; left: 0; border-width: 3px 0 0 3px; border-top-left-radius: 18px; }
-    .reticle::after { top: 0; right: 0; border-width: 3px 3px 0 0; border-top-right-radius: 18px; }
-    .reticle-corners::before { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-bottom-left-radius: 18px; }
-    .reticle-corners::after { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-bottom-right-radius: 18px; }
+    .reticle::before { top: 0; left: 0; border-width: 2.5px 0 0 2.5px; border-top-left-radius: 16px; }
+    .reticle::after { top: 0; right: 0; border-width: 2.5px 2.5px 0 0; border-top-right-radius: 16px; }
+    .reticle-corners::before { bottom: 0; left: 0; border-width: 0 0 2.5px 2.5px; border-bottom-left-radius: 16px; }
+    .reticle-corners::after { bottom: 0; right: 0; border-width: 0 2.5px 2.5px 0; border-bottom-right-radius: 16px; }
+
     .reticle.locked { transform: scale(1.04); }
-    .reticle.locked::before, .reticle.locked::after, .reticle.locked .reticle-corners::before, .reticle.locked .reticle-corners::after { border-color: var(--accent-emerald); }
+    .reticle.locked::before, .reticle.locked::after, .reticle.locked .reticle-corners::before, .reticle.locked .reticle-corners::after {
+      border-color: var(--accent-green);
+    }
+
     .scan-line {
-      position: absolute; left: 10%; right: 10%; height: 2px;
-      background: linear-gradient(90deg, transparent, var(--accent-peach), #ffffff, var(--accent-peach), transparent);
-      box-shadow: 0 0 12px rgba(255, 148, 104, 0.8); top: 14px; animation: sweep 2.1s infinite ease-in-out;
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-red), #ffffff, var(--accent-red), transparent);
+      box-shadow: 0 0 10px var(--accent-red);
+      top: 14px;
+      animation: sweep 2s infinite ease-in-out;
     }
-    @keyframes sweep { 0%, 100% { top: 14px; opacity: 0.45; } 50% { top: 186px; opacity: 1; } }
-    .scanner-overlay-hint {
-      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 3;
-      padding: 6px 12px; border-radius: 999px; background: rgba(13, 5, 28, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.14); font-size: 11px; font-weight: 700; color: rgba(255, 255, 255, 0.88); white-space: nowrap;
+
+    @keyframes sweep {
+      0%, 100% { top: 14px; opacity: 0.45; }
+      50% { top: 178px; opacity: 1; }
     }
-    .scan-info-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .secondary-pill-btn {
-      padding: 9px 13px; border-radius: 11px; border: 1px solid rgba(255, 176, 136, 0.34);
-      background: rgba(255, 148, 104, 0.16); color: #ffd5c2; font-size: 11.5px; font-weight: 800;
-      white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+
+    /* Passport QR Card displaying user's custom qr-code.png */
+    .qr-passport-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 12px;
+      border-radius: 16px;
+      background: var(--surface-card);
+      border: 1px solid var(--border-hairline);
     }
-    .doc-panel { display: none; flex-direction: column; flex: 1; gap: 12px; }
+
+    .qr-thumb-btn {
+      width: 62px;
+      height: 62px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #f5f0e6;
+      padding: 3px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .qr-thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 8px;
+      display: block;
+    }
+
+    .doc-panel {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      gap: 11px;
+    }
     .doc-panel.active { display: flex; }
+
     .doc-img-box {
-      flex: 1; min-height: 290px; background: #f8fafc; border-radius: var(--radius-xl);
-      overflow: auto; display: flex; align-items: center; justify-content: center; padding: 10px;
-      border: 1px solid var(--border-bright);
+      flex: 1;
+      min-height: 280px;
+      background: #f8fafc;
+      border-radius: 18px;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      border: 1px solid var(--border-strong);
     }
-    .doc-img-box img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+    .doc-img-box img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
 
+    .btn-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    /* TAB 4: BEFORE & AFTER (Furnacejpg.JPG + Trane S-Series PDF button) */
     .segmented-control {
-      display: grid; grid-template-columns: 1fr 1fr; background: rgba(14, 5, 30, 0.72);
-      border: 1px solid var(--border-subtle); border-radius: 14px; padding: 4px; gap: 4px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #0F0F15;
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 3px;
     }
+
     .seg-btn {
-      padding: 10px 12px; border: none; border-radius: 10px; background: transparent;
-      color: var(--text-secondary); font-size: 12.5px; font-weight: 700; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s var(--ease-out);
+      padding: 9px 10px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
     }
-    .seg-btn.active { background: linear-gradient(135deg, #ff9d73 0%, #f18361 100%); color: #1a0630; box-shadow: 0 4px 14px rgba(241, 145, 104, 0.35); }
-    .ba-photo-wrap { position: relative; width: 100%; height: 248px; border-radius: var(--radius-xl); overflow: hidden; background: #0d041c; border: 1px solid var(--border-bright); }
-    .ba-photo-wrap img { width: 100%; height: 100%; object-fit: cover; transition: filter 0.3s ease, transform 0.35s var(--ease-out); }
-    .ba-photo-wrap img.after-sim { filter: brightness(1.1) contrast(1.06) saturate(1.1); transform: scale(1.02); }
-    .ba-photo-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 3, 24, 0.35) 0%, transparent 42%, rgba(11, 3, 24, 0.82) 100%); pointer-events: none; }
+
+    .seg-btn.active {
+      background: #ffffff;
+      color: #0B0B0F;
+    }
+
+    .ba-photo-wrap {
+      position: relative;
+      width: 100%;
+      height: 264px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #09090D;
+      border: 1px solid var(--border-strong);
+    }
+
+    .ba-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: filter 0.3s ease, transform 0.35s var(--ease);
+    }
+
+    .ba-photo-wrap img.after-sim {
+      filter: brightness(1.08) contrast(1.05) saturate(1.08);
+      transform: scale(1.02);
+    }
+
+    .ba-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(11, 11, 15, 0.38) 0%, transparent 40%, rgba(11, 11, 15, 0.85) 100%);
+      pointer-events: none;
+    }
+
     .ba-tag {
-      position: absolute; top: 12px; left: 12px; background: rgba(14, 5, 30, 0.82);
-      border: 1px solid rgba(255, 180, 143, 0.32); color: var(--accent-peach);
-      font-size: 10.5px; font-weight: 800; letter-spacing: 0.65px; padding: 6px 11px; border-radius: 999px;
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(11, 11, 15, 0.84);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: #ffffff;
     }
-    .ba-tag.verified { border-color: var(--accent-emerald-border); color: #86efac; }
-    .ba-photo-caption { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
-    .mini-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .mini-stat { border-radius: var(--radius-md); padding: 11px 12px; background: var(--surface-card); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 3px; }
-    .mini-stat-label { font-size: 11px; font-weight: 600; color: var(--text-muted); }
-    .mini-stat-val { font-size: 15px; font-weight: 800; color: #ffffff; font-variant-numeric: tabular-nums; }
-    .mini-stat-val.good { color: var(--accent-emerald); }
 
-    .tier-list { display: flex; flex-direction: column; gap: 11px; }
+    .ba-tag.verified {
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #4ade80;
+    }
+
+    .ba-caption {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .pdf-btn {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .pdf-btn:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.28); }
+    .pdf-btn-left { display: flex; align-items: center; gap: 10px; text-align: left; }
+    .pdf-badge {
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(255, 59, 92, 0.18);
+      border: 1px solid rgba(255, 59, 92, 0.35);
+      color: #ff8aa0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    /* TAB 5: OPTIONS (Modeled directly on widget_layout4.JPG Purchasing Package Selector) */
+    .pkg-headline {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1.08;
+      text-transform: uppercase;
+      background: linear-gradient(95deg, #ffffff 0%, #e5cfc2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .pkg-sub {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .pkg-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
     .tier-card {
-      background: var(--surface-card); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-xl);
-      padding: 14px; cursor: pointer; display: flex; flex-direction: column; gap: 9px; transition: all 0.22s var(--ease-out);
+      position: relative;
+      border-radius: 18px;
+      padding: 14px 15px;
+      background: #14141B;
+      border: 1px solid var(--border-hairline);
+      cursor: pointer;
+      transition: all 0.22s var(--ease);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
     }
+
+    /* Selected card turns brushed silver/white metallic like widget_layout4.JPG */
     .tier-card.selected {
-      background: radial-gradient(120% 90% at 95% 0%, rgba(241, 145, 104, 0.24) 0%, transparent 60%), rgba(22, 9, 44, 0.86);
-      border-color: rgba(255, 176, 136, 0.78);
+      background: linear-gradient(135deg, #f8fafc 0%, #d4d8e1 52%, #ffffff 100%);
+      border-color: #ffffff;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+      color: #111117;
     }
-    .tier-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-    .tier-title-group { display: flex; flex-direction: column; gap: 4px; }
-    .tier-chip { font-size: 10px; font-weight: 800; letter-spacing: 0.75px; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.09); color: var(--text-secondary); width: fit-content; }
-    .tier-chip.rec { background: rgba(255, 148, 104, 0.2); color: var(--accent-peach); border: 1px solid rgba(255, 176, 136, 0.35); }
-    .tier-name { font-size: 15.5px; font-weight: 800; letter-spacing: -0.25px; color: #ffffff; }
-    .tier-pricing { text-align: right; flex-shrink: 0; }
-    .tier-price { font-size: 20px; font-weight: 800; color: var(--accent-peach); font-variant-numeric: tabular-nums; line-height: 1.1; }
-    .tier-mo { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
-    .tier-desc { font-size: 12px; line-height: 1.48; color: var(--text-secondary); }
-    .tier-meta-row { display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 11px; font-weight: 700; color: rgba(240, 232, 255, 0.8); }
-    .tier-check { display: inline-flex; align-items: center; gap: 5px; color: var(--accent-emerald); }
 
-    .action-btn {
-      width: 100%; min-height: 48px; padding: 13px 16px; border: none; border-radius: 15px;
-      background: linear-gradient(135deg, #ffffff 0%, #ffe3d4 100%); color: #180631;
-      font-size: 13.5px; font-weight: 800; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    .tier-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
     }
-    .action-btn.confirmed { background: linear-gradient(135deg, #34d399 0%, #10b981 100%); color: #052e1e; }
 
+    .tier-name {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+    .tier-card.selected .tier-name { color: #0B0B0F; }
+
+    .tier-desc {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+    .tier-card.selected .tier-desc { color: #3f4451; }
+
+    .tier-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+
+    .tier-price {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .tier-card.selected .tier-price { color: #0B0B0F; }
+
+    .tier-meta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+    .tier-card.selected .tier-meta { color: #4b5563; font-weight: 700; }
+
+    .tier-arrow {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .tier-card.selected .tier-arrow {
+      background: #111117;
+      color: #ffffff;
+    }
+
+    .compare-link {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 2px;
+      margin: 0 auto;
+    }
+
+    /* Primary Buttons */
+    .btn-coral {
+      width: 100%;
+      min-height: 46px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #FF6448 0%, #FF3B5C 100%);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 10px 26px rgba(255, 59, 92, 0.28);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-coral:active { transform: scale(0.985); filter: brightness(0.94); }
+    .btn-coral.confirmed {
+      background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
+      box-shadow: 0 10px 24px rgba(34, 197, 94, 0.26);
+    }
+
+    .btn-matte {
+      width: 100%;
+      min-height: 44px;
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      text-decoration: none;
+    }
+    .btn-matte:active { transform: scale(0.985); }
+
+    /* Single-Row 5-Tab Bottom Navigation Bar (#0A0A0E) */
     .bottom-nav {
-      position: relative; z-index: 25; display: grid; grid-template-columns: repeat(4, 1fr);
-      background: rgba(12, 4, 26, 0.88); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      border-top: 1px solid rgba(255, 255, 255, 0.11); padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); gap: 6px; flex-shrink: 0;
-    }
-    .nav-btn {
-      position: relative; background: transparent; border: 1px solid transparent;
-      color: rgba(235, 224, 255, 0.56); font-size: 11px; font-weight: 700; padding: 8px 4px 7px;
-      border-radius: 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px;
-    }
-    .nav-btn svg { width: 20px; height: 20px; }
-    .nav-btn.active { background: rgba(255, 148, 104, 0.14); border-color: rgba(255, 176, 136, 0.22); color: var(--accent-peach); }
-    .nav-btn.active::before {
-      content: ""; position: absolute; top: -1px; width: 24px; height: 2.5px; border-radius: 999px;
-      background: var(--accent-coral); box-shadow: 0 0 10px rgba(255, 148, 104, 0.9);
+      position: relative;
+      z-index: 25;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: var(--footer-bg);
+      border-top: 1px solid var(--border-hairline);
+      padding: 7px 6px calc(9px + env(safe-area-inset-bottom));
+      gap: 2px;
+      flex-shrink: 0;
     }
 
+    .nav-btn {
+      position: relative;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 7px 2px 5px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: color 0.18s ease, background 0.18s ease;
+    }
+
+    .nav-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke-width: 1.8;
+    }
+
+    .nav-btn.active {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-btn.active::before {
+      content: "";
+      position: absolute;
+      top: -1px;
+      width: 20px;
+      height: 2px;
+      border-radius: 999px;
+      background: var(--accent-red);
+      box-shadow: 0 0 8px var(--accent-red);
+    }
+
+    /* Modals / Bottom Sheets */
     .sheet-backdrop {
-      position: absolute; inset: 0; z-index: 50; background: rgba(7, 2, 16, 0.64);
-      backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity 0.24s ease;
-      display: flex; align-items: flex-end;
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background: rgba(6, 6, 9, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
     }
     .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+
     .sheet-panel {
-      width: 100%; background: radial-gradient(120% 60% at 50% 0%, rgba(124, 58, 178, 0.32) 0%, transparent 65%), #130628;
-      border-top: 1px solid rgba(255, 255, 255, 0.18); border-radius: 26px 26px 0 0;
-      padding: 12px 18px calc(22px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform 0.3s var(--ease-out);
-      display: flex; flex-direction: column; gap: 14px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background:
+        radial-gradient(100% 50% at 15% 0%, rgba(59, 40, 120, 0.42) 0%, transparent 70%),
+        #111117;
+      border-top: 1px solid var(--border-strong);
+      border-radius: 24px 24px 0 0;
+      padding: 12px 16px calc(20px + env(safe-area-inset-bottom));
+      transform: translateY(100%);
+      transition: transform 0.28s var(--ease);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
     .sheet-backdrop.open .sheet-panel { transform: translateY(0); }
-    .sheet-handle { width: 40px; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.24); margin: 0 auto 2px; }
-    .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .sheet-title { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
-    .sheet-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border-subtle); background: rgba(255, 255, 255, 0.08); color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-    .vault-insight-list { display: flex; flex-direction: column; gap: 9px; }
-    .vault-insight { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.055); border: 1px solid rgba(255, 255, 255, 0.09); }
-    .vault-insight-icon { width: 28px; height: 28px; border-radius: 9px; background: rgba(255, 148, 104, 0.16); color: var(--accent-peach); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .vault-insight-icon.ok { background: var(--accent-emerald-bg); color: var(--accent-emerald); }
-    .vault-insight-title { font-size: 13px; font-weight: 700; color: #ffffff; margin-bottom: 2px; }
-    .vault-insight-desc { font-size: 11.5px; line-height: 1.4; color: var(--text-secondary); }
-    .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .sheet-btn-secondary { height: 44px; border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.08); color: #ffffff; font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; }
-    .sheet-btn-primary { height: 44px; border-radius: 13px; border: none; background: linear-gradient(135deg, #fff5f0 0%, #ffd9c7 100%); color: #190632; font-size: 12.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; }
+
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      margin: 0 auto;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sheet-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-modal-box {
+      background: #f5f0e6;
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .qr-modal-box img {
+      width: 100%;
+      max-width: 240px;
+      border-radius: 10px;
+      display: block;
+    }
   </style>
 </head>
 <body>
   <div class="device-frame">
+    <!-- TOP BAR -->
     <header class="top-bar">
       <div class="brand-cluster">
-        <div class="brand-mark">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3v3" />
-            <path d="M6.5 8.5C8 7 10 6.5 12 6.5c4.14 0 7.5 3.36 7.5 7.5 0 2.5-1.2 4.7-3.1 6" />
-            <path d="M4.5 14c0 2.9 1.6 5.4 4 6.6" />
-            <path d="M8.5 14a3.5 3.5 0 0 1 6.7-1.4" />
-            <circle cx="12" cy="14" r="1.5" fill="currentColor" stroke="none" />
-          </svg>
-        </div>
-        <div class="brand-text">
-          <span class="brand-name">Desert Air Pros</span>
-          <span class="brand-sub">FIELD COMMAND • PHX</span>
+        <div class="brand-mark">DA</div>
+        <div>
+          <div class="brand-title">Desert Air Pros</div>
+          <div class="brand-sub">FIELD COMMAND • PHX</div>
         </div>
       </div>
 
       <div class="top-actions">
-        <button class="icon-circle-btn" id="notifToggleBtn" aria-label="View field alerts" type="button">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <button class="icon-btn" id="openQrModalBtn" type="button" title="Show Equipment Passport QR" aria-label="Show Equipment Passport QR">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="6" height="6" rx="1" />
+            <rect x="15" y="3" width="6" height="6" rx="1" />
+            <rect x="3" y="15" width="6" height="6" rx="1" />
+            <path d="M15 15h2v2h-2zM19 15h2v6h-6v-2" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="openVaultBtn" type="button" title="Field AI Vault Diagnostics" aria-label="Field AI Vault Diagnostics">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
             <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
           </svg>
-          <span class="notif-dot"></span>
+          <span class="status-dot"></span>
         </button>
-        <div class="tech-avatar">MR</div>
       </div>
     </header>
 
-    <div class="notif-popover" id="notifPopover">
-      <div class="notif-header">
-        <span>Field AI Alerts</span>
-        <span style="color:#86efac;">2 Active</span>
-      </div>
-      <div class="notif-item">
-        <div class="notif-badge ok">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-        </div>
-        <div>
-          <div class="notif-title">Unit #GAS-104 Baseline Synced</div>
-          <div class="notif-desc">ΔT holding steady at 19.0°F with 1.45 in. w.g. duct static.</div>
-        </div>
-      </div>
-      <div class="notif-item">
-        <div class="notif-badge">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /></svg>
-        </div>
-        <div>
-          <div class="notif-title">Dual-Run Cap Flagged in Vault</div>
-          <div class="notif-desc">45/5 µF replacement logged in Job #4821 repair proof.</div>
-        </div>
-      </div>
-    </div>
-
+    <!-- MAIN CONTENT -->
     <main class="app-shell">
-      <section id="view-dashboard" class="view active">
-        <div class="context-header">
-          <span class="eyebrow">Unit #GAS-104 • Rooftop AHU</span>
-          <div class="headline-row">
+
+      <!-- 1. TECH DASHBOARD -->
+      <section id="view-dashboard" class="view active" aria-label="Tech Dashboard">
+        <div class="view-head">
+          <div>
+            <div class="kicker">Unit #GAS-104 • Rooftop AHU</div>
             <h1 class="page-title">AHU Baseline</h1>
-            <span class="live-pill"><span class="live-dot"></span>Live Sync</span>
           </div>
-          <p class="context-sub">Field AI Vault synchronized 18s ago across 5 active AHU telemetry channels.</p>
+          <span class="outline-pill live"><span class="dot"></span>Live Sync</span>
         </div>
 
-        <div class="hero-card">
-          <div class="hero-top">
-            <span class="hero-tag">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3l1.9 5.8L20 10.5l-6.1 1.7L12 18l-1.9-5.8L4 10.5l6.1-1.7L12 3z" />
-              </svg>
-              Field AI Vault
-            </span>
-            <span class="hero-metric-pill">96% Health • ΔT Pass</span>
-          </div>
-          <div class="hero-actions">
-            <button class="hero-cta-btn" id="openVaultBtn" type="button">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
-                <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
-                <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
-                <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
-              </svg>
-              Open Diagnostic Playbook
-            </button>
-            <button class="hero-icon-btn" id="quickQrBtn" type="button" title="Quick launch QR Scanner">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="6" height="6" rx="1.2" />
-                <rect x="15" y="3" width="6" height="6" rx="1.2" />
-                <rect x="3" y="15" width="6" height="6" rx="1.2" />
-                <path d="M15 15h2v2h-2z" />
-                <path d="M19 15h2v6h-6v-2" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <div class="section-header">
-          <span class="section-label">Unit Telemetry</span>
-          <span class="section-meta">Real-Time Sync</span>
-        </div>
-
-        <div class="bento-grid">
-          <article class="kpi-card">
-            <div class="kpi-card-top">
-              <span class="kpi-label">Temp Split (ΔT)</span>
-              <span class="kpi-icon-tile">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" /></svg>
-              </span>
-            </div>
-            <div class="kpi-value">19.0<span class="kpi-unit">°F</span></div>
-            <div class="kpi-foot"><span class="kpi-trend-up">↗ +2.1%</span><span>Design Pass</span></div>
-          </article>
-
-          <article class="kpi-card">
-            <div class="kpi-card-top">
-              <span class="kpi-label">Static Pressure</span>
-              <span class="kpi-icon-tile cool">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg>
-              </span>
-            </div>
-            <div class="kpi-value">1.45<span class="kpi-unit">in</span></div>
-            <div class="kpi-foot"><span class="kpi-trend-up">↘ -0.8%</span><span>TESP OK</span></div>
-          </article>
-
-          <article class="kpi-card">
-            <div class="kpi-card-top">
-              <span class="kpi-label">Supply Fan VFD</span>
-              <span class="kpi-icon-tile">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" /><path d="M9.6 4.6A2 2 0 1 1 11 8H2" /><path d="M12.6 19.4A2 2 0 1 0 14 16H2" /></svg>
-              </span>
-            </div>
-            <div class="kpi-value">52.0<span class="kpi-unit">Hz</span></div>
-            <div class="kpi-foot"><span class="kpi-trend-warm">86.7%</span><span>• Valve 100%</span></div>
-          </article>
-
-          <article class="kpi-card">
-            <div class="kpi-card-top">
-              <span class="kpi-label">Filter ΔP Drop</span>
-              <span class="kpi-icon-tile emerald">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></svg>
-              </span>
-            </div>
-            <div class="kpi-value">0.35<span class="kpi-unit">in</span></div>
-            <div class="kpi-foot"><span class="kpi-trend-up">Clean</span><span>• OA 10% Min</span></div>
-          </article>
-        </div>
-
-        <article class="chart-card">
-          <div class="chart-card-head">
+        <article class="widget-card crimson-foot">
+          <div class="hero-metric-strip">
             <div>
-              <h2 class="chart-title">AHU Baseline Progression</h2>
-              <p class="chart-sub">Trailing 60-min sensor cadence • Tap to isolate</p>
+              <div class="kicker" style="margin-bottom:4px;">Return / Supply Split</div>
+              <div class="dot-matrix-val">19.0°F</div>
             </div>
-            <span class="chart-badge" id="chartFocusBadge">All • ΔT 19.0°F</span>
+            <div class="hero-sub-col">
+              <span class="hero-status">Design Pass</span>
+              <span class="hero-meta-mono" id="chartFocusBadge">ALL CHANNELS</span>
+            </div>
           </div>
 
-          <svg class="chart-svg" viewBox="0 0 340 192" preserveAspectRatio="xMidYMid meet">
+          <svg class="chart-svg" viewBox="0 0 340 184" preserveAspectRatio="xMidYMid meet">
             <defs>
-              <linearGradient id="returnAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#ff8a5b" stop-opacity="0.22" />
-                <stop offset="100%" stop-color="#ff8a5b" stop-opacity="0" />
+              <linearGradient id="dashReturnGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#22C55E" />
+                <stop offset="55%" stop-color="#F59E0B" />
+                <stop offset="100%" stop-color="#FF3B5C" />
               </linearGradient>
-              <filter id="lineGlow" x="-10%" y="-20%" width="120%" height="140%">
-                <feGaussianBlur stdDeviation="2.5" result="blur" />
-                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-              </filter>
+              <linearGradient id="dashAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FF3B5C" stop-opacity="0.24" />
+                <stop offset="100%" stop-color="#FF3B5C" stop-opacity="0" />
+              </linearGradient>
             </defs>
-            <g stroke="rgba(255,255,255,0.07)" stroke-width="1" stroke-dasharray="3 4">
+
+            <g stroke="rgba(255,255,255,0.09)" stroke-width="1" stroke-dasharray="2.5 3.5">
               <line x1="28" y1="16" x2="278" y2="16" />
               <line x1="28" y1="52" x2="278" y2="52" />
               <line x1="28" y1="88" x2="278" y2="88" />
               <line x1="28" y1="124" x2="278" y2="124" />
               <line x1="28" y1="160" x2="278" y2="160" />
+              <line x1="90" y1="16" x2="90" y2="160" />
+              <line x1="152" y1="16" x2="152" y2="160" />
+              <line x1="215" y1="16" x2="215" y2="160" />
             </g>
-            <g fill="rgba(226,214,248,0.52)" font-size="9.5" font-weight="600">
+
+            <g fill="#9A9AA6" font-family="ui-monospace, monospace" font-size="9.5">
               <text x="0" y="19">80°</text>
               <text x="0" y="55">70°</text>
               <text x="0" y="91">60°</text>
               <text x="0" y="127">50°</text>
               <text x="0" y="163">40°</text>
             </g>
+
             <g class="series-group" data-series="return">
-              <path d="M 32 32 C 95 45, 130 62, 180 48 C 220 38, 250 24, 278 20 L 278 160 L 32 160 Z" fill="url(#returnAreaGrad)" />
-              <path d="M 32 32 C 95 45, 130 62, 180 48 C 220 38, 250 24, 278 20" fill="none" stroke="#ff8a5b" stroke-width="2.9" stroke-linecap="round" filter="url(#lineGlow)" />
-              <circle cx="278" cy="20" r="4.5" fill="#140628" stroke="#ff8a5b" stroke-width="2.5" />
-              <text x="287" y="24" fill="#ffffff" font-size="10.5" font-weight="700">74.0°F</text>
+              <path d="M 32 32 C 95 45, 130 62, 180 48 C 220 38, 250 24, 278 20 L 278 160 L 32 160 Z" fill="url(#dashAreaGrad)" />
+              <path d="M 32 32 C 95 45, 130 62, 180 48 C 220 38, 250 24, 278 20" fill="none" stroke="url(#dashReturnGrad)" stroke-width="3" stroke-linecap="round" />
+              <circle cx="278" cy="20" r="4.5" fill="#0B0B0F" stroke="#FF3B5C" stroke-width="2.5" />
+              <text x="287" y="24" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">74.0°F</text>
             </g>
+
             <g class="series-group" data-series="supply">
-              <path d="M 32 76 C 90 84, 135 96, 185 80 C 225 68, 250 62, 278 60" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" />
-              <circle cx="278" cy="60" r="4.3" fill="#140628" stroke="#ffffff" stroke-width="2.4" />
-              <text x="287" y="64" fill="#ffffff" font-size="10.5" font-weight="700">55.0°F</text>
+              <path d="M 32 76 C 90 84, 135 96, 185 80 C 225 68, 250 62, 278 60" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" />
+              <circle cx="278" cy="60" r="4" fill="#0B0B0F" stroke="#FFFFFF" stroke-width="2.3" />
+              <text x="287" y="64" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">55.0°F</text>
             </g>
+
             <g class="series-group" data-series="vfd">
-              <path d="M 32 108 C 95 110, 145 116, 195 106 C 235 100, 255 98, 278 96" fill="none" stroke="#ffb899" stroke-width="2.5" stroke-linecap="round" />
-              <circle cx="278" cy="96" r="4" fill="#140628" stroke="#ffb899" stroke-width="2.3" />
-              <text x="287" y="100" fill="#ffd5c2" font-size="10.5" font-weight="700">52 Hz</text>
+              <path d="M 32 108 C 95 110, 145 116, 195 106 C 235 100, 255 98, 278 96" fill="none" stroke="#38BDF8" stroke-width="2.3" stroke-linecap="round" />
+              <circle cx="278" cy="96" r="3.8" fill="#0B0B0F" stroke="#38BDF8" stroke-width="2.2" />
+              <text x="287" y="100" fill="#BAE6FD" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">52 Hz</text>
             </g>
+
             <g class="series-group" data-series="static">
-              <path d="M 32 136 C 100 138, 150 142, 200 135 C 240 130, 255 130, 278 128" fill="none" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round" />
-              <circle cx="278" cy="128" r="3.8" fill="#140628" stroke="#c084fc" stroke-width="2.2" />
-              <text x="287" y="132" fill="#e9d5ff" font-size="10.5" font-weight="700">1.45"</text>
+              <path d="M 32 136 C 100 138, 150 142, 200 135 C 240 130, 255 130, 278 128" fill="none" stroke="#9A9AA6" stroke-width="2.1" stroke-dasharray="4 3" stroke-linecap="round" />
+              <circle cx="278" cy="128" r="3.6" fill="#0B0B0F" stroke="#9A9AA6" stroke-width="2" />
+              <text x="287" y="132" fill="#C4C4CF" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">1.45"</text>
             </g>
+
             <g class="series-group" data-series="filter">
-              <path d="M 32 160 C 110 161, 165 162, 215 158 C 245 157, 260 156, 278 156" fill="none" stroke="#a855f7" stroke-width="2.4" stroke-linecap="round" />
-              <circle cx="278" cy="156" r="3.8" fill="#140628" stroke="#a855f7" stroke-width="2.2" />
-              <text x="287" y="160" fill="#d8b4fe" font-size="10.5" font-weight="700">0.35"</text>
+              <path d="M 32 160 C 110 161, 165 162, 215 158 C 245 157, 260 156, 278 156" fill="none" stroke="#6366F1" stroke-width="2.1" stroke-linecap="round" />
+              <circle cx="278" cy="156" r="3.6" fill="#0B0B0F" stroke="#6366F1" stroke-width="2" />
+              <text x="287" y="160" fill="#A5B4FC" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">0.35"</text>
             </g>
-            <g fill="rgba(226,214,248,0.48)" font-size="9.5" font-weight="600">
-              <text x="32" y="182">-60m</text>
-              <text x="108" y="182">-40m</text>
-              <text x="184" y="182">-20m</text>
-              <text x="260" y="182">Now</text>
+
+            <g fill="#9A9AA6" font-family="ui-monospace, monospace" font-size="9.5">
+              <text x="32" y="177">-60m</text>
+              <text x="108" y="177">-40m</text>
+              <text x="184" y="177">-20m</text>
+              <text x="260" y="177" fill="#FF3B5C" font-weight="700">NOW</text>
             </g>
           </svg>
 
-          <div class="legend-strip">
-            <button class="legend-chip active" data-focus="all" data-badge="All • ΔT 19.0°F" type="button">All</button>
-            <button class="legend-chip" data-focus="return" data-badge="Return • 74.0°F" type="button"><span class="legend-dot" style="background:#ff8a5b"></span>Return</button>
-            <button class="legend-chip" data-focus="supply" data-badge="Supply • 55.0°F" type="button"><span class="legend-dot" style="background:#ffffff"></span>Supply</button>
-            <button class="legend-chip" data-focus="vfd" data-badge="VFD • 52.0 Hz" type="button"><span class="legend-dot" style="background:#ffb899"></span>VFD</button>
-            <button class="legend-chip" data-focus="static" data-badge="Static • 1.45 in" type="button"><span class="legend-dot" style="background:#c084fc"></span>Static</button>
-            <button class="legend-chip" data-focus="filter" data-badge="Filter ΔP • 0.35 in" type="button"><span class="legend-dot" style="background:#a855f7"></span>Filter</button>
+          <div class="legend-bar">
+            <button class="legend-chip active" data-focus="all" data-badge="ALL CHANNELS" type="button">ALL</button>
+            <button class="legend-chip" data-focus="return" data-badge="RA • 74.0°F" type="button"><span class="legend-dot" style="background:#FF3B5C"></span>RA</button>
+            <button class="legend-chip" data-focus="supply" data-badge="SA • 55.0°F" type="button"><span class="legend-dot" style="background:#FFFFFF"></span>SA</button>
+            <button class="legend-chip" data-focus="vfd" data-badge="VFD • 52.0 Hz" type="button"><span class="legend-dot" style="background:#38BDF8"></span>VFD</button>
+            <button class="legend-chip" data-focus="static" data-badge="STATIC • 1.45 in" type="button"><span class="legend-dot" style="background:#9A9AA6"></span>Static</button>
+            <button class="legend-chip" data-focus="filter" data-badge="FILTER • 0.35 in" type="button"><span class="legend-dot" style="background:#6366F1"></span>Filter</button>
+          </div>
+
+          <div class="kpi-two-col">
+            <div class="kpi-cell">
+              <div class="kpi-cell-label">
+                <span style="color:#4ade80;">●</span> Temp Split (ΔT)
+              </div>
+              <div class="kpi-cell-val">19.0°F</div>
+              <div class="kpi-cell-delta">↑ 2.1% <span>Design Pass</span></div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-cell-label">
+                <span style="color:#F59E0B;">●</span> Static Pressure
+              </div>
+              <div class="kpi-cell-val">1.45 in</div>
+              <div class="kpi-cell-delta">↓ 0.8% <span>TESP OK</span></div>
+            </div>
+          </div>
+
+          <div class="data-table" style="margin-top:12px; padding-top:6px; border-top:1px solid var(--border-hairline);">
+            <div class="data-row">
+              <span class="data-row-label">Supply Fan VFD</span>
+              <span class="data-row-val">52.0 Hz (86.7%)</span>
+            </div>
+            <div class="data-row">
+              <span class="data-row-label">Cooling Valve</span>
+              <span class="data-row-val">100% Open</span>
+            </div>
+            <div class="data-row">
+              <span class="data-row-label">Filter ΔP Drop</span>
+              <span class="data-row-val">0.35 in. w.g.</span>
+            </div>
+            <div class="data-row">
+              <span class="data-row-label">Outside Air Damper</span>
+              <span class="data-row-val">10% Min</span>
+            </div>
           </div>
         </article>
+
+        <div class="vault-strip">
+          <div>
+            <div style="font-size:12px; font-weight:700; color:#ffffff;">Field AI Vault • Unit #GAS-104</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Diagnostic checklist &amp; OEM wiring cross-check</div>
+          </div>
+          <button class="vault-strip-btn" id="openVaultInlineBtn" type="button">Playbook</button>
+        </div>
       </section>
 
-      <section id="view-qr" class="view">
-        <div class="context-header">
-          <span class="eyebrow">Equipment Passport • QR / NFC</span>
-          <div class="headline-row">
-            <h1 class="page-title">QR Diagram</h1>
-            <span class="status-pill" id="qrStatusPill">LIVE CAM</span>
+      <!-- 2. REPORTING DASHBOARD (2x2 GRID OF 4 CHARTS FROM ATTACHED EXAMPLES) -->
+      <section id="view-reports" class="view" aria-label="Fleet Reporting Dashboard">
+        <div class="view-head">
+          <div>
+            <div class="kicker">Phoenix Dispatch • Live Telemetry</div>
+            <h1 class="page-title">Field Reports</h1>
           </div>
-          <p class="context-sub">Scan any unit QR label to resolve OEM schematics, service logs, and baseline specs.</p>
+          <span class="outline-pill live"><span class="dot"></span>14/18 Techs</span>
+        </div>
+
+        <div class="reports-grid">
+          <!-- CHART 1: Work Orders / Driver Dispatch (Modeled on Aesthetic_View.jpg) -->
+          <article class="report-tile wo-bg">
+            <div>
+              <div class="tile-head">
+                <span class="tile-kicker">Work Orders</span>
+                <span class="tile-pill-tag">LIVE</span>
+              </div>
+              <div class="tile-hero-row">
+                <span class="tile-num">116</span>
+                <span style="font-size:10px; font-weight:700; color:#fff;">OPEN</span>
+              </div>
+              <div class="tile-sub">TECHS AVAIL 14/18</div>
+            </div>
+
+            <svg class="tile-svg" viewBox="0 0 160 88" preserveAspectRatio="none">
+              <path d="M 4 56 C 24 18, 44 26, 62 66 C 82 78, 102 44, 122 30 C 138 38, 148 48, 156 54" fill="none" stroke="rgba(154,154,166,0.45)" stroke-width="1.3" stroke-dasharray="3 3" />
+              <path d="M 4 62 C 22 14, 42 18, 60 66 C 78 82, 98 32, 118 26 C 134 30, 144 46, 156 58" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+              <line x1="118" y1="26" x2="118" y2="86" stroke="#FF3B5C" stroke-width="1.4" stroke-dasharray="2 3" />
+              <circle cx="118" cy="26" r="6" fill="rgba(255,59,92,0.28)" />
+              <circle cx="118" cy="26" r="3.2" fill="#FFFFFF" stroke="#FF3B5C" stroke-width="1.6" />
+            </svg>
+
+            <div class="tile-footer-axis">
+              <span>08:00</span>
+              <span>12:00</span>
+              <span class="hot">14:00</span>
+              <span>16:00</span>
+            </div>
+          </article>
+
+          <!-- CHART 2: Zone Dispatch Yield (Modeled on widget_layout14.JPG) -->
+          <article class="report-tile sales-bg">
+            <div>
+              <div class="tile-head">
+                <span class="tile-kicker">Zone Revenue</span>
+                <span class="tile-pill-tag" style="border-color:rgba(34,197,94,0.35); color:#4ade80;">+19.6%</span>
+              </div>
+              <div class="tile-hero-row">
+                <span class="tile-num">$8,097</span>
+              </div>
+              <div class="tile-sub">TODAY • PHX METRO</div>
+            </div>
+
+            <svg class="tile-svg" style="height:62px;" viewBox="0 0 160 62" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="repYieldLine" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#22C55E" />
+                  <stop offset="50%" stop-color="#F59E0B" />
+                  <stop offset="100%" stop-color="#FF3B5C" />
+                </linearGradient>
+              </defs>
+              <g stroke="rgba(255,255,255,0.08)" stroke-width="0.8" stroke-dasharray="2 2">
+                <line x1="0" y1="16" x2="160" y2="16" />
+                <line x1="0" y1="36" x2="160" y2="36" />
+                <line x1="53" y1="0" x2="53" y2="58" />
+                <line x1="106" y1="0" x2="106" y2="58" />
+              </g>
+              <path d="M 2 50 C 26 42, 46 44, 68 24 C 92 4, 122 14, 158 34" fill="none" stroke="url(#repYieldLine)" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="84" cy="14" r="3.5" fill="#0A0A0E" stroke="#FFFFFF" stroke-width="2" />
+              <text x="68" y="9" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700">94.2%</text>
+            </svg>
+
+            <div class="mini-rows">
+              <div class="mini-row"><span>Scottsdale</span><span>42 jobs</span></div>
+              <div class="mini-row"><span>Tempe</span><span>38 jobs</span></div>
+              <div class="mini-row"><span>Mesa</span><span>36 jobs</span></div>
+            </div>
+          </article>
+
+          <!-- CHART 3: Weekly Completed Jobs (Modeled on widget_layout20.JPG with Dotted Matrix Area) -->
+          <article class="report-tile matrix-bg">
+            <div>
+              <div class="tile-head">
+                <div>
+                  <div class="tile-kicker">Weekly Billable</div>
+                  <div class="tile-hero-row">
+                    <span class="tile-num">$32.1k</span>
+                    <span class="tile-delta">↑2.5%</span>
+                  </div>
+                </div>
+                <div class="tile-spark-badge">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z" /></svg>
+                </div>
+              </div>
+              <div class="tile-sub">VS $21,340 LAST WK</div>
+            </div>
+
+            <svg class="tile-svg" viewBox="0 0 160 88" preserveAspectRatio="none">
+              <defs>
+                <pattern id="dotMatrix" width="6" height="6" patternUnits="userSpaceOnUse">
+                  <circle cx="2" cy="2" r="1" fill="rgba(74, 222, 128, 0.36)" />
+                </pattern>
+                <linearGradient id="matrixLine" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#22D3EE" />
+                  <stop offset="100%" stop-color="#4ADE80" />
+                </linearGradient>
+              </defs>
+              <path d="M 6 38 C 28 54, 48 48, 66 64 C 86 78, 102 36, 122 30 C 136 26, 144 22, 152 18 L 152 82 L 6 82 Z" fill="url(#dotMatrix)" />
+              <path d="M 6 38 C 28 54, 48 48, 66 64 C 86 78, 102 36, 122 30 C 136 26, 144 22, 152 18" fill="none" stroke="url(#matrixLine)" stroke-width="2.4" stroke-linecap="round" />
+              <line x1="152" y1="18" x2="152" y2="82" stroke="rgba(74, 222, 128, 0.45)" stroke-width="1" />
+              <circle cx="152" cy="18" r="4" fill="#0A0A0E" stroke="#4ADE80" stroke-width="2.2" />
+              <text x="110" y="13" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700">PEAK 64</text>
+            </svg>
+
+            <div class="tile-footer-axis">
+              <span>Mon</span><span>Wed</span><span>Fri</span><span style="color:#4ade80;font-weight:700;">Sun</span>
+            </div>
+          </article>
+
+          <!-- CHART 4: Live Driver Route Stream (Modeled on widget_layout25.JPG Crimson Streamgraph) -->
+          <article class="report-tile stream-bg">
+            <div>
+              <div class="tile-head">
+                <div>
+                  <div class="tile-kicker">Driver Tracking</div>
+                  <div class="tile-hero-row">
+                    <span class="tile-num">18m</span>
+                    <span class="tile-delta">ETA AVG</span>
+                  </div>
+                </div>
+                <span class="tile-pill-tag" style="border-color:rgba(255,59,92,0.45); color:#ff8aa0;">GPS</span>
+              </div>
+              <div class="tile-sub">14 VANS EN ROUTE</div>
+            </div>
+
+            <svg class="tile-svg" viewBox="0 0 160 88" preserveAspectRatio="none">
+              <path d="M 0 42 C 35 42, 65 20, 105 16 C 130 14, 148 10, 160 10 L 160 80 C 148 80, 130 76, 105 74 C 65 70, 35 50, 0 50 Z" fill="rgba(168, 30, 58, 0.36)" />
+              <path d="M 0 43 C 35 43, 65 28, 105 24 C 130 22, 148 20, 160 20 L 160 70 C 148 70, 130 68, 105 66 C 65 62, 35 49, 0 49 Z" fill="rgba(225, 29, 72, 0.55)" />
+              <path d="M 0 44 C 35 44, 65 36, 105 34 C 130 33, 148 32, 160 32 L 160 58 C 148 58, 130 57, 105 56 C 65 54, 35 48, 0 48 Z" fill="#FF3B5C" />
+              <line x1="30" y1="8" x2="30" y2="82" stroke="#0A0A0E" stroke-width="1.6" />
+              <line x1="80" y1="8" x2="80" y2="82" stroke="#0A0A0E" stroke-width="1.6" />
+              <line x1="130" y1="8" x2="130" y2="82" stroke="#0A0A0E" stroke-width="1.6" />
+              <rect x="11" y="37" width="38" height="16" rx="8" fill="#0B0B0F" stroke="rgba(255,255,255,0.16)" stroke-width="0.7" />
+              <text x="30" y="48" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="7.5" font-weight="700">6 IDLE</text>
+              <rect x="60" y="37" width="40" height="16" rx="8" fill="#0B0B0F" stroke="rgba(255,255,255,0.16)" stroke-width="0.7" />
+              <text x="80" y="48" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="7.5" font-weight="700">14 VAN</text>
+              <rect x="111" y="37" width="38" height="16" rx="8" fill="#0B0B0F" stroke="rgba(255,255,255,0.16)" stroke-width="0.7" />
+              <text x="130" y="48" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="7.5" font-weight="700">28 OK</text>
+            </svg>
+
+            <div class="tile-footer-axis">
+              <span>09:00</span><span>12:00</span><span class="hot">NOW</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="dispatch-strip">
+          <div class="dispatch-stat">
+            <div class="dispatch-stat-label">Active Fleet</div>
+            <div class="dispatch-stat-val">14 / 18</div>
+          </div>
+          <div class="dispatch-stat">
+            <div class="dispatch-stat-label">QR Scans</div>
+            <div class="dispatch-stat-val">89 Today</div>
+          </div>
+          <div class="dispatch-stat">
+            <div class="dispatch-stat-label">Quote Win</div>
+            <div class="dispatch-stat-val" style="color:#4ade80;">68.4%</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. QR SCANNER & EQUIPMENT PASSPORT -->
+      <section id="view-qr" class="view" aria-label="QR Equipment Passport">
+        <div class="view-head">
+          <div>
+            <div class="kicker">Equipment Passport • QR / NFC</div>
+            <h1 class="page-title">QR Diagram</h1>
+          </div>
+          <span class="outline-pill live" id="qrStatusPill"><span class="dot"></span>LIVE CAM</span>
         </div>
 
         <div id="scannerContainer" class="scanner-wrap">
@@ -657,265 +1578,278 @@
               <div class="reticle-corners"></div>
               <div class="scan-line"></div>
             </div>
-            <div class="scanner-overlay-hint">Align Equipment Passport QR</div>
           </div>
 
-          <div class="glass-card">
-            <div class="scan-info-row">
-              <div>
-                <div style="font-size:13.5px; font-weight:800; color:#ffb48f; margin-bottom:4px;" id="scanTitle">Point Camera at Real QR Code</div>
-                <div style="font-size:12px; line-height:1.42; color:var(--text-secondary);" id="scanBody">Hides the reticle automatically and loads the matched OEM wiring diagram.</div>
-              </div>
-              <button class="secondary-pill-btn" id="simulateScanBtn" type="button">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3" /></svg>
-                Demo
-              </button>
+          <!-- Linked Unit Passport QR Card (qr-code.png) -->
+          <div class="qr-passport-card">
+            <button class="qr-thumb-btn" id="openQrModalInlineBtn" type="button" title="Enlarge Unit QR Code">
+              <img id="qrThumbImg" src="./qr-code.png" alt="Equipment Passport QR Code" />
+            </button>
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:12.5px; font-weight:700; color:#ffffff;" id="scanTitle">Scan Equipment Passport QR</div>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:2px; line-height:1.35;" id="scanBody">Point camera at unit QR sticker (or tap thumbnail) to load the matched OEM wiring diagram.</div>
             </div>
+            <button class="vault-strip-btn" id="simulateScanBtn" type="button">Demo</button>
           </div>
         </div>
 
         <div id="docPanel" class="doc-panel">
           <div class="doc-img-box">
-            <img id="docImage" src="./wiring-diagram.jpg" alt="OEM Wiring Schematic" />
+            <img id="docImage" src="./wiring-diagram.jpg" alt="Main & Gas Board Wiring Diagram (Rev B)" />
           </div>
-          <div class="glass-card">
+          <div class="widget-card" style="padding:12px;">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <div style="font-size:13.5px; font-weight:800; color:#86efac;">Main &amp; Gas Board Wiring Diagram (Rev B)</div>
-              <span class="status-pill" style="color:#86efac; border-color:rgba(52,211,153,0.3);">VERIFIED</span>
+              <div style="font-size:13px; font-weight:700; color:#4ade80;" id="docTitle">Main &amp; Gas Board Wiring Diagram (Rev B)</div>
+              <span class="outline-pill" style="padding:3px 8px; font-size:9px;">VERIFIED</span>
             </div>
-            <div style="font-size:11.5px; color:var(--text-secondary); margin-top:5px;" id="docPayload">QR Payload: —</div>
+            <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-muted); margin-top:4px; word-break:break-all;" id="docPayload">QR Payload: —</div>
           </div>
-          <button class="action-btn" id="returnScannerBtn" type="button">Return to QR Scanner</button>
+          <div class="btn-row-2">
+            <a class="btn-matte" href="https://www.trane.com/content/dam/Trane/residential/downloads/brochure/Furnaces/72-1312-07%20TR%20S-Series%20Furnace.pdf" target="_blank" rel="noopener noreferrer">
+              S-Series PDF
+            </a>
+            <button class="btn-coral" id="returnScannerBtn" type="button" style="min-height:44px; font-size:11.5px;">Return Scanner</button>
+          </div>
         </div>
       </section>
 
-      <section id="view-ba" class="view">
-        <div class="context-header">
-          <span class="eyebrow">Proof of Work • Job #4821</span>
-          <div class="headline-row">
+      <!-- 4. BEFORE & AFTER REPAIR PROOF (Furnacejpg.JPG + Trane S-Series PDF) -->
+      <section id="view-ba" class="view" aria-label="Before and After Repair Proof">
+        <div class="view-head">
+          <div>
+            <div class="kicker">Trane S-Series • Job #4821</div>
             <h1 class="page-title">Repair Proof</h1>
-            <span class="live-pill"><span class="live-dot"></span>Logged</span>
           </div>
-          <p class="context-sub">Timestamped visual verification synced to the homeowner passport and PDF invoice.</p>
+          <span class="outline-pill live"><span class="dot"></span>Logged</span>
         </div>
 
-        <div class="segmented-control">
-          <button class="seg-btn active" id="btnBefore" type="button">Before Repair</button>
-          <button class="seg-btn" id="btnAfter" type="button">After Repair</button>
+        <div class="segmented-control" role="tablist">
+          <button class="seg-btn active" id="btnBefore" type="button" role="tab" aria-selected="true">Before Repair</button>
+          <button class="seg-btn" id="btnAfter" type="button" role="tab" aria-selected="false">After Repair</button>
         </div>
 
         <div class="ba-photo-wrap">
-          <img id="baPhoto" src="./furnace-cabinet.jpg" alt="Equipment Repair Photo" />
-          <div class="ba-photo-scrim"></div>
+          <img id="baPhoto" src="./Furnacejpg.JPG" alt="Trane S-Series Gas Furnace Interior" />
+          <div class="ba-scrim"></div>
           <span class="ba-tag" id="baTag">BEFORE • 08:42 AM</span>
-          <div class="ba-photo-caption">
-            <span>Gas Valve &amp; Inducer Cabinet</span>
-            <span style="color:var(--accent-peach);">Unit #GAS-104</span>
+          <div class="ba-caption">
+            <span>Trane S-Series Furnace Cabinet</span>
+            <span style="font-family:var(--font-mono); color:var(--text-secondary);">UNIT #GAS-104</span>
           </div>
         </div>
 
-        <div class="mini-stat-grid">
-          <div class="mini-stat">
-            <span class="mini-stat-label">Dual-Run Capacitor</span>
-            <span class="mini-stat-val" id="baStatCap">36.2 µF (Low)</span>
+        <!-- Trane S-Series Brochure PDF Button (Links directly to Trane S-Series PDF) -->
+        <a class="pdf-btn" href="https://www.trane.com/content/dam/Trane/residential/downloads/brochure/Furnaces/72-1312-07%20TR%20S-Series%20Furnace.pdf" target="_blank" rel="noopener noreferrer">
+          <div class="pdf-btn-left">
+            <span class="pdf-badge">PDF</span>
+            <div>
+              <div style="font-size:12.5px; font-weight:700; color:#ffffff;">Trane S-Series Furnace Brochure</div>
+              <div style="font-size:10.5px; color:var(--text-muted); font-family:var(--font-mono);">72-1312-07 • Spec &amp; Submittal</div>
+            </div>
           </div>
-          <div class="mini-stat">
-            <span class="mini-stat-label">Measured Temp Split</span>
-            <span class="mini-stat-val" id="baStatDt">11.4°F (Pre-Svc)</span>
-          </div>
-        </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9A9AA6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+        </a>
 
-        <div class="glass-card">
-          <div style="font-size:13.5px; font-weight:800; color:#ffb48f; margin-bottom:6px;" id="baTitle">Initial Inspection — Gas Valve &amp; Inducer</div>
-          <div style="font-size:12px; line-height:1.5; color:var(--text-secondary);" id="baDesc">
-            Documented original harness routing, pressure switch tubing, and dual-run capacitor reading out of tolerance before replacement.
+        <div class="widget-card">
+          <div style="font-size:13px; font-weight:700; color:#ffffff; margin-bottom:4px;" id="baTitle">Initial Inspection — Gas Valve &amp; Inducer</div>
+          <div style="font-size:12px; line-height:1.5; color:var(--text-muted);" id="baDesc">
+            Documented original harness routing, dual pressure switches, and S-Series control board status before capacitor replacement.
+          </div>
+          <div class="data-table" style="margin-top:10px; padding-top:6px; border-top:1px solid var(--border-hairline);">
+            <div class="data-row">
+              <span class="data-row-label">Dual-Run Capacitor</span>
+              <span class="data-row-val" id="baStatCap">36.2 µF (Low)</span>
+            </div>
+            <div class="data-row">
+              <span class="data-row-label">Measured Temp Split</span>
+              <span class="data-row-val" id="baStatDt">11.4°F (Pre-Svc)</span>
+            </div>
           </div>
         </div>
       </section>
 
-      <section id="view-gbb" class="view">
-        <div class="context-header">
-          <span class="eyebrow">Customer Estimate • Quote #Q-4821</span>
-          <div class="headline-row">
-            <h1 class="page-title">Service Options</h1>
-            <span class="status-pill">3 TIERS</span>
-          </div>
-          <p class="context-sub">Select a repair or upgrade package below to lock approval into the customer quote.</p>
+      <!-- 5. GOOD / BETTER / BEST OPTIONS (Modeled on widget_layout4.JPG) -->
+      <section id="view-gbb" class="view" aria-label="Service Options">
+        <div>
+          <div class="kicker">Quote #Q-4821 • Customer Estimate</div>
+          <h2 class="pkg-headline">Choose Your<br/>Service Package</h2>
+          <p class="pkg-sub">Each package includes OEM parts, installation labor, and verified startup telemetry.</p>
         </div>
 
-        <div class="tier-list">
+        <div class="pkg-list">
           <article class="tier-card" data-tier="Good — Repair Only ($485)">
             <div class="tier-head">
-              <div class="tier-title-group">
-                <span class="tier-chip">Good</span>
-                <span class="tier-name">Precision Repair Only</span>
-              </div>
-              <div class="tier-pricing">
-                <div class="tier-price">$485</div>
-                <div class="tier-mo">Same-day finish</div>
-              </div>
+              <span class="tier-name">Good • Precision Repair</span>
+              <span class="tier-meta">Same-day</span>
             </div>
-            <p class="tier-desc">Replace dual-run capacitor, clean flame sensor, verify 24V control circuit &amp; safety limits.</p>
-            <div class="tier-meta-row"><span>1-Year Parts Warranty</span><span class="tier-check">✓ In Stock</span></div>
+            <p class="tier-desc">Replace dual-run capacitor, clean flame sensor, verify 24V control board &amp; safety limits.</p>
+            <div class="tier-foot">
+              <span class="tier-price">$485.00</span>
+              <span class="tier-arrow">→</span>
+            </div>
           </article>
 
           <article class="tier-card selected" data-tier="Better — Standard 15 SEER2 ($6,850)">
             <div class="tier-head">
-              <div class="tier-title-group">
-                <span class="tier-chip rec">Better • Recommended</span>
-                <span class="tier-name">Standard 15 SEER2 System</span>
-              </div>
-              <div class="tier-pricing">
-                <div class="tier-price">$6,850</div>
-                <div class="tier-mo">Est. $119/mo</div>
-              </div>
+              <span class="tier-name">Better • Standard 15 SEER2</span>
+              <span class="tier-meta">Est. $119/mo</span>
             </div>
-            <p class="tier-desc">Full 4-Ton 15 SEER2 condenser &amp; air handler replacement with new whip and disconnect.</p>
-            <div class="tier-meta-row"><span>10-Year Parts Warranty</span><span class="tier-check">✓ Best Value</span></div>
+            <p class="tier-desc">Full 4-Ton 15 SEER2 condenser &amp; S-Series air handler replacement, new whip/disconnect, 10-yr parts.</p>
+            <div class="tier-foot">
+              <span class="tier-price">$6,850.00</span>
+              <span class="tier-arrow">→</span>
+            </div>
           </article>
 
           <article class="tier-card" data-tier="Best — Variable Heat Pump ($9,400)">
             <div class="tier-head">
-              <div class="tier-title-group">
-                <span class="tier-chip">Best</span>
-                <span class="tier-name">Variable Heat Pump</span>
-              </div>
-              <div class="tier-pricing">
-                <div class="tier-price">$9,400</div>
-                <div class="tier-mo">Est. $159/mo</div>
-              </div>
+              <span class="tier-name">Best • Variable Heat Pump</span>
+              <span class="tier-meta">Est. $159/mo</span>
             </div>
-            <p class="tier-desc">Inverter-driven 18+ SEER2 heat pump, smart thermostat, and MERV-13 media cabinet.</p>
-            <div class="tier-meta-row"><span>10-Yr Parts + 5-Yr Labor</span><span class="tier-check">✓ Peak Efficiency</span></div>
+            <p class="tier-desc">Inverter-driven 18+ SEER2 heat pump, smart thermostat, MERV-13 media cabinet, 10-yr parts + 5-yr labor.</p>
+            <div class="tier-foot">
+              <span class="tier-price">$9,400.00</span>
+              <span class="tier-arrow">→</span>
+            </div>
           </article>
         </div>
 
-        <button class="action-btn" id="approveOptionBtn" type="button"><span>Approve: Better — Standard 15 SEER2 ($6,850)</span></button>
+        <button class="compare-link" id="comparePkgBtn" type="button">Compare Package Warranty &amp; Financing</button>
+
+        <button class="btn-coral" id="approveOptionBtn" type="button">
+          <span>Approve: Better — Standard 15 SEER2 ($6,850)</span>
+        </button>
       </section>
     </main>
 
-    <nav class="bottom-nav">
+    <!-- 5-TAB BOTTOM NAVIGATION BAR (#0A0A0E) -->
+    <nav class="bottom-nav" aria-label="Primary Navigation">
       <button class="nav-btn active" data-target="view-dashboard" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="7" height="9" rx="2" /><rect x="14" y="3" width="7" height="5" rx="2" />
-          <rect x="14" y="12" width="7" height="9" rx="2" /><rect x="3" y="16" width="7" height="5" rx="2" />
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="9" rx="1.8" />
+          <rect x="14" y="3" width="7" height="5" rx="1.8" />
+          <rect x="14" y="12" width="7" height="9" rx="1.8" />
+          <rect x="3" y="16" width="7" height="5" rx="1.8" />
         </svg>
         <span>Tech Dash</span>
       </button>
+
+      <button class="nav-btn" data-target="view-reports" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3v18h18" />
+          <path d="m7 14 4-4 4 3 5-6" />
+        </svg>
+        <span>Reports</span>
+      </button>
+
       <button class="nav-btn" data-target="view-qr" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" />
-          <path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-          <rect x="7" y="7" width="4" height="4" rx="0.8" /><rect x="13" y="7" width="4" height="4" rx="0.8" />
-          <rect x="7" y="13" width="4" height="4" rx="0.8" /><path d="M13 13h4v4h-4" />
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
+          <rect x="7" y="7" width="4" height="4" rx="0.6" />
+          <rect x="13" y="7" width="4" height="4" rx="0.6" />
+          <rect x="7" y="13" width="4" height="4" rx="0.6" />
+          <path d="M13 13h4v4h-4" />
         </svg>
         <span>QR Scan</span>
       </button>
+
       <button class="nav-btn" data-target="view-ba" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="4" width="18" height="16" rx="2.5" /><line x1="12" y1="4" x2="12" y2="20" />
-          <path d="m8 12-2 2 2 2" /><path d="m16 10 2 2-2 2" />
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <line x1="12" y1="4" x2="12" y2="20" />
         </svg>
-        <span>Before/After</span>
+        <span>Proof</span>
       </button>
+
       <button class="nav-btn" data-target="view-gbb" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 3l1.9 5.8L20 10.5l-6.1 1.7L12 18l-1.9-5.8L4 10.5l6.1-1.7L12 3z" />
-          <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z" />
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3h12l4 6-10 12L2 9z" />
+          <path d="M2 9h20" />
         </svg>
         <span>Options</span>
       </button>
     </nav>
 
-    <div class="sheet-backdrop" id="vaultSheet">
+    <!-- EQUIPMENT PASSPORT QR MODAL (qr-code.png) -->
+    <div class="sheet-backdrop" id="qrModal" role="dialog" aria-modal="true" aria-label="Equipment Passport QR Code">
       <div class="sheet-panel">
         <div class="sheet-handle"></div>
         <div class="sheet-head">
           <div>
-            <div style="font-size:11px; font-weight:700; letter-spacing:0.8px; text-transform:uppercase; color:var(--accent-peach); margin-bottom:2px;">Field AI Vault • Unit #GAS-104</div>
-            <h2 class="sheet-title">Recommended Diagnostic Playbook</h2>
+            <div class="kicker" style="margin-bottom:2px;">Unit #GAS-104 • Permanent Tag</div>
+            <strong style="font-size:16px;">Equipment Passport QR</strong>
+          </div>
+          <button class="sheet-close" id="closeQrModalBtn" type="button">✕</button>
+        </div>
+        <div class="qr-modal-box">
+          <img id="qrModalImg" src="./qr-code.png" alt="Unit GAS-104 QR Code" />
+          <div style="font-size:11px; color:#1f2937; font-weight:700; text-align:center;">
+            Scan with QR tab or iPhone Camera to resolve Wiring Diagram &amp; Service Log
+          </div>
+        </div>
+        <button class="btn-coral" id="modalOpenDiagramBtn" type="button">Open Linked Wiring Diagram</button>
+      </div>
+    </div>
+
+    <!-- FIELD AI VAULT / PACKAGE COMPARISON SHEET -->
+    <div class="sheet-backdrop" id="vaultSheet" role="dialog" aria-modal="true" aria-label="Field AI Vault Diagnostics">
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <div>
+            <div class="kicker" style="margin-bottom:2px;">Field AI Vault • Unit #GAS-104</div>
+            <strong style="font-size:16px;" id="vaultTitle">Diagnostic Playbook</strong>
           </div>
           <button class="sheet-close" id="closeVaultBtn" type="button">✕</button>
         </div>
-        <div class="vault-insight-list">
-          <div class="vault-insight">
-            <div class="vault-insight-icon ok">✓</div>
-            <div>
-              <div class="vault-insight-title">Cooling Split &amp; Static Verified</div>
-              <div class="vault-insight-desc">19.0°F ΔT (74°F RA → 55°F SA) and 1.45 in. w.g. static pressure match Phoenix peak design baseline.</div>
-            </div>
+        <div class="data-table" id="vaultList">
+          <div class="data-row">
+            <span class="data-row-label">Temp Split &amp; Static</span>
+            <span class="data-row-val" style="color:#4ade80;">19.0°F / 1.45 in</span>
           </div>
-          <div class="vault-insight">
-            <div class="vault-insight-icon">⚡</div>
-            <div>
-              <div class="vault-insight-title">Verify 24V Control &amp; Capacitor Margin</div>
-              <div class="vault-insight-desc">Cross-check Main &amp; Gas Board schematic (Rev B) after 45/5 µF dual-run capacitor swap.</div>
-            </div>
+          <div class="data-row">
+            <span class="data-row-label">Dual-Run Cap Swap</span>
+            <span class="data-row-val">45/5 µF Verified</span>
           </div>
-          <div class="vault-insight">
-            <div class="vault-insight-icon ok">◷</div>
-            <div>
-              <div class="vault-insight-title">Filter Service Window: ~45 Days</div>
-              <div class="vault-insight-desc">Current 0.35 in. w.g. ΔP drop is healthy; next MERV-13 media check queued automatically.</div>
-            </div>
+          <div class="data-row">
+            <span class="data-row-label">Filter ΔP Window</span>
+            <span class="data-row-val">~45 Days (0.35")</span>
+          </div>
+          <div class="data-row">
+            <span class="data-row-label">OEM Submittal</span>
+            <span class="data-row-val">Trane S-Series</span>
           </div>
         </div>
-        <div class="sheet-actions">
-          <button class="sheet-btn-secondary" id="sheetOpenDiagramBtn" type="button">OEM Diagram</button>
-          <button class="sheet-btn-primary" id="sheetLaunchScanBtn" type="button">Scan QR Tag</button>
+        <div class="btn-row-2">
+          <a class="btn-matte" href="https://www.trane.com/content/dam/Trane/residential/downloads/brochure/Furnaces/72-1312-07%20TR%20S-Series%20Furnace.pdf" target="_blank" rel="noopener noreferrer">Open Spec PDF</a>
+          <button class="btn-coral" id="vaultScanBtn" type="button" style="min-height:44px; font-size:11.5px;">Launch QR Scan</button>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    const WIRING_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
+    const WIRING_FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" style="background:#f8fafc;font-family:-apple-system,sans-serif">
-        <rect x="16" y="16" width="568" height="388" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+        <rect x="16" y="16" width="568" height="388" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
         <text x="36" y="48" fill="#0f172a" font-size="16" font-weight="800">DESERT AIR PROS • OEM WIRING SCHEMATIC (REV B)</text>
-        <text x="36" y="68" fill="#64748b" font-size="11" font-weight="600">UNIT #GAS-104 • 24VAC CONTROL &amp; DUAL-RUN CAPACITOR CIRCUIT</text>
+        <text x="36" y="68" fill="#64748b" font-size="11">TRANE S-SERIES • 24VAC CONTROL &amp; CAPACITOR CIRCUIT</text>
         <rect x="44" y="100" width="140" height="110" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-        <text x="114" y="134" text-anchor="middle" fill="#1e3a8a" font-size="12" font-weight="700">MAIN BOARD</text>
-        <text x="114" y="156" text-anchor="middle" fill="#334155" font-size="11">R • C • W1 • Y1 • G</text>
-        <text x="114" y="182" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="700">24VAC FUSED 3A</text>
-        <rect x="240" y="100" width="135" height="110" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-        <text x="307" y="134" text-anchor="middle" fill="#92400e" font-size="12" font-weight="700">GAS VALVE</text>
-        <text x="307" y="156" text-anchor="middle" fill="#334155" font-size="11">LIMIT + PRESSURE SW</text>
-        <text x="307" y="182" text-anchor="middle" fill="#b45309" font-size="10" font-weight="700">24V SOLENOID</text>
-        <rect x="425" y="100" width="135" height="110" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-        <text x="492" y="134" text-anchor="middle" fill="#065f46" font-size="12" font-weight="700">CAPACITOR</text>
-        <text x="492" y="156" text-anchor="middle" fill="#334155" font-size="11">45 / 5 µF ±5%</text>
-        <text x="492" y="182" text-anchor="middle" fill="#059669" font-size="10" font-weight="700">HERM • FAN • C</text>
-        <path d="M184 140 H240 M375 140 H425 M114 210 V290 H492 V210" fill="none" stroke="#0f172a" stroke-width="2.5"/>
-        <path d="M184 168 H240 M375 168 H425" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4"/>
-        <rect x="196" y="262" width="210" height="58" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="2"/>
-        <text x="301" y="287" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">SUPPLY BLOWER VFD (52 Hz)</text>
-        <text x="301" y="306" text-anchor="middle" fill="#475569" font-size="10.5">208/230V 1PH • TESP SPEC 1.45 in. w.g.</text>
-      </svg>`
-    );
-
-    const CABINET_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" style="background:#130726;font-family:-apple-system,sans-serif">
-        <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e0b3a"/><stop offset="100%" stop-color="#3f1a4f"/></linearGradient></defs>
-        <rect width="600" height="400" fill="url(#bg)"/>
-        <rect x="64" y="42" width="472" height="316" rx="16" fill="#0f0720" stroke="#6d4c8c" stroke-width="2"/>
-        <circle cx="205" cy="185" r="72" fill="#1e1338" stroke="#ffb48f" stroke-width="3"/>
-        <circle cx="205" cy="185" r="30" fill="#2e1b52" stroke="#ffffff" stroke-width="2"/>
-        <text x="205" y="286" text-anchor="middle" fill="#e2d6f8" font-size="13" font-weight="700">INDUCER ASSEMBLY</text>
-        <rect x="332" y="106" width="150" height="86" rx="10" fill="#1f1238" stroke="#34d399" stroke-width="2.5"/>
-        <text x="407" y="144" text-anchor="middle" fill="#86efac" font-size="13" font-weight="700">GAS VALVE</text>
-        <text x="407" y="166" text-anchor="middle" fill="#cbd5e1" font-size="11">24VAC VERIFIED</text>
-        <rect x="355" y="218" width="104" height="88" rx="10" fill="#271444" stroke="#ff9468" stroke-width="2.5"/>
-        <text x="407" y="258" text-anchor="middle" fill="#ffb48f" font-size="13" font-weight="700">45/5 µF CAP</text>
-        <text x="407" y="278" text-anchor="middle" fill="#e2d6f8" font-size="11">HARNESS ROUTED</text>
-        <path d="M277 185 H332 M407 192 V218" stroke="#ffb48f" stroke-width="3" fill="none"/>
+        <text x="114" y="150" text-anchor="middle" fill="#1e3a8a" font-size="12" font-weight="700">MAIN BOARD</text>
+        <rect x="230" y="100" width="140" height="110" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+        <text x="300" y="150" text-anchor="middle" fill="#92400e" font-size="12" font-weight="700">GAS VALVE</text>
+        <rect x="416" y="100" width="140" height="110" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+        <text x="486" y="150" text-anchor="middle" fill="#065f46" font-size="12" font-weight="700">45/5 µF CAP</text>
+        <path d="M184 155 H230 M370 155 H416" stroke="#0f172a" stroke-width="2.5"/>
       </svg>`
     );
 
     const docImage = document.getElementById('docImage');
-    const baPhoto = document.getElementById('baPhoto');
-    docImage.addEventListener('error', () => { if (docImage.src !== WIRING_SVG) docImage.src = WIRING_SVG; });
-    baPhoto.addEventListener('error', () => { if (baPhoto.src !== CABINET_SVG) baPhoto.src = CABINET_SVG; });
+    docImage.addEventListener('error', () => { if (docImage.src !== WIRING_FALLBACK) docImage.src = WIRING_FALLBACK; });
 
     const navBtns = document.querySelectorAll('.nav-btn');
     const views = document.querySelectorAll('.view');
@@ -930,22 +1864,10 @@
     }
     navBtns.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.target)));
 
-    const notifToggleBtn = document.getElementById('notifToggleBtn');
-    const notifPopover = document.getElementById('notifPopover');
-    notifToggleBtn.addEventListener('click', (e) => { e.stopPropagation(); notifPopover.classList.toggle('open'); });
-    document.addEventListener('click', (e) => { if (!notifPopover.contains(e.target) && e.target !== notifToggleBtn) notifPopover.classList.remove('open'); });
-
-    const vaultSheet = document.getElementById('vaultSheet');
-    document.getElementById('openVaultBtn').addEventListener('click', () => { notifPopover.classList.remove('open'); vaultSheet.classList.add('open'); });
-    document.getElementById('closeVaultBtn').addEventListener('click', () => vaultSheet.classList.remove('open'));
-    vaultSheet.addEventListener('click', (e) => { if (e.target === vaultSheet) vaultSheet.classList.remove('open'); });
-    document.getElementById('quickQrBtn').addEventListener('click', () => switchTab('view-qr'));
-    document.getElementById('sheetLaunchScanBtn').addEventListener('click', () => { vaultSheet.classList.remove('open'); resetScanner(); switchTab('view-qr'); });
-    document.getElementById('sheetOpenDiagramBtn').addEventListener('click', () => { vaultSheet.classList.remove('open'); switchTab('view-qr'); openDiagram('DAP://UNIT/GAS-104/WIRING-REV-B', true); });
-
     const legendChips = document.querySelectorAll('.legend-chip');
     const seriesGroups = document.querySelectorAll('.series-group');
     const chartFocusBadge = document.getElementById('chartFocusBadge');
+
     legendChips.forEach(chip => {
       chip.addEventListener('click', () => {
         const focus = chip.dataset.focus;
@@ -954,6 +1876,31 @@
         chartFocusBadge.textContent = chip.dataset.badge;
         seriesGroups.forEach(g => g.classList.toggle('dimmed', focus !== 'all' && g.dataset.series !== focus));
       });
+    });
+
+    const qrModal = document.getElementById('qrModal');
+    const vaultSheet = document.getElementById('vaultSheet');
+
+    document.getElementById('openQrModalBtn').addEventListener('click', () => qrModal.classList.add('open'));
+    document.getElementById('openQrModalInlineBtn').addEventListener('click', () => qrModal.classList.add('open'));
+    document.getElementById('closeQrModalBtn').addEventListener('click', () => qrModal.classList.remove('open'));
+    qrModal.addEventListener('click', (e) => { if (e.target === qrModal) qrModal.classList.remove('open'); });
+    document.getElementById('modalOpenDiagramBtn').addEventListener('click', () => {
+      qrModal.classList.remove('open');
+      switchTab('view-qr');
+      openDiagram('DAP://UNIT/GAS-104/TRANE-S-SERIES', true);
+    });
+
+    function openVault() { vaultSheet.classList.add('open'); }
+    document.getElementById('openVaultBtn').addEventListener('click', openVault);
+    document.getElementById('openVaultInlineBtn').addEventListener('click', openVault);
+    document.getElementById('comparePkgBtn').addEventListener('click', openVault);
+    document.getElementById('closeVaultBtn').addEventListener('click', () => vaultSheet.classList.remove('open'));
+    vaultSheet.addEventListener('click', (e) => { if (e.target === vaultSheet) vaultSheet.classList.remove('open'); });
+    document.getElementById('vaultScanBtn').addEventListener('click', () => {
+      vaultSheet.classList.remove('open');
+      resetScannerToLive();
+      switchTab('view-qr');
     });
 
     const video = document.getElementById('camera');
@@ -967,15 +1914,20 @@
     const scanTitle = document.getElementById('scanTitle');
     const scanBody = document.getElementById('scanBody');
 
+    const DOC_MAP = {
+      wiring: { src: './wiring-diagram.jpg', title: 'Main & Gas Board Wiring Diagram (Rev B)' },
+      cabinet: { src: './Furnacejpg.JPG', title: 'Trane S-Series Furnace Cabinet Layout' }
+    };
+
     let mediaStream = null, isScanning = false, lastScanAt = 0;
 
     async function startCameraIfNeeded() {
       if (docPanel.classList.contains('active')) return;
       if (mediaStream) { isScanning = true; requestAnimationFrame(scanFrame); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        qrStatusPill.textContent = 'DEMO READY';
+        qrStatusPill.innerHTML = '<span class="dot"></span>DEMO READY';
         scanTitle.textContent = 'Camera Unavailable Here';
-        scanBody.textContent = 'Use HTTPS on mobile Safari for live scanning, or tap Demo to preview the OEM diagram.';
+        scanBody.textContent = 'Open over HTTPS on iPhone Safari to scan live, or tap Demo.';
         return;
       }
       try {
@@ -986,13 +1938,13 @@
         video.srcObject = mediaStream;
         video.onloadedmetadata = () => {
           isScanning = true;
-          qrStatusPill.textContent = 'SCANNING';
+          qrStatusPill.innerHTML = '<span class="dot"></span>SCANNING';
           requestAnimationFrame(scanFrame);
         };
       } catch (err) {
-        qrStatusPill.textContent = 'CAM BLOCKED';
+        qrStatusPill.innerHTML = '<span class="dot"></span>CAM BLOCKED';
         scanTitle.textContent = 'Camera Permission Needed';
-        scanBody.textContent = 'Allow Safari rear camera access over HTTPS, or tap Demo to open the OEM diagram.';
+        scanBody.textContent = 'Allow Safari rear camera access over HTTPS, or tap Demo.';
       }
     }
 
@@ -1028,28 +1980,33 @@
       isScanning = false;
       reticle.classList.add('locked');
       if (navigator.vibrate) navigator.vibrate(70);
+      const lower = String(payload || '').toLowerCase();
+      const doc = (lower.includes('cabinet') || lower.includes('furnace')) ? DOC_MAP.cabinet : DOC_MAP.wiring;
       setTimeout(() => {
         stopCamera();
         scannerContainer.style.display = 'none';
         docPanel.classList.add('active');
+        docImage.src = doc.src;
+        document.getElementById('docTitle').textContent = doc.title;
         docPayload.textContent = 'QR Payload: ' + payload;
-        qrStatusPill.textContent = 'DOC OPEN';
+        qrStatusPill.innerHTML = '<span class="dot"></span>DOC OPEN';
       }, immediate ? 0 : 200);
     }
 
-    function resetScanner() {
+    function resetScannerToLive() {
       docPanel.classList.remove('active');
       scannerContainer.style.display = 'flex';
       reticle.classList.remove('locked');
-      qrStatusPill.textContent = 'SCANNING';
+      qrStatusPill.innerHTML = '<span class="dot"></span>SCANNING';
       lastScanAt = performance.now() + 800;
     }
 
     document.getElementById('simulateScanBtn').addEventListener('click', () => openDiagram('DAP://UNIT/GAS-104/WIRING-REV-B', false));
-    document.getElementById('returnScannerBtn').addEventListener('click', () => { resetScanner(); startCameraIfNeeded(); });
+    document.getElementById('returnScannerBtn').addEventListener('click', () => { resetScannerToLive(); startCameraIfNeeded(); });
 
     const btnBefore = document.getElementById('btnBefore');
     const btnAfter = document.getElementById('btnAfter');
+    const baPhoto = document.getElementById('baPhoto');
     const baTag = document.getElementById('baTag');
     const baTitle = document.getElementById('baTitle');
     const baDesc = document.getElementById('baDesc');
@@ -1060,17 +2017,18 @@
       btnBefore.classList.add('active'); btnAfter.classList.remove('active');
       baPhoto.classList.remove('after-sim'); baTag.classList.remove('verified');
       baTag.textContent = 'BEFORE • 08:42 AM';
-      baStatCap.textContent = '36.2 µF (Low)'; baStatCap.classList.remove('good');
-      baStatDt.textContent = '11.4°F (Pre-Svc)'; baStatDt.classList.remove('good');
+      baStatCap.textContent = '36.2 µF (Low)'; baStatCap.style.color = '#ffffff';
+      baStatDt.textContent = '11.4°F (Pre-Svc)'; baStatDt.style.color = '#ffffff';
       baTitle.textContent = 'Initial Inspection — Gas Valve & Inducer';
-      baDesc.textContent = 'Documented original harness routing, pressure switch tubing, and dual-run capacitor reading out of tolerance before replacement.';
+      baDesc.textContent = 'Documented original harness routing, dual pressure switches, and S-Series control board status before capacitor replacement.';
     });
+
     btnAfter.addEventListener('click', () => {
       btnAfter.classList.add('active'); btnBefore.classList.remove('active');
       baPhoto.classList.add('after-sim'); baTag.classList.add('verified');
       baTag.textContent = 'AFTER • 09:35 AM • VERIFIED';
-      baStatCap.textContent = '45.0 µF (Spec)'; baStatCap.classList.add('good');
-      baStatDt.textContent = '19.0°F (Optimal)'; baStatDt.classList.add('good');
+      baStatCap.textContent = '45.0 µF (Spec)'; baStatCap.style.color = '#4ade80';
+      baStatDt.textContent = '19.0°F (Optimal)'; baStatDt.style.color = '#4ade80';
       baTitle.textContent = 'Completed Repair — Tested & Balanced';
       baDesc.textContent = 'Installed new 45/5 µF capacitor, secured low-voltage harness, verified 19.0°F ΔT and 1.45 in. w.g. static pressure.';
     });
@@ -1078,21 +2036,24 @@
     const tierCards = document.querySelectorAll('.tier-card');
     const approveBtn = document.getElementById('approveOptionBtn');
     const approveBtnText = approveBtn.querySelector('span');
-    let timer = null;
+    let approveTimer = null;
+
     tierCards.forEach(card => {
       card.addEventListener('click', () => {
         tierCards.forEach(c => c.classList.remove('selected'));
         card.classList.add('selected');
-        if (timer) clearTimeout(timer);
+        if (approveTimer) clearTimeout(approveTimer);
         approveBtn.classList.remove('confirmed');
         approveBtnText.textContent = 'Approve: ' + card.dataset.tier;
       });
     });
+
     approveBtn.addEventListener('click', () => {
-      if (timer) clearTimeout(timer);
+      if (approveTimer) clearTimeout(approveTimer);
       approveBtn.classList.add('confirmed');
       approveBtnText.textContent = 'Selection Logged to Customer PDF';
-      timer = setTimeout(() => {
+      if (navigator.vibrate) navigator.vibrate(50);
+      approveTimer = setTimeout(() => {
         const active = document.querySelector('.tier-card.selected');
         approveBtn.classList.remove('confirmed');
         if (active) approveBtnText.textContent = 'Approve: ' + active.dataset.tier;
