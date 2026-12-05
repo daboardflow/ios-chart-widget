@@ -3,19 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0b0f">
+<meta name="theme-color" content="#080e18">
 <title>Mesa · Technician Search</title>
 <style>
-:root{color-scheme:dark;--base:#0b0b0f;--ink:#f7f5fa;--muted:#aaa6b7;--accent:#ff3b5c;--line:#ffffff20;--metal:linear-gradient(155deg,#252230,#17151e 46%,#141219);font:15px/1.45 system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;min-height:100dvh;color:var(--ink);background:radial-gradient(ellipse at 0% 4%,#3b2878a6,transparent 52%),radial-gradient(ellipse at 100% 90%,#a81e3a64,transparent 48%),var(--base);background-attachment:fixed}
-button,input{font:inherit}button,a,input{-webkit-tap-highlight-color:transparent}button{cursor:pointer;color:inherit}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #f0b2ff;outline-offset:3px}
-.shell{width:min(100% - 32px,760px);margin:auto}.bar{border-bottom:1px solid var(--line);background:#100e17a6}.bar .shell{display:flex;align-items:center;justify-content:space-between;min-height:68px;gap:12px}
-.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:750;letter-spacing:-.04em}.mark{display:grid;place-items:center;width:33px;height:33px;border:1px solid #caadff80;border-radius:10px;background:linear-gradient(140deg,#644596,#2a203c);box-shadow:inset 0 1px #ffffff55,0 0 15px #885fff39}.mark svg{width:20px}.sub{color:var(--muted);font-size:12px;font-weight:500;letter-spacing:0}
-.mode,.chip,.close{background:#1c1926;border:1px solid var(--line);border-radius:9px;padding:0 12px;min-height:44px}.mode{display:flex;align-items:center;gap:8px;font-size:13px}.dot{width:7px;height:7px;border-radius:100%;background:#bba3ed;box-shadow:0 0 10px #bba3ed}.dot.live{background:#ff6881;box-shadow:0 0 10px #ff6881}
-main{padding:clamp(28px,6vw,54px) 0 40px}h1,h2,p{margin:0}h1{font-size:clamp(30px,6.3vw,50px);line-height:1.06;letter-spacing:-.055em}.intro{margin-top:9px;color:var(--muted)}.search,.card,dialog{border:1px solid #ffffff2c;background:var(--metal);box-shadow:inset 0 1px #ffffff25,0 8px 26px #0004}.search{display:flex;align-items:center;gap:10px;padding:7px 7px 7px 13px;border-radius:14px;margin-top:21px}.search svg{width:18px;flex:none;color:#ccc2e0}.search:focus-within{border-color:#bea4e5}.search input{width:100%;min-width:0;border:0;background:none;color:inherit;min-height:44px;outline:none}.primary{border:1px solid #ff8097;background:linear-gradient(#ff7790,#ff3b5c);box-shadow:inset 0 1px #ffd3de90,0 0 17px #ff3b5c36;color:#260b14;font-weight:750;border-radius:9px;padding:0 14px;min-height:44px}.filters{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0 23px}.chip{font-size:13px;padding:0 10px;color:#d5cede}.chip[aria-pressed=true]{border-color:#b89de785;background:#392b50;color:#fff;box-shadow:inset 0 1px #ffffff25}
-.heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:9px}.heading h2{font-size:16px}.hint,.meta,.sheet p{color:var(--muted);font-size:13px}.list{display:grid;gap:7px}.card{display:grid;grid-template-columns:37px minmax(0,1fr) auto;align-items:center;gap:10px;border-radius:12px;padding:9px;border-top-color:#ffffff40}.icon{display:grid;place-items:center;width:37px;height:37px;border-radius:8px;background:linear-gradient(145deg,#ffffff20,#ffffff05);border:1px solid #ffffff23;color:#e2caff}.icon svg{width:19px}.title{font-weight:700;overflow-wrap:anywhere;font-size:14px}.meta{overflow-wrap:anywhere}.open{display:inline-grid;place-items:center;min-height:44px;padding:0 9px;color:#f1dfff;text-decoration:none;font-size:13px;font-weight:650;border:1px solid #ffffff24;border-radius:8px;background:#ffffff08;white-space:nowrap}.open:hover,.chip:hover,.mode:hover{border-color:#e1bbff92}.message{padding:15px;color:#ded6e8;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
-dialog{color:inherit;width:min(calc(100% - 32px),470px);border-radius:16px;padding:18px}dialog::backdrop{background:#050409bd}.sheet h2{font-size:19px;margin-bottom:8px}.sheet p{margin-bottom:12px}.sheet label{display:block;font-size:13px;margin-bottom:6px}.sheet input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--base);color:inherit}.actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:15px}.error{color:#ffa9b9!important}.preview{white-space:pre-wrap;overflow-wrap:anywhere}code{overflow-wrap:anywhere}
-@media(max-width:360px){.sub{display:none}.shell{width:calc(100% - 24px)}.card{gap:7px}.open{padding:0 6px}}
+:root {
+  color-scheme: dark;
+  --base: #080e18;
+  --ink: #f0f4fb;
+  --muted: #a9b8ce;
+  --yellow: #eaff54;
+  --line: #8baadc32;
+  --metal: linear-gradient(153deg, #253952, #152337 41%, #101a2a 78%, #18283d);
+  font: 15px/1.45 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 14% 0%, #284161 0, transparent 49%),
+    radial-gradient(ellipse at 84% 93%, #182d48 0, transparent 53%),
+    var(--base);
+  background-attachment: fixed;
+}
+button, input { font: inherit; }
+button { cursor: pointer; color: inherit; }
+button, a, input { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; }
+.shell { width: min(100% - 32px, 820px); margin: auto; }
+.bar { background: #0d1725c9; border-bottom: 1px solid var(--line); }
+.bar .shell { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 750; letter-spacing: -.045em; }
+.mark { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #89add784; border-radius: 10px; color: var(--yellow); background: linear-gradient(145deg, #42617f, #17283d 72%); box-shadow: inset 0 1px #ffffff55; }
+.mark svg { width: 20px; }
+.sub { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; }
+.mode, .chip, .close { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: #172438; }
+.mode { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: #8bb6ec; }
+.dot.live { background: var(--yellow); box-shadow: 0 0 8px #eaff5480; }
+main { padding: clamp(24px, 5vw, 48px) 0 40px; }
+h1, h2, p { margin: 0; }
+.hero { text-align: center; }
+.hero-emblem { position: relative; isolation: isolate; display: grid; place-items: center; width: 67px; height: 67px; margin: 0 auto 12px; }
+.hero-emblem::before, .hero-emblem::after {
+  content: "";
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #b5d7ff76;
+  border-radius: 11px;
+  background: linear-gradient(155deg, #809bb6, #28425f 44%, #112238 76%);
+  box-shadow: inset 0 1px #e2efffaf, 0 4px 16px #06101e90;
+  transform: rotate(45deg) translate(-5px, -5px);
+}
+.hero-emblem::before { z-index: -1; opacity: .58; transform: rotate(45deg) translate(6px, 6px); }
+.hero-emblem span { z-index: 1; width: 11px; height: 11px; border: 1px solid var(--yellow); transform: translateY(-7px) rotate(45deg); box-shadow: 0 0 11px #eaff5455; }
+h1 { font-size: clamp(29px, 5.6vw, 51px); line-height: 1.05; letter-spacing: -.055em; }
+.highlight { color: var(--yellow); }
+.intro { margin: 8px auto 17px; color: var(--muted); max-width: 44ch; }
+.search {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  margin: auto;
+  max-width: 640px;
+  padding: 10px 12px 11px;
+  text-align: left;
+  border: 1px solid #87addb70;
+  border-top-color: #bfdcffab;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 45% 0%, #42648d62, transparent 70%), var(--metal);
+  box-shadow: inset 0 1px #cde8ff48, 0 0 24px #5d94ce30, 0 15px 30px #03081065;
+}
+.search:focus-within { border-color: #cedff7; }
+.query-line { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
+.search svg { width: 19px; flex: none; color: #aac5e4; }
+.search input { width: 100%; min-width: 0; min-height: 45px; padding: 0; border: 0; color: inherit; background: none; outline: none; }
+.search input::placeholder { color: #afbed0; }
+.primary { min-height: 44px; padding: 0 14px; border: 1px solid #c9df7b; border-radius: 9px; background: linear-gradient(#eaff54, #c7dc51); box-shadow: inset 0 1px #f5ffc7aa; color: #171d0a; font-weight: 750; }
+.search-caption { align-self: center; color: #bccce1; font-size: 12px; }
+.suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 0 0; }
+.prompt { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #122034be; color: #dbe7f6; font-size: 12px; }
+.prompt span { color: var(--yellow); padding-right: 4px; }
+.results-panel { margin-top: 24px; padding-top: 13px; border-top: 1px solid var(--line); }
+.heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.heading h2 { font-size: 16px; }
+.hint { color: var(--yellow); font-size: 12px; }
+.filters { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 9px; }
+.chip { padding: 0 9px; color: #d5e1f0; font-size: 12px; background: transparent; border-color: transparent; }
+.chip[aria-pressed=true] { background: #263850; border-color: #86a5ca58; color: var(--yellow); box-shadow: inset 0 1px #d7edff25; }
+.list { display: grid; gap: 6px; }
+.card { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 7px 8px; border: 1px solid var(--line); border-top-color: #9fbee273; border-radius: 10px; background: var(--metal); box-shadow: inset 0 1px #c5dfff1b; }
+.icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #a9ceff35; border-radius: 8px; background: linear-gradient(145deg, #466585, #1c304a 72%); color: #d8e8ff; }
+.icon svg { width: 18px; }
+.title { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.meta, .sheet p { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.open { display: inline-grid; place-items: center; min-height: 44px; padding: 0 8px; color: #e4efff; text-decoration: none; font-size: 13px; font-weight: 650; border: 1px solid var(--line); border-radius: 8px; background: #0d17264d; white-space: nowrap; }
+.open:hover, .prompt:hover, .chip:hover, .mode:hover { border-color: #a2bfe4; color: var(--yellow); }
+.message { padding: 15px; border: 1px solid var(--line); border-radius: 10px; color: #dbe7f6; overflow-wrap: anywhere; }
+dialog { width: min(calc(100% - 32px), 470px); padding: 18px; border: 1px solid #87addb70; border-radius: 16px; color: inherit; background: var(--metal); box-shadow: 0 16px 40px #0008; }
+dialog::backdrop { background: #040811c9; }
+.sheet h2 { margin-bottom: 8px; font-size: 19px; }
+.sheet p { margin-bottom: 12px; }
+.sheet label { display: block; margin-bottom: 6px; font-size: 13px; }
+.sheet input { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--base); color: inherit; }
+.actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+.error { color: #ffd494 !important; }
+.preview { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 390px) {
+  .shell { width: calc(100% - 24px); }
+  .prompt { padding-inline: 7px; }
+  .chip { padding-inline: 6px; }
+  .card { gap: 7px; }
+}
 </style>
 </head>
 <body>
@@ -24,16 +125,27 @@ dialog{color:inherit;width:min(calc(100% - 32px),470px);border-radius:16px;paddi
 <button class="mode" id="settings" type="button"><span class="dot" aria-hidden="true"></span><span id="modeLabel">Demo mode</span></button>
 </div></header>
 <main class="shell">
-<h1>Find a field document</h1>
+<section class="hero" aria-labelledby="searchTitle">
+<div class="hero-emblem" aria-hidden="true"><span></span></div>
+<h1 id="searchTitle">Find a <span class="highlight">field document</span></h1>
 <p class="intro">Search by equipment, model, or what you need to look up.</p>
 <form class="search" role="search" id="searchForm">
+<div class="query-line">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
 <input id="query" type="search" aria-label="Search field documents" placeholder="Try rooftop unit wiring" autocomplete="off" enterkeyhint="search">
+</div>
+<span class="search-caption">Search Mesa’s document index</span>
 <button class="primary" type="submit">Search</button>
 </form>
-<nav class="filters" aria-label="File types" id="filters"></nav>
-<section aria-labelledby="resultsTitle">
+<div class="suggestions" id="suggestions" role="group" aria-label="Suggested searches">
+<button class="prompt" type="button" data-query="rooftop wiring"><span aria-hidden="true">↗</span> Rooftop wiring</button>
+<button class="prompt" type="button" data-query="air handler manual"><span aria-hidden="true">↗</span> Air handler manual</button>
+<button class="prompt" type="button" data-query="controls schema"><span aria-hidden="true">↗</span> Controls schema</button>
+</div>
+</section>
+<section class="results-panel" aria-labelledby="resultsTitle">
 <div class="heading"><h2 id="resultsTitle">Sample files</h2><span class="hint" id="count" role="status"></span></div>
+<nav class="filters" aria-label="File types" id="filters"></nav>
 <div class="list" id="results" aria-busy="false"></div>
 </section>
 </main>
@@ -180,6 +292,12 @@ for (const [value,label] of Object.entries(types)) {
   });
   $('filters').append(chip);
 }
+$('suggestions').addEventListener('click', event => {
+  const prompt = event.target.closest('button[data-query]');
+  if (!prompt) return;
+  $('query').value = prompt.dataset.query;
+  $('filters').firstElementChild.click();
+});
 $('searchForm').addEventListener('submit', event => {event.preventDefault(); submitted = $('query').value.trim(); search();});
 $('settings').addEventListener('click', () => {
   $('endpoint').value = service?.href || '';
