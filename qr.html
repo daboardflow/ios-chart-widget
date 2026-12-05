@@ -65,8 +65,22 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .device-frame {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
 background-color: var(--bg-base);
-         background-image:
+      background-image:
         radial-gradient(95% 58% at 14% 12%, rgba(56, 102, 168, 0.55) 0%, rgba(30, 58, 95, 0.26) 36%, rgba(18, 36, 64, 0.06) 64%, transparent 84%),
         radial-gradient(92% 58% at 84% 76%, rgba(110, 148, 196, 0.34) 0%, rgba(45, 78, 122, 0.16) 38%, rgba(20, 40, 70, 0.04) 66%, transparent 86%);
     }
@@ -74,9 +88,9 @@ background-color: var(--bg-base);
     @media (min-width: 500px) {
       body {
         padding: 16px;
-        align-items: center;
       }
       .device-frame {
+        max-width: 440px;
         height: min(880px, calc(100dvh - 32px));
         border-radius: 30px;
         border: 1px solid rgba(255, 255, 255, 0.1);
