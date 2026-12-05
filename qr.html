@@ -49,23 +49,7 @@
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
     }
-
-    body {
-      display: flex;
-      justify-content: center;
-      align-items: stretch;
-    }
-
-    /* Matte near-black canvas with smooth band-free radial ambient glows (#3B2878 top-left, #A81E3A lower-right) */
-    .device-frame {
-      position: relative;
-      width: 100%;
-      max-width: 440px;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    body {
+body {
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -79,7 +63,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-background-color: var(--bg-base);
+      background-color: var(--bg-base);
       background-image:
         radial-gradient(95% 58% at 14% 12%, rgba(56, 102, 168, 0.55) 0%, rgba(30, 58, 95, 0.26) 36%, rgba(18, 36, 64, 0.06) 64%, transparent 84%),
         radial-gradient(92% 58% at 84% 76%, rgba(110, 148, 196, 0.34) 0%, rgba(45, 78, 122, 0.16) 38%, rgba(20, 40, 70, 0.04) 66%, transparent 86%);
