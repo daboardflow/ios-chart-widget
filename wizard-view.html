@@ -106,7 +106,7 @@ dialog { width: min(calc(100% - 32px), 470px); padding: 18px; border: 1px solid 
 dialog::backdrop { background: #040811c9; }
 .sheet h2 { margin-bottom: 8px; font-size: 19px; }
 .sheet p { margin-bottom: 12px; }
-.sheet label { display: block; margin-bottom: 6px; font-size: 13px; }
+.sheet label { display: block; margin: 10px 0 6px; font-size: 13px; }
 .sheet input { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--base); color: inherit; }
 .actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
 .error { color: #ffd494 !important; }
@@ -132,7 +132,7 @@ dialog::backdrop { background: #040811c9; }
 <form class="search" role="search" id="searchForm">
 <div class="query-line">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-<input id="query" type="search" aria-label="Search field documents" placeholder="Try rooftop unit wiring" autocomplete="off" enterkeyhint="search">
+<input id="query" type="search" aria-label="Search field documents" placeholder="Try rooftop unit wiring" maxlength="500" autocomplete="off" enterkeyhint="search">
 </div>
 <span class="search-caption">Search Mesa’s document index</span>
 <button class="primary" type="submit">Search</button>
@@ -154,22 +154,20 @@ dialog::backdrop { background: #040811c9; }
 <p>Use the HTTPS address of the Mesa search service on your PC. Your phone must be able to reach it over Tailscale.</p>
 <label for="endpoint">Mesa service URL</label>
 <input id="endpoint" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://mesa.example.ts.net">
+<label for="token">Mesa browser token</label>
+<input id="token" type="password" autocomplete="off" spellcheck="false">
 <p id="connectionError" class="error" role="alert" hidden></p>
 <div class="actions"><button class="close" type="button" id="useDemo">Use demo</button><button class="close" type="button" id="cancel">Cancel</button><button class="primary" type="submit">Save &amp; search</button></div>
 </form></dialog>
 <dialog id="preview" aria-labelledby="previewTitle"><form class="sheet" method="dialog">
 <h2 id="previewTitle"></h2><p class="preview" id="previewText"></p>
-<div class="actions"><button class="close">Close</button></div>
+<div class="actions">
+<a class="open" id="fileLink" target="_blank" rel="noopener noreferrer" style="display:none">Open file</a>
+<button class="close">Close</button>
+</div>
 </form></dialog>
 <script>
 'use strict';
-// Proposed Mesa adapter contract (relative to the configured service URL).
-// GET api/search?q=<text>&type=<all|diagram|manual|schema|other>
-// Empty q requests the default file list. Return JSON { results: [
-//   { title, type, filename, url } ] }, where url is an absolute HTTPS URL
-// on the service origin or a relative file URL. Serve files via HTTPS.
-// Cross-origin search must allow the frontend origin through CORS.
-// File links open directly in a browser tab, so they must work as navigations.
 const samples = [
   {title:'Rooftop Unit 3 Wiring Diagram',type:'diagram',filename:'RTU-03-wiring.pdf',keywords:'rtu rooftop wiring electrical schematic',preview:'Demo document preview\n\nEquipment: Rooftop Unit 3\nDocument: Electrical wiring diagram\n\nThe live version opens the original indexed PDF from Mesa.'},
   {title:'Air Handler Service Manual',type:'manual',filename:'AHU-02-service-manual.pdf',keywords:'ahu air handler maintenance hvac',preview:'Demo document preview\n\nEquipment: Air Handler 2\nDocument: Service manual\n\nThe live version opens the original indexed PDF from Mesa.'},
@@ -185,7 +183,17 @@ function serviceURL(value) {
   return url;
 }
 let service = null;
-try { const saved = localStorage.getItem(key); if (saved) service = serviceURL(saved); } catch {}
+let token = '';
+let fileRequest;
+let fileObjectURL;
+try {
+  const saved = localStorage.getItem(key);
+  const session = JSON.parse(sessionStorage.getItem('mesa.browser.connection') || 'null');
+  if (saved && session?.url === saved && session.token) {
+    service = serviceURL(saved);
+    token = session.token;
+  }
+} catch {}
 let activeType = 'all';
 let submitted = '';
 let request;
@@ -212,29 +220,67 @@ function render(results) {
     icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></svg>';
     const info = element('div');
     info.append(element('p','title',file.title),element('p','meta',file.filename));
-    const action = element(file.url ? 'a' : 'button','open',file.url ? 'Open file' : 'Preview');
-    action.setAttribute('aria-label',(file.url ? 'Open ' : 'Preview ') + file.title);
-    if (file.url) {
-      action.href = file.url;
-      action.target = '_blank';
-      action.rel = 'noopener noreferrer';
-    } else {
-      action.type = 'button';
-      action.addEventListener('click', () => {
-        $('previewTitle').textContent = file.title;
-        $('previewText').textContent = file.preview;
-        $('preview').showModal();
-      });
-    }
+    const action = element('button','open',file.id ? 'Open file' : 'Preview');
+    action.type = 'button';
+    action.setAttribute('aria-label', (file.id ? 'Open ' : 'Preview ') + file.title);
+    action.addEventListener('click', () => previewFile(file));
     row.append(icon,info,action);
     return row;
   }));
 }
-function normalizeFile(file, base) {
-  if (!file || typeof file.title !== 'string' || !file.title.trim() || typeof file.url !== 'string' || !file.url.trim()) throw new Error('Mesa returned a file without a title or URL.');
-  const url = new URL(file.url, base);
-  if (url.origin !== base.origin || url.protocol !== 'https:' || url.username || url.password) throw new Error('Mesa returned a file URL outside the configured HTTPS service.');
-  return {title:file.title, filename:typeof file.filename === 'string' ? file.filename : '', url:url.href};
+async function mesaFetch(route, params, signal) {
+  const url = new URL(route, service);
+  url.search = new URLSearchParams(params);
+  const response = await fetch(url, {
+    signal, cache: 'no-store', redirect: 'error', headers: {'X-Mesa-Token': token}
+  });
+  if (response.ok) return response;
+  const body = await response.json().catch(() => ({}));
+  throw new Error(body.error || 'Mesa returned HTTP ' + response.status + '.');
+}
+async function previewFile(file) {
+  fileRequest?.abort();
+  if (fileObjectURL) URL.revokeObjectURL(fileObjectURL);
+  fileObjectURL = undefined;
+  const link = $('fileLink');
+  link.removeAttribute('href');
+  link.style.display = 'none';
+  $('previewTitle').textContent = file.title;
+  $('previewText').textContent = file.id ? 'Loading original file…' : file.preview;
+  $('preview').showModal();
+  if (!file.id) return;
+  const controller = new AbortController();
+  fileRequest = controller;
+  const timeout = setTimeout(() => controller.abort(), 60000);
+  try {
+    const response = await mesaFetch('api/file', {id: file.id}, controller.signal);
+    const blob = await response.blob();
+    if (fileRequest !== controller || !$('preview').open) return;
+    fileObjectURL = URL.createObjectURL(blob);
+    link.href = fileObjectURL;
+    link.style.display = '';
+    $('previewText').textContent = 'Original file ready.';
+  } catch (error) {
+    if (fileRequest !== controller) return;
+    $('previewText').textContent = controller.signal.aborted ? 'File loading timed out.' : error.message;
+  } finally {
+    clearTimeout(timeout);
+    if (fileRequest === controller) fileRequest = undefined;
+  }
+}
+$('preview').addEventListener('close', () => {
+  fileRequest?.abort();
+  fileRequest = undefined;
+});
+function normalizeFile(file) {
+  if (!file || typeof file.name !== 'string' || typeof file.id !== 'string' || !file.id) {
+    throw new Error('Mesa returned a file without a name or ID.');
+  }
+  const name = file.name.toLowerCase();
+  const type = /schema|point[- _]?map|\.(sql|csv)$/.test(name) ? 'schema'
+    : /wiring|schematic|diagram/.test(name) ? 'diagram'
+    : /manual|handbook/.test(name) ? 'manual' : 'other';
+  return {id: file.id, title: file.label || file.name, filename: file.name, type};
 }
 async function search() {
   request?.abort();
@@ -251,20 +297,27 @@ async function search() {
       terms.every(term => (file.title + ' ' + file.filename + ' ' + file.keywords).toLowerCase().includes(term))));
     return;
   }
+  if (!query) {
+    request = undefined;
+    results.setAttribute('aria-busy', 'false');
+    $('count').textContent = '';
+    results.replaceChildren(element('p', 'message', 'Enter a search term to find files on your PC.'));
+    return;
+  }
   const controller = new AbortController();
   request = controller;
-  const timeout = setTimeout(() => controller.abort(), 12000);
+  const timeout = setTimeout(() => controller.abort(), 185000);
   results.setAttribute('aria-busy','true');
   $('count').textContent = 'Searching…';
   results.replaceChildren();
   try {
-    const url = new URL('api/search', base);
-    url.search = new URLSearchParams({q:query,type});
-    const response = await fetch(url,{signal:controller.signal,cache:'no-store',redirect:'error',headers:{Accept:'application/json'}});
-    if (!response.ok) throw new Error('Mesa returned HTTP ' + response.status + '.');
+    const response = await mesaFetch('api/search', {q: query}, controller.signal);
     const data = await response.json();
-    if (!Array.isArray(data?.results)) throw new Error('Mesa returned an unexpected search response.');
-    if (request === controller) render(data.results.map(file => normalizeFile(file, base)));
+    if (!Array.isArray(data?.items)) throw new Error('Mesa returned an unexpected search response.');
+    if (request === controller) {
+      const files = data.items.map(normalizeFile);
+      render(type === 'all' ? files : files.filter(file => file.type === type));
+    }
   } catch (error) {
     if (request !== controller) return;
     $('count').textContent = 'Search unavailable';
@@ -300,16 +353,20 @@ $('suggestions').addEventListener('click', event => {
 });
 $('searchForm').addEventListener('submit', event => {event.preventDefault(); submitted = $('query').value.trim(); search();});
 $('settings').addEventListener('click', () => {
-  $('endpoint').value = service?.href || '';
+  try { $('endpoint').value = service?.href || localStorage.getItem(key) || ''; } catch {}
+  $('token').value = token;
   $('connectionError').hidden = true;
   $('connection').showModal();
 });
 $('cancel').addEventListener('click', () => $('connection').close());
-function setService(url) {
+function setService(url, suppliedToken = '') {
   service = url;
+  token = suppliedToken;
   try {
     if (service) localStorage.setItem(key,service.href);
     else localStorage.removeItem(key);
+    if (token) sessionStorage.setItem('mesa.browser.connection', JSON.stringify({url: service.href, token}));
+    else sessionStorage.removeItem('mesa.browser.connection');
   } catch {}
   $('connection').close();
   updateMode();
@@ -320,7 +377,13 @@ $('useDemo').addEventListener('click', () => setService(null));
 $('connectionForm').addEventListener('submit', event => {
   event.preventDefault();
   const value = $('endpoint').value.trim();
-  try { setService(serviceURL(value)); }
+  const suppliedToken = $('token').value.trim();
+  if (!suppliedToken || !/^[!-~]+$/.test(suppliedToken)) {
+    $('connectionError').textContent = 'Enter the token from your Mesa PC.';
+    $('connectionError').hidden = false;
+    return;
+  }
+  try { setService(serviceURL(value), suppliedToken); }
   catch {
     $('connectionError').textContent = 'Enter a valid HTTPS service URL without credentials, a query, or a fragment.';
     $('connectionError').hidden = false;
