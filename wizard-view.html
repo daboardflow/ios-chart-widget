@@ -87,45 +87,148 @@ h1 { font-size: clamp(29px, 5.6vw, 51px); line-height: 1.05; letter-spacing: -.0
 .prompt { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #122034be; color: #dbe7f6; font-size: 12px; }
 .prompt span { color: var(--yellow); padding-right: 4px; }
 .results-panel { margin-top: 24px; padding-top: 13px; border-top: 1px solid var(--line); }
-.heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.heading-left { display: flex; align-items: baseline; gap: 10px; }
 .heading h2 { font-size: 16px; }
-.hint { color: var(--yellow); font-size: 12px; }
-.filters { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 9px; }
+.hint { color: var(--yellow); font-size: 12px; font-variant-numeric: tabular-nums; }
+.heading-tools { display: flex; align-items: center; gap: 6px; }
+.filters { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 10px; }
 .chip { padding: 0 9px; color: #d5e1f0; font-size: 12px; background: transparent; border-color: transparent; }
 .chip[aria-pressed=true] { background: #263850; border-color: #86a5ca58; color: var(--yellow); box-shadow: inset 0 1px #d7edff25; }
-.list { display: grid; gap: 6px; }
-.card { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 7px 8px; border: 1px solid var(--line); border-top-color: #9fbee273; border-radius: 10px; background: var(--metal); box-shadow: inset 0 1px #c5dfff1b; }
-.icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #a9ceff35; border-radius: 8px; background: linear-gradient(145deg, #466585, #1c304a 72%); color: #d8e8ff; }
+
+/* O(1) Recycled 5-Slot Coverflow */
+.cf-wrap { margin: 8px 0 16px; }
+.cf-stage {
+  position: relative;
+  height: 236px;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+}
+.cf-card {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 176px;
+  height: 218px;
+  margin-left: -88px;
+  padding: 0;
+  border: 1px solid #8fb2dd66;
+  border-top-color: #cde2ff99;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--metal);
+  box-shadow: 0 14px 28px #02060d95, inset 0 1px #d6e9ff2a;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: left;
+  transition: transform 240ms cubic-bezier(.16, 1, .3, 1), opacity 240ms ease;
+  will-change: transform, opacity;
+}
+.cf-card[data-pos="0"] {
+  border-color: #eaff5490;
+  box-shadow: 0 18px 34px #02060dcc, 0 0 0 1px #eaff5440, inset 0 1px #f4ffc955;
+}
+.cf-art {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 34%, #2a4668, #0e1929 76%);
+}
+.cf-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cf-art svg { width: 68px; height: 68px; color: #9fc0e8; opacity: .9; transform: translateY(-18px); }
+.cf-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #080e18d6;
+  border: 1px solid #a7c7ee55;
+  color: var(--yellow);
+  font-size: 11px;
+  font-weight: 700;
+}
+.cf-scrim {
+  position: relative;
+  z-index: 1;
+  padding: 26px 11px 10px;
+  background: linear-gradient(to top, #070d17f2 52%, #070d1799 78%, transparent);
+}
+.cf-meta { display: block; font-size: 11px; color: var(--yellow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-title { margin-top: 2px; font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cf-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 4px; }
+.cf-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: #132134;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+.cf-btn:hover { border-color: #a2bfe4; color: var(--yellow); }
+.cf-pos { font-size: 12px; color: var(--muted); min-width: 68px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Recycled DOM Virtual List */
+.list { position: relative; contain: layout style; }
+.card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  display: grid;
+  grid-template-columns: 36px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-top-color: #9fbee273;
+  border-radius: 10px;
+  background: var(--metal);
+  box-shadow: inset 0 1px #c5dfff1b;
+  contain: layout style paint;
+  will-change: transform;
+}
+.icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #a9ceff35; border-radius: 8px; background: linear-gradient(145deg, #466585, #1c304a 72%); color: #d8e8ff; overflow: hidden; font: 700 10px system-ui; }
 .icon svg { width: 18px; }
-.title { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
-.meta, .sheet p { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.icon img { width: 100%; height: 100%; object-fit: cover; }
+.info { min-width: 0; }
+.title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta, .sheet p { color: var(--muted); font-size: 13px; }
+.card .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .open { display: inline-grid; place-items: center; min-height: 44px; padding: 0 8px; color: #e4efff; text-decoration: none; font-size: 13px; font-weight: 650; border: 1px solid var(--line); border-radius: 8px; background: #0d17264d; white-space: nowrap; }
 .open:hover, .prompt:hover, .chip:hover, .mode:hover { border-color: #a2bfe4; color: var(--yellow); }
 .message { padding: 15px; border: 1px solid var(--line); border-radius: 10px; color: #dbe7f6; overflow-wrap: anywhere; }
 dialog { width: min(calc(100% - 32px), 470px); padding: 18px; border: 1px solid #87addb70; border-radius: 16px; color: inherit; background: var(--metal); box-shadow: 0 16px 40px #0008; }
 dialog::backdrop { background: #040811c9; }
 .sheet h2 { margin-bottom: 8px; font-size: 19px; }
-.sheet p { margin-bottom: 12px; }
+.sheet p { margin-bottom: 12px; overflow-wrap: anywhere; }
 .sheet label { display: block; margin-bottom: 6px; font-size: 13px; }
 .sheet input { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--base); color: inherit; }
 .actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
 .error { color: #ffd494 !important; }
-.preview { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 390px) {
   .shell { width: calc(100% - 24px); }
   .prompt { padding-inline: 7px; }
   .chip { padding-inline: 6px; }
   .card { gap: 7px; }
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .cf-card { transition: none; }
+}
 [hidden] { display: none !important; }
 #error:empty { display: none; }
 button.card { width: 100%; text-align: left; color: inherit; }
 .card .meta, .card .title { display: block; }
-.card .icon { overflow: hidden; font: 700 10px system-ui; }
-.icon img { width: 100%; height: 100%; object-fit: cover; }
 .card mark { background: transparent; color: var(--yellow); }
-#more { margin-top: 8px; }
 #viewer { width: min(95vw, 880px); max-height: 94dvh; }
 .viewer-tools { display: flex; justify-content: space-between; gap: 8px; }
 #vtitle { margin: 12px 0; overflow-wrap: anywhere; }
@@ -159,14 +262,25 @@ button.card { width: 100%; text-align: left; color: inherit; }
 <button class="prompt" type="button" data-query="rooftop wiring"><span aria-hidden="true">↗</span> Rooftop wiring</button>
 <button class="prompt" type="button" data-query="air handler manual"><span aria-hidden="true">↗</span> Air handler manual</button>
 <button class="prompt" type="button" data-query="controls schema"><span aria-hidden="true">↗</span> Controls schema</button>
+<button class="prompt" type="button" id="stressBtn" hidden><span aria-hidden="true">⚡</span> Demo 2,000 items</button>
 </div>
 </section>
 <section class="results-panel" aria-labelledby="heading">
-<div class="heading"><h2 id="heading">Sample files</h2><span class="hint" id="count" role="status"></span></div>
+<div class="heading">
+<div class="heading-left"><h2 id="heading">Sample files</h2><span class="hint" id="count" role="status"></span></div>
+<div class="heading-tools"><button class="chip" type="button" id="toggleCf" aria-pressed="true">Carousel</button></div>
+</div>
 <nav class="filters" aria-label="File types" id="filters"></nav>
+<div class="cf-wrap" id="cfWrap" hidden>
+<div class="cf-stage" id="cfStage" role="region" aria-roledescription="carousel" aria-label="Document visual preview"></div>
+<div class="cf-nav">
+<button class="cf-btn" type="button" id="cfPrev" aria-label="Previous document">←</button>
+<span class="cf-pos" id="cfPos"></span>
+<button class="cf-btn" type="button" id="cfNext" aria-label="Next document">→</button>
+</div>
+</div>
 <p class="message" id="message" role="status" hidden></p>
 <div class="list" id="list" aria-busy="false"></div>
-<button class="open" id="more" hidden>Show more</button>
 </section>
 </main>
 <dialog id="connection" aria-labelledby="connectionTitle"><form class="sheet" id="save">
@@ -185,15 +299,21 @@ button.card { width: 100%; text-align: left; color: inherit; }
 'use strict';
 const $ = id => document.getElementById(id);
 const names = ['All files','Diagrams','Manuals','Schemas','Other files'];
-const samples = [
-  {name:'RTU-03 Wiring Diagram.pdf',folder:'Rooftop wiring',sample:'Equipment: RTU-03\nDocument: Electrical wiring diagram'},
-  {name:'Air Handler Service Manual.pdf',folder:'Air handler manuals',sample:'Equipment: AHU-02\nDocument: Service manual'},
-  {name:'Controls Point Map.csv',folder:'Controls schema',sample:'Point,Type\nSupply Air Temperature,Analog Input\nFan Status,Binary Input'}
+const baseSamples = [
+  {name:'RTU-03 Wiring Diagram.pdf',folder:'Rooftop wiring',sample:'Equipment: RTU-03\nDocument: Electrical wiring diagram\nSupply: 460V 3-Phase 60Hz'},
+  {name:'Air Handler Service Manual.pdf',folder:'Air handler manuals',sample:'Equipment: AHU-02\nDocument: Service manual\nBelt & Static Pressure Spec'},
+  {name:'Controls Point Map.csv',folder:'Controls schema',sample:'Point,Type\nSupply Air Temperature,Analog Input\nFan Status,Binary Input'},
+  {name:'Chiller 30RB Fault Matrix.pdf',folder:'Chiller diagnostics',sample:'Equipment: Carrier 30RB\nFaults: A042, P014, E109\nMinimum Flow: 180 GPM'},
+  {name:'VRF Outdoor Unit Piping Schematic.pdf',folder:'VRF systems',sample:'Equipment: VRV-IV Heat Recovery\nRefrigerant: R-410A\nSubcooling Target: 12°F'}
 ];
+let samples = baseSamples.slice();
 const urlKey = 'mesa.service.url.v1', sessionKey = 'mesa.browser.connection';
-let base = '', token = '', category = names[0], query = '', files = [], recent = [];
-let limit = 20, searching, opening, previewURL, observer, state = '';
-const thumbs = new Map();
+const ROW_H = 60, GAP = 6, STRIDE = ROW_H + GAP, MAX_THUMBS = 48, MAX_CONCURRENT = 4;
+let base = '', token = '', category = names[0], query = '', files = [], recent = [], matches = [];
+let searching, opening, previewURL, state = '', showCf = true, cfIndex = 0, drawVer = 0;
+let pool = [], rafPending = false, thumbTimer = null, inFlight = 0, stressLoaded = false;
+const thumbs = new Map(), queue = [];
+
 function node(tag,text,cls){
   const el = document.createElement(tag);
   if(text !== undefined) el.textContent = text;
@@ -212,12 +332,32 @@ try{
     base = serviceURL(saved.url); token = saved.token;
   }
 }catch{}
-function mode(text){ $('modeLabel').textContent = base ? text : 'Demo mode'; $('settings').querySelector('.dot').classList.toggle('live', Boolean(base) && text==='Connected'); }
+function mode(text){
+  $('modeLabel').textContent = base ? text : 'Demo mode';
+  $('settings').querySelector('.dot').classList.toggle('live', Boolean(base) && text==='Connected');
+  $('stressBtn').hidden = Boolean(base);
+}
 function group(name){
   if(/schema|point[- _]?map|\.(sql|csv)$/i.test(name)) return 'Schemas';
   if(/diagram|wiring|schematic/i.test(name)) return 'Diagrams';
   if(/manual|handbook/i.test(name)) return 'Manuals';
   return 'Other files';
+}
+function iconSVG(grp){
+  const ns = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(ns,'svg');
+  s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('fill','none');
+  s.setAttribute('stroke','currentColor'); s.setAttribute('stroke-width','1.6');
+  s.setAttribute('stroke-linecap','round'); s.setAttribute('stroke-linejoin','round');
+  const p = document.createElementNS(ns,'path');
+  p.setAttribute('d',
+    grp==='Diagrams' ? 'M4 7h6v6H4zM14 11h6v6h-6zM10 10h4M7 13v4h7' :
+    grp==='Schemas' ? 'M4 5h16v14H4zM4 10h16M10 5v14' :
+    grp==='Manuals' ? 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3V4Zm3 5h7M8 13h5' :
+    'M7 3h7l5 5v13H7V3Zm7 0v5h5'
+  );
+  s.appendChild(p);
+  return s;
 }
 async function api(route,params,signal){
   const u = new URL(route,base); u.search = new URLSearchParams(params);
@@ -229,69 +369,231 @@ async function api(route,params,signal){
   }
   return r;
 }
+
+/* Bounded LRU + Concurrency-Limited Thumbnail Loader */
 function cleanThumbs(){
-  observer?.disconnect();
+  clearTimeout(thumbTimer);
+  queue.length = 0;
   for(const item of thumbs.values()){item.controller.abort();if(item.url) URL.revokeObjectURL(item.url);}
   thumbs.clear();
 }
-async function thumbnail(tile){
-  const id = tile.dataset.id;
+function touchLRU(id,item){
+  thumbs.delete(id); thumbs.set(id,item);
+  while(thumbs.size > MAX_THUMBS){
+    const oldestKey = thumbs.keys().next().value;
+    const old = thumbs.get(oldestKey);
+    thumbs.delete(oldestKey);
+    old.controller.abort();
+    if(old.url) URL.revokeObjectURL(old.url);
+  }
+}
+function pumpQueue(){
+  while(inFlight < MAX_CONCURRENT && queue.length){
+    const job = queue.shift();
+    if(!job.el.isConnected || job.el._reqId !== job.id) continue;
+    inFlight++;
+    fetchThumb(job.id,job.el).finally(()=>{inFlight--;pumpQueue();});
+  }
+}
+async function fetchThumb(id,el){
   let item = thumbs.get(id);
   if(!item){
-    item = {controller:new AbortController()}; thumbs.set(id,item);
+    item = {controller:new AbortController()};
+    touchLRU(id,item);
     item.ready = (async()=>{
       const r = await api('api/file',{id},item.controller.signal);
       const blob = await r.blob();
       if(!item.controller.signal.aborted && /^image\/(jpeg|png|webp|gif|bmp)$/i.test(blob.type))
         item.url = URL.createObjectURL(blob);
     })().catch(()=>{});
+  }else{
+    touchLRU(id,item);
   }
   await item.ready;
-  if(item.url && tile.isConnected){
-    const img = node('img'); img.alt = ''; img.src = item.url; tile.replaceChildren(img);
+  if(item.url && el.isConnected && el._reqId === id){
+    const img = node('img'); img.alt = ''; img.decoding = 'async'; img.src = item.url;
+    el.replaceChildren(img);
   }
 }
-function title(name){
-  const el = node('span',undefined,'title');
+function requestThumb(el,f){
+  if(!f || !f.id || !(f.size>0 && f.size<=512000) || !/^image\/(jpeg|png|gif|webp|bmp)$/i.test(f.mime)){
+    el._reqId = ''; return;
+  }
+  el._reqId = f.id;
+  const cached = thumbs.get(f.id);
+  if(cached?.url){
+    touchLRU(f.id,cached);
+    const img = node('img'); img.alt = ''; img.decoding = 'async'; img.src = cached.url;
+    el.replaceChildren(img);
+    return;
+  }
+  queue.push({id:f.id,el});
+}
+function scheduleThumbs(){
+  if(queue.length > 64) queue.splice(0, queue.length - 40);
+  clearTimeout(thumbTimer);
+  thumbTimer = setTimeout(pumpQueue, 85);
+}
+
+function setTitle(el,name){
   const pos = query ? name.toLowerCase().indexOf(query.toLowerCase()) : -1;
   if(pos < 0) el.textContent = name;
-  else el.append(name.slice(0,pos),node('mark',name.slice(pos,pos+query.length)),name.slice(pos+query.length));
-  return el;
+  else el.replaceChildren(name.slice(0,pos),node('mark',name.slice(pos,pos+query.length)),name.slice(pos+query.length));
 }
-function draw(){
-  observer?.disconnect();
-  const source = base && !query ? recent : files;
-  const matches = source.filter(f=>category===names[0] || group(f.name)===category);
-  const shown = matches.slice(0,limit);
-  $('heading').textContent = base && !query ? 'Recently opened' : !base && !query ? 'Sample files' : 'Search results';
-  $('count').textContent = state || !matches.length ? '' : shown.length+' of '+matches.length;
-  $('more').hidden = !!state || matches.length<=limit;
-  $('message').textContent = state || (!matches.length ? (base && !query ? 'Search your Mesa files to get started.' : 'No matches in this category.') : '');
-  $('message').hidden = !$('message').textContent;
-  $('list').replaceChildren();
-  for(const b of $('filters').children) b.setAttribute('aria-pressed',String(b.textContent===category));
-  if(state) return;
-  for(const f of shown){
-    const row = node('button',undefined,'card');
+
+/* O(1) Recycled 5-Slot Coverflow */
+const cfSlots = [-2,-1,0,1,2].map(pos=>{
+  const card = node('button',undefined,'cf-card'); card.type = 'button'; card.dataset.pos = String(pos);
+  const art = node('div',undefined,'cf-art'), badge = node('span',undefined,'cf-badge');
+  const scrim = node('div',undefined,'cf-scrim'), meta = node('span',undefined,'cf-meta'), ttl = node('span',undefined,'cf-title');
+  scrim.append(meta,ttl); card.append(art,badge,scrim);
+  card._art = art; card._badge = badge; card._meta = meta; card._title = ttl; card._slot = pos;
+  card.onclick = ()=>{
+    if(!matches.length) return;
+    if(card._slot === 0) preview(matches[cfIndex]);
+    else { cfIndex = ((cfIndex + card._slot) % matches.length + matches.length) % matches.length; drawCoverflow(); }
+  };
+  $('cfStage').append(card);
+  return card;
+});
+function drawCoverflow(){
+  const n = matches.length;
+  const visible = showCf && n > 0 && !state;
+  $('cfWrap').hidden = !visible;
+  $('toggleCf').setAttribute('aria-pressed',String(showCf));
+  if(!visible) return;
+  if(cfIndex >= n) cfIndex = 0;
+  const activeOffsets = n === 1 ? [0] : n === 2 ? [0,1] : n === 3 ? [-1,0,1] : n === 4 ? [-1,0,1,2] : [-2,-1,0,1,2];
+  const stepX = window.innerWidth < 520 ? 84 : 126;
+  for(let s = 0; s < cfSlots.length; s++){
+    const card = cfSlots[s], off = card._slot;
+    if(!activeOffsets.includes(off)){ card.hidden = true; card._art._reqId = ''; continue; }
+    card.hidden = false;
+    const idx = ((cfIndex + off) % n + n) % n;
+    const f = matches[idx], grp = group(f.name);
     const ext = (f.extension || f.name.split('.').pop()).toUpperCase();
-    const tile = node('span',ext,'icon'), info = node('span',undefined,'info');
-    info.append(title(f.name),node('small',[ext,f.folder].filter(Boolean).join(' · '),'meta'));
-    row.append(tile,info,node('span','Preview','open')); row.onclick = ()=>preview(f);
-    $('list').append(row);
-    if(observer && f.id && f.size>0 && f.size<=512000 && /^image\/(jpeg|png|gif|webp|bmp)$/i.test(f.mime)){
-      tile.dataset.id = f.id; observer.observe(tile);
+    const abs = Math.abs(off), scale = abs === 0 ? 1 : abs === 1 ? .84 : .69;
+    card.style.zIndex = String(10 - abs);
+    card.style.opacity = abs === 2 ? '.58' : abs === 1 ? '.86' : '1';
+    card.style.transform = 'translate3d(' + (off * stepX) + 'px,' + (abs * 8) + 'px,0) scale(' + scale + ')';
+    card._meta.textContent = [ext, f.folder || grp].filter(Boolean).join(' · ');
+    card._title.textContent = f.name;
+    card._badge.textContent = /^(mp4|mov|webm|mkv)$/i.test(ext) ? '▶' : ext.slice(0,3);
+    if(card._renderedIdx !== idx || card._ver !== drawVer){
+      card._renderedIdx = idx; card._ver = drawVer;
+      card._art.replaceChildren(iconSVG(grp));
+      requestThumb(card._art, f);
     }
   }
+  $('cfPos').textContent = (cfIndex + 1) + ' / ' + n;
+  scheduleThumbs();
 }
-if('IntersectionObserver' in window) observer = new IntersectionObserver(entries=>{
-  for(const e of entries) if(e.isIntersecting){observer.unobserve(e.target);thumbnail(e.target);}
+function stepCf(delta){
+  if(!matches.length) return;
+  cfIndex = ((cfIndex + delta) % matches.length + matches.length) % matches.length;
+  drawCoverflow();
+}
+$('cfPrev').onclick = ()=>stepCf(-1);
+$('cfNext').onclick = ()=>stepCf(1);
+$('toggleCf').onclick = ()=>{showCf = !showCf; drawCoverflow();};
+{
+  let startX = null;
+  $('cfStage').addEventListener('pointerdown',e=>{if(e.button===0) startX = e.clientX;});
+  $('cfStage').addEventListener('pointerup',e=>{
+    if(startX === null) return;
+    const dx = e.clientX - startX; startX = null;
+    if(Math.abs(dx) > 36) stepCf(dx < 0 ? 1 : -1);
+  });
+  $('cfStage').addEventListener('pointercancel',()=>{startX = null;});
+}
+document.addEventListener('keydown',e=>{
+  if($('viewer').open || $('connection').open || document.activeElement === $('q')) return;
+  if(e.key === 'ArrowLeft') stepCf(-1);
+  else if(e.key === 'ArrowRight') stepCf(1);
 });
+
+/* Recycled DOM Virtual List */
+function ensurePool(target){
+  while(pool.length < target){
+    const row = node('button',undefined,'card'); row.type = 'button';
+    const tile = node('span','','icon'), info = node('span',undefined,'info');
+    const ttl = node('span',undefined,'title'), meta = node('small',undefined,'meta');
+    info.append(ttl,meta);
+    row.append(tile,info,node('span','Preview','open'));
+    row._tile = tile; row._title = ttl; row._meta = meta; row._idx = -1; row._ver = -1;
+    row.onclick = ()=>{ const f = matches[row._idx]; if(f) preview(f); };
+    $('list').append(row);
+    pool.push(row);
+  }
+}
+function renderWindow(){
+  rafPending = false;
+  if(state || !matches.length){
+    $('list').style.height = '0px';
+    for(const el of pool){ el.hidden = true; el._idx = -1; el._tile._reqId = ''; }
+    return;
+  }
+  const poolSize = Math.min(matches.length, Math.max(12, Math.ceil(window.innerHeight / STRIDE) + 6));
+  ensurePool(poolSize);
+  $('list').style.height = (matches.length * STRIDE - GAP) + 'px';
+  const top = $('list').getBoundingClientRect().top;
+  const visStart = Math.max(0, Math.floor((-top) / STRIDE) - 2);
+  const start = Math.min(visStart, Math.max(0, matches.length - poolSize));
+  const end = Math.min(matches.length, start + poolSize);
+  const activeSlots = new Set();
+  for(let idx = start; idx < end; idx++) activeSlots.add(idx % poolSize);
+  for(let s = 0; s < pool.length; s++){
+    if(s >= poolSize || !activeSlots.has(s)){ pool[s].hidden = true; pool[s]._idx = -1; pool[s]._tile._reqId = ''; }
+  }
+  let queued = false;
+  for(let idx = start; idx < end; idx++){
+    const el = pool[idx % poolSize];
+    el.hidden = false;
+    if(el._idx === idx && el._ver === drawVer) continue;
+    const f = matches[idx];
+    const ext = (f.extension || f.name.split('.').pop()).toUpperCase();
+    el._idx = idx; el._ver = drawVer;
+    el.title = f.name;
+    el.style.transform = 'translate3d(0,' + (idx * STRIDE) + 'px,0)';
+    setTitle(el._title, f.name);
+    el._meta.textContent = [ext, f.folder].filter(Boolean).join(' · ');
+    el._tile.textContent = ext.slice(0,4);
+    requestThumb(el._tile, f);
+    queued = true;
+  }
+  if(queued) scheduleThumbs();
+}
+function onScrollOrResize(){
+  if(rafPending) return;
+  rafPending = true;
+  requestAnimationFrame(renderWindow);
+}
+window.addEventListener('scroll', onScrollOrResize, {passive:true});
+window.addEventListener('resize', ()=>{ onScrollOrResize(); drawCoverflow(); }, {passive:true});
+
+function draw(){
+  drawVer++;
+  queue.length = 0;
+  const source = base && !query ? recent : files;
+  matches = source.filter(f=>category===names[0] || group(f.name)===category);
+  cfIndex = 0;
+  $('heading').textContent = base && !query ? 'Recently opened' : !base && !query ? 'Sample files' : 'Search results';
+  $('count').textContent = state || !matches.length ? '' : matches.length + (matches.length === 1 ? ' item' : ' items');
+  $('message').textContent = state || (!matches.length ? (base && !query ? 'Search your Mesa files to get started.' : 'No matches in this category.') : '');
+  $('message').hidden = !$('message').textContent;
+  for(const b of $('filters').children) b.setAttribute('aria-pressed',String(b.textContent===category));
+  drawCoverflow();
+  renderWindow();
+}
+
 async function search(){
-  searching?.abort(); cleanThumbs(); limit = 20;
+  searching?.abort(); cleanThumbs();
   query = $('q').value.trim(); files = []; state = '';
   if(!base){
-    const words = query.toLowerCase().split(/\s+/);
-    files = samples.filter(f=>words.every(w=>(f.name+' '+f.folder+' '+f.sample).toLowerCase().includes(w)));
+    const words = query ? query.toLowerCase().split(/\s+/) : [];
+    files = words.length
+      ? samples.filter(f=>words.every(w=>(f.name+' '+f.folder+' '+f.sample).toLowerCase().includes(w)))
+      : samples.slice();
     draw(); return;
   }
   if(!query){draw();return;}
@@ -310,12 +612,14 @@ async function search(){
     if(e instanceof TypeError) mode('Check connection');
   }finally{clearTimeout(timer);if(searching===ctl){searching=null;draw();}}
 }
+
 function resetViewer(){
   opening?.abort(); opening=null; $('body').replaceChildren();
   $('original').hidden=true; $('original').removeAttribute('href');
   if(previewURL) URL.revokeObjectURL(previewURL); previewURL=null;
 }
 async function preview(f){
+  if(!f) return;
   resetViewer(); $('vtitle').textContent=f.name; $('note').textContent=f.sample?'Sample preview':'Loading preview…';
   $('viewer').showModal();
   if(f.sample){$('body').append(node('pre',f.sample));return;}
@@ -330,7 +634,7 @@ async function preview(f){
     let el;
     if(/^image\/(jpeg|png|gif|webp|bmp)$/.test(mime)){el=node('img');el.alt=f.name;el.src=url;}
     else if(mime==='application/pdf'){el=node('iframe');el.title=f.name;el.src=url;}
-    else if(/^(audio|video)\//.test(mime)){el=node(mime.split('/')[0]);el.controls=true;el.playsInline=true;el.src=url;}
+    else if(/^(audio|video)\//.test(mime)){el=node(mime.split('/')[0]);el.controls=true;el.playsInline=true;el.preload='metadata';el.src=url;}
     else if(['text/plain','text/csv','text/markdown'].includes(mime)){
       el=node('pre',await blob.slice(0,131072).text());
     }else{link.download=f.name;link.textContent='Download file';}
@@ -342,15 +646,34 @@ async function preview(f){
     if(opening===ctl) $('note').textContent=ctl.signal.aborted?'Preview timed out.':e.message;
   }finally{clearTimeout(timer);}
 }
+
 $('viewer').onclose=()=>{resetViewer();$('original').removeAttribute('download');$('original').textContent='Open original';};
 $('back').onclick=()=>$('viewer').close();
 for(const name of names){
-  const b=node('button',name,'chip'); b.onclick=()=>{category=name;limit=20;draw();};$('filters').append(b);
+  const b=node('button',name,'chip'); b.type='button'; b.onclick=()=>{category=name;draw();};$('filters').append(b);
 }
 for(const button of $('suggestions').children){
+  if(button.id === 'stressBtn') continue;
   button.onclick=()=>{$('q').value=button.dataset.query;category=names[0];search();};
 }
-$('more').onclick=()=>{limit+=20;draw();};
+$('stressBtn').onclick=()=>{
+  stressLoaded = !stressLoaded;
+  if(stressLoaded){
+    const cats = ['Wiring Diagram.pdf','Service Manual.pdf','Point Map Schema.csv','Unit Spec.txt'];
+    const units = ['RTU','AHU','Chiller','Boiler','VRF','Heat Pump'];
+    samples = Array.from({length:2000},(_,i)=>({
+      name:units[i%units.length]+'-'+String(i+1).padStart(4,'0')+' '+cats[i%cats.length],
+      folder:'Floor '+(1+(i%12))+' · Zone '+String.fromCharCode(65+(i%6)),
+      sample:'Record #'+(i+1)+'\nEquipment: '+units[i%units.length]+'-'+(i+1)+'\nRecycled DOM pool keeps memory constant.'
+    }));
+    $('stressBtn').textContent='↺ Reset samples';
+  }else{
+    samples = baseSamples.slice();
+    const ic = node('span','⚡'); ic.setAttribute('aria-hidden','true');
+    $('stressBtn').replaceChildren(ic,' Demo 2,000 items');
+  }
+  $('q').value=''; category=names[0]; search();
+};
 $('search').onsubmit=e=>{e.preventDefault();$('q').blur();search();};
 $('q').oninput=()=>{if(!$('q').value){searching?.abort();searching=null;category=names[0];search();}};
 $('settings').onclick=()=>{
