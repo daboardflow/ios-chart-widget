@@ -96,69 +96,84 @@ h1 { font-size: clamp(29px, 5.6vw, 51px); line-height: 1.05; letter-spacing: -.0
 .chip { padding: 0 9px; color: #d5e1f0; font-size: 12px; background: transparent; border-color: transparent; }
 .chip[aria-pressed=true] { background: #263850; border-color: #86a5ca58; color: var(--yellow); box-shadow: inset 0 1px #d7edff25; }
 
-/* O(1) Recycled 5-Slot Coverflow */
-.cf-wrap { margin: 8px 0 16px; }
+/* Continuous 3D Recycled 7-Slot Coverflow */
+.cf-wrap { margin: 8px 0 18px; }
 .cf-stage {
   position: relative;
-  height: 236px;
+  height: 256px;
   overflow: hidden;
+  perspective: 960px;
+  perspective-origin: 50% 46%;
   touch-action: pan-y;
   user-select: none;
+  cursor: grab;
 }
+.cf-stage.dragging { cursor: grabbing; }
 .cf-card {
   position: absolute;
-  top: 8px;
+  top: 18px;
   left: 50%;
-  width: 176px;
-  height: 218px;
-  margin-left: -88px;
+  width: 164px;
+  height: 212px;
+  margin-left: -82px;
   padding: 0;
   border: 1px solid #8fb2dd66;
   border-top-color: #cde2ff99;
   border-radius: 16px;
   overflow: hidden;
   background: var(--metal);
-  box-shadow: 0 14px 28px #02060d95, inset 0 1px #d6e9ff2a;
+  box-shadow: 0 16px 30px #02060da6, inset 0 1px #d6e9ff2a;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   text-align: left;
-  transition: transform 240ms cubic-bezier(.16, 1, .3, 1), opacity 240ms ease;
+  transform-style: preserve-3d;
   will-change: transform, opacity;
+  backface-visibility: hidden;
 }
-.cf-card[data-pos="0"] {
-  border-color: #eaff5490;
-  box-shadow: 0 18px 34px #02060dcc, 0 0 0 1px #eaff5440, inset 0 1px #f4ffc955;
+.cf-card.is-center {
+  border-color: #eaff54a8;
+  box-shadow: 0 20px 38px #02060dd9, 0 0 0 1px #eaff544a, inset 0 1px #f4ffc955;
 }
 .cf-art {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  overflow: hidden;
   background: radial-gradient(circle at 50% 34%, #2a4668, #0e1929 76%);
 }
-.cf-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.cf-art svg { width: 68px; height: 68px; color: #9fc0e8; opacity: .9; transform: translateY(-18px); }
-.cf-badge {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+.cf-art-inner {
+  width: 100%;
+  height: 100%;
   display: grid;
   place-items: center;
-  background: #080e18d6;
+  will-change: transform;
+  transform: scale(1.22);
+}
+.cf-art-inner img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.cf-art-inner svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+.cf-badge {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  z-index: 2;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #080e18dc;
   border: 1px solid #a7c7ee55;
   color: var(--yellow);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .02em;
 }
 .cf-scrim {
   position: relative;
-  z-index: 1;
-  padding: 26px 11px 10px;
-  background: linear-gradient(to top, #070d17f2 52%, #070d1799 78%, transparent);
+  z-index: 2;
+  padding: 28px 11px 10px;
+  background: linear-gradient(to top, #070d17f7 48%, #070d17a8 78%, transparent);
 }
 .cf-meta { display: block; font-size: 11px; color: var(--yellow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cf-title { margin-top: 2px; font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -175,8 +190,12 @@ h1 { font-size: clamp(29px, 5.6vw, 51px); line-height: 1.05; letter-spacing: -.0
 }
 .cf-btn:hover { border-color: #a2bfe4; color: var(--yellow); }
 .cf-pos { font-size: 12px; color: var(--muted); min-width: 68px; text-align: center; font-variant-numeric: tabular-nums; }
+@media (min-width: 640px) {
+  .cf-stage { height: 268px; }
+  .cf-card { width: 176px; height: 222px; margin-left: -88px; }
+}
 
-/* Recycled DOM Virtual List */
+/* Static Recycled DOM Virtual List */
 .list { position: relative; contain: layout style; }
 .card {
   position: absolute;
@@ -220,9 +239,6 @@ dialog::backdrop { background: #040811c9; }
   .prompt { padding-inline: 7px; }
   .chip { padding-inline: 6px; }
   .card { gap: 7px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cf-card { transition: none; }
 }
 [hidden] { display: none !important; }
 #error:empty { display: none; }
@@ -304,16 +320,39 @@ const baseSamples = [
   {name:'Air Handler Service Manual.pdf',folder:'Air handler manuals',sample:'Equipment: AHU-02\nDocument: Service manual\nBelt & Static Pressure Spec'},
   {name:'Controls Point Map.csv',folder:'Controls schema',sample:'Point,Type\nSupply Air Temperature,Analog Input\nFan Status,Binary Input'},
   {name:'Chiller 30RB Fault Matrix.pdf',folder:'Chiller diagnostics',sample:'Equipment: Carrier 30RB\nFaults: A042, P014, E109\nMinimum Flow: 180 GPM'},
-  {name:'VRF Outdoor Unit Piping Schematic.pdf',folder:'VRF systems',sample:'Equipment: VRV-IV Heat Recovery\nRefrigerant: R-410A\nSubcooling Target: 12°F'}
+  {name:'VRF Outdoor Unit Piping Schematic.pdf',folder:'VRF systems',sample:'Equipment: VRV-IV Heat Recovery\nRefrigerant: R-410A\nSubcooling Target: 12°F'},
+  {name:'RTU-01 Economizer Damper Wiring.pdf',folder:'Rooftop wiring',sample:'Equipment: RTU-01\nActuator: 24VAC Modulating\nMinimum Position: 18%'},
+  {name:'AHU-04 Chilled Water Coil Manual.pdf',folder:'Air handler manuals',sample:'Equipment: AHU-04\nCoil Delta-T: 12°F\nMax Working Pressure: 250 PSI'},
+  {name:'BACnet MSTP Point Schema.csv',folder:'Controls schema',sample:'Object,Instance,Unit\nZoneTemp,AI-101,degF\nDischargeAir,AI-102,degF'},
+  {name:'Boiler B-02 Burner Sequence Diagram.pdf',folder:'Boiler controls',sample:'Equipment: Cleaver-Brooks B-02\nPurge Time: 30s\nFlame Signal: 4.2 VDC'},
+  {name:'Heat Pump Defrost Board Schematic.pdf',folder:'Heat pumps',sample:'Equipment: Split HP-07\nReversing Valve: 24V Energize in Cool\nDefrost Termination: 55°F'},
+  {name:'VAV Box Commissioning Spec.txt',folder:'Terminal units',sample:'Model: VAV-14\nMin Flow: 140 CFM\nMax Flow: 680 CFM'},
+  {name:'Cooling Tower VFD Parameter Manual.pdf',folder:'Condenser water',sample:'Drive: ABB ACH580\nCarrier Freq: 4 kHz\nMin Speed: 22 Hz'},
+  {name:'RTU-08 Gas Valve Manifold Diagram.pdf',folder:'Rooftop wiring',sample:'Equipment: RTU-08\nManifold Pressure: 3.5 in WC\nHigh Limit: 165°F'},
+  {name:'BMS Trend Log Schema.sql',folder:'Controls schema',sample:'CREATE TABLE trend_samples (point_id INT, ts TIMESTAMP, val REAL);'},
+  {name:'Make-Up Air Unit Belt Handbook.pdf',folder:'Air handler manuals',sample:'Equipment: MUA-01\nBelt: BX-54 Matched Pair\nDeflection: 3/8 in'},
+  {name:'Chiller Plant Sequence of Operations.pdf',folder:'Chiller diagnostics',sample:'Lead/Lag Swap: 168 hrs\nCW Supply Reset: 44°F–50°F'},
+  {name:'Exhaust Fan EF-12 Motor Wiring.pdf',folder:'Rooftop wiring',sample:'Equipment: EF-12\nMotor: 3HP 208/230V\nFLA: 8.6A'},
+  {name:'DX Split Refrigerant Charge Chart.csv',folder:'Heat pumps',sample:'Outdoor DB,Target Subcooling\n85F,10F\n95F,12F'},
+  {name:'Steam Trap Inspection Guide.pdf',folder:'Boiler controls',sample:'Trap Type: Inverted Bucket\nDiff Pressure: 15 PSI'},
+  {name:'Humidifier Steam Cylinder Manual.pdf',folder:'Air handler manuals',sample:'Model: Nortec NH-EL 020\nDrain Cycle: Every 8 hrs'},
+  {name:'Duct Static Pressure Sensor Map.csv',folder:'Controls schema',sample:'Sensor,Location,Setpoint\nDSP-01,2/3 Down Main,1.25 in WC'},
+  {name:'Glycol Loop Mix Ratio Reference.txt',folder:'Condenser water',sample:'Propylene Glycol 35%\nFreeze Point: 2°F\nRefractometer Check: Monthly'},
+  {name:'CRAC Unit Dual-Feed Wiring.pdf',folder:'Data hall cooling',sample:'Equipment: Liebert DS\nATS Transfer: < 12ms'},
+  {name:'Airside Economizer Fault Checklist.pdf',folder:'Rooftop wiring',sample:'Check OAT Sensor Calibration\nVerify Damper Linkage Travel'},
+  {name:'Pump P-03 Seal Replacement Manual.pdf',folder:'Condenser water',sample:'Pump: Bell & Gossett e-1510\nSeal Kit: 186862LF'}
 ];
 let samples = baseSamples.slice();
 const urlKey = 'mesa.service.url.v1', sessionKey = 'mesa.browser.connection';
-const ROW_H = 60, GAP = 6, STRIDE = ROW_H + GAP, MAX_THUMBS = 48, MAX_CONCURRENT = 4;
+const ROW_H = 60, GAP = 6, STRIDE = ROW_H + GAP, MAX_THUMBS = 64, MAX_CONCURRENT = 4;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let base = '', token = '', category = names[0], query = '', files = [], recent = [], matches = [];
-let searching, opening, previewURL, state = '', showCf = true, cfIndex = 0, drawVer = 0;
+let searching, opening, previewURL, state = '', showCf = true, drawVer = 0;
 let pool = [], rafPending = false, thumbTimer = null, inFlight = 0, stressLoaded = false;
+let cfPos = 0, cfVel = 0, cfTarget = null, cfAnim = null, cfDragging = false, cfDidDrag = false, cfRaf = 0, cfLastT = 0, cfLastPrewarm = -999;
 const thumbs = new Map(), queue = [];
 
+function mod(i,n){ return ((i % n) + n) % n; }
 function node(tag,text,cls){
   const el = document.createElement(tag);
   if(text !== undefined) el.textContent = text;
@@ -343,20 +382,41 @@ function group(name){
   if(/manual|handbook/i.test(name)) return 'Manuals';
   return 'Other files';
 }
-function iconSVG(grp){
+function blueprintSVG(grp, seed){
   const ns = 'http://www.w3.org/2000/svg';
   const s = document.createElementNS(ns,'svg');
-  s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('fill','none');
-  s.setAttribute('stroke','currentColor'); s.setAttribute('stroke-width','1.6');
-  s.setAttribute('stroke-linecap','round'); s.setAttribute('stroke-linejoin','round');
-  const p = document.createElementNS(ns,'path');
-  p.setAttribute('d',
-    grp==='Diagrams' ? 'M4 7h6v6H4zM14 11h6v6h-6zM10 10h4M7 13v4h7' :
-    grp==='Schemas' ? 'M4 5h16v14H4zM4 10h16M10 5v14' :
-    grp==='Manuals' ? 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3V4Zm3 5h7M8 13h5' :
-    'M7 3h7l5 5v13H7V3Zm7 0v5h5'
+  s.setAttribute('viewBox','0 0 180 220');
+  s.setAttribute('preserveAspectRatio','xMidYMid slice');
+  const g = document.createElementNS(ns,'g');
+  g.setAttribute('fill','none');
+  const hue = (seed * 37) % 360;
+  const grid = document.createElementNS(ns,'path');
+  grid.setAttribute('d','M0 44h180M0 88h180M0 132h180M45 0v176M90 0v176M135 0v176');
+  grid.setAttribute('stroke','rgba(155,194,240,0.12)');
+  grid.setAttribute('stroke-width','1');
+  const accent = document.createElementNS(ns,'path');
+  accent.setAttribute('stroke', grp==='Diagrams' ? '#eaff54' : grp==='Schemas' ? '#7fd4ff' : grp==='Manuals' ? '#9bbcff' : '#b7c9e2');
+  accent.setAttribute('stroke-width','2');
+  accent.setAttribute('stroke-linecap','round');
+  accent.setAttribute('stroke-linejoin','round');
+  accent.setAttribute('opacity','0.82');
+  accent.setAttribute('d',
+    grp==='Diagrams'
+      ? 'M32 54h38v28H32zM110 86h38v28h-38zM70 68h22v32h18M51 82v46h78v-14'
+      : grp==='Schemas'
+      ? 'M30 48h120v92H30zM30 74h120M30 100h120M72 48v92M116 48v92'
+      : grp==='Manuals'
+      ? 'M42 42h78a14 14 0 0 1 14 14v84H56a14 14 0 0 0-14 14V42Zm18 26h54M60 88h42M60 108h48'
+      : 'M46 40h60l28 28v76H46V40Zm60 0v28h28M64 94h52M64 114h38'
   );
-  s.appendChild(p);
+  const pulse = document.createElementNS(ns,'circle');
+  pulse.setAttribute('cx', String(44 + ((seed * 29) % 92)));
+  pulse.setAttribute('cy', String(52 + ((seed * 19) % 72)));
+  pulse.setAttribute('r','18');
+  pulse.setAttribute('stroke', 'hsla(' + hue + ',70%,72%,0.22)');
+  pulse.setAttribute('stroke-width','1.5');
+  g.append(grid, pulse, accent);
+  s.appendChild(g);
   return s;
 }
 async function api(route,params,signal){
@@ -370,7 +430,7 @@ async function api(route,params,signal){
   return r;
 }
 
-/* Bounded LRU + Concurrency-Limited Thumbnail Loader */
+/* Bounded 64-Entry LRU + Pre-Decoded Thumbnail Loader */
 function cleanThumbs(){
   clearTimeout(thumbTimer);
   queue.length = 0;
@@ -390,7 +450,7 @@ function touchLRU(id,item){
 function pumpQueue(){
   while(inFlight < MAX_CONCURRENT && queue.length){
     const job = queue.shift();
-    if(!job.el.isConnected || job.el._reqId !== job.id) continue;
+    if(job.el && (!job.el.isConnected || job.el._reqId !== job.id)) continue;
     inFlight++;
     fetchThumb(job.id,job.el).finally(()=>{inFlight--;pumpQueue();});
   }
@@ -403,16 +463,18 @@ async function fetchThumb(id,el){
     item.ready = (async()=>{
       const r = await api('api/file',{id},item.controller.signal);
       const blob = await r.blob();
-      if(!item.controller.signal.aborted && /^image\/(jpeg|png|webp|gif|bmp)$/i.test(blob.type))
+      if(!item.controller.signal.aborted && /^image\/(jpeg|png|webp|gif|bmp)$/i.test(blob.type)){
         item.url = URL.createObjectURL(blob);
+      }
     })().catch(()=>{});
   }else{
     touchLRU(id,item);
   }
   await item.ready;
-  if(item.url && el.isConnected && el._reqId === id){
+  if(item.url && el && el.isConnected && el._reqId === id){
     const img = node('img'); img.alt = ''; img.decoding = 'async'; img.src = item.url;
-    el.replaceChildren(img);
+    if(img.decode) await img.decode().catch(()=>{});
+    if(el.isConnected && el._reqId === id) el.replaceChildren(img);
   }
 }
 function requestThumb(el,f){
@@ -429,10 +491,22 @@ function requestThumb(el,f){
   }
   queue.push({id:f.id,el});
 }
+function prewarmNeighbors(centerIdx){
+  if(!base || !matches.length || centerIdx === cfLastPrewarm) return;
+  cfLastPrewarm = centerIdx;
+  const n = matches.length, span = Math.min(4, Math.floor(n / 2));
+  for(let k = -span; k <= span; k++){
+    const f = matches[mod(centerIdx + k, n)];
+    if(f && f.id && !thumbs.has(f.id) && f.size > 0 && f.size <= 512000 && /^image\/(jpeg|png|gif|webp|bmp)$/i.test(f.mime)){
+      queue.push({id:f.id, el:null});
+    }
+  }
+  scheduleThumbs();
+}
 function scheduleThumbs(){
-  if(queue.length > 64) queue.splice(0, queue.length - 40);
+  if(queue.length > 64) queue.splice(0, queue.length - 44);
   clearTimeout(thumbTimer);
-  thumbTimer = setTimeout(pumpQueue, 85);
+  thumbTimer = setTimeout(pumpQueue, 75);
 }
 
 function setTitle(el,name){
@@ -441,70 +515,225 @@ function setTitle(el,name){
   else el.replaceChildren(name.slice(0,pos),node('mark',name.slice(pos,pos+query.length)),name.slice(pos+query.length));
 }
 
-/* O(1) Recycled 5-Slot Coverflow */
-const cfSlots = [-2,-1,0,1,2].map(pos=>{
-  const card = node('button',undefined,'cf-card'); card.type = 'button'; card.dataset.pos = String(pos);
-  const art = node('div',undefined,'cf-art'), badge = node('span',undefined,'cf-badge');
+/* Continuous 3D Recycled 7-Slot Coverflow */
+const cfSlotOffsets = [-3,-2,-1,0,1,2,3];
+const cfSlots = cfSlotOffsets.map(slot=>{
+  const card = node('button',undefined,'cf-card'); card.type = 'button';
+  const art = node('div',undefined,'cf-art'), inner = node('div',undefined,'cf-art-inner');
+  const badge = node('span',undefined,'cf-badge');
   const scrim = node('div',undefined,'cf-scrim'), meta = node('span',undefined,'cf-meta'), ttl = node('span',undefined,'cf-title');
-  scrim.append(meta,ttl); card.append(art,badge,scrim);
-  card._art = art; card._badge = badge; card._meta = meta; card._title = ttl; card._slot = pos;
+  art.append(inner); scrim.append(meta,ttl); card.append(art,badge,scrim);
+  card._inner = inner; card._badge = badge; card._meta = meta; card._title = ttl; card._slot = slot;
   card.onclick = ()=>{
-    if(!matches.length) return;
-    if(card._slot === 0) preview(matches[cfIndex]);
-    else { cfIndex = ((cfIndex + card._slot) % matches.length + matches.length) % matches.length; drawCoverflow(); }
+    if(cfDidDrag || !matches.length) return;
+    const center = Math.round(cfPos), curSlot = card._curSlot;
+    if(curSlot === 0) preview(matches[mod(center, matches.length)]);
+    else glideTo(center + curSlot);
   };
   $('cfStage').append(card);
   return card;
 });
-function drawCoverflow(){
+
+function visibleSlotsFor(n){
+  if(n <= 1) return [0];
+  if(n === 2) return [0,1];
+  if(n === 3) return [-1,0,1];
+  if(n === 4) return [-1,0,1,2];
+  if(n === 5) return [-2,-1,0,1,2];
+  if(n === 6) return [-2,-1,0,1,2,3];
+  return cfSlotOffsets;
+}
+
+function renderCoverflow(){
   const n = matches.length;
   const visible = showCf && n > 0 && !state;
   $('cfWrap').hidden = !visible;
   $('toggleCf').setAttribute('aria-pressed',String(showCf));
   if(!visible) return;
-  if(cfIndex >= n) cfIndex = 0;
-  const activeOffsets = n === 1 ? [0] : n === 2 ? [0,1] : n === 3 ? [-1,0,1] : n === 4 ? [-1,0,1,2] : [-2,-1,0,1,2];
-  const stepX = window.innerWidth < 520 ? 84 : 126;
+  if(n === 1) cfPos = 0;
+  const centerInt = Math.round(cfPos);
+  const frac = cfPos - centerInt;
+  const activeOffsets = visibleSlotsFor(n);
+  const w = window.innerWidth;
+  const stepX = w < 440 ? 64 : w < 640 ? 84 : 104;
   for(let s = 0; s < cfSlots.length; s++){
-    const card = cfSlots[s], off = card._slot;
-    if(!activeOffsets.includes(off)){ card.hidden = true; card._art._reqId = ''; continue; }
+    const card = cfSlots[s], slot = card._slot;
+    if(!activeOffsets.includes(slot)){
+      card.hidden = true; card._inner._reqId = ''; card._curSlot = slot; continue;
+    }
     card.hidden = false;
-    const idx = ((cfIndex + off) % n + n) % n;
+    card._curSlot = slot;
+    const idx = mod(centerInt + slot, n);
     const f = matches[idx], grp = group(f.name);
     const ext = (f.extension || f.name.split('.').pop()).toUpperCase();
-    const abs = Math.abs(off), scale = abs === 0 ? 1 : abs === 1 ? .84 : .69;
-    card.style.zIndex = String(10 - abs);
-    card.style.opacity = abs === 2 ? '.58' : abs === 1 ? '.86' : '1';
-    card.style.transform = 'translate3d(' + (off * stepX) + 'px,' + (abs * 8) + 'px,0) scale(' + scale + ')';
-    card._meta.textContent = [ext, f.folder || grp].filter(Boolean).join(' · ');
-    card._title.textContent = f.name;
-    card._badge.textContent = /^(mp4|mov|webm|mkv)$/i.test(ext) ? '▶' : ext.slice(0,3);
+    const d = slot - frac;
+    const abs = Math.abs(d);
+    const x = d * stepX * (1 - Math.min(abs, 3) * 0.045);
+    const y = abs * abs * 3.2;
+    const z = -abs * 42;
+    const scale = Math.max(0.56, 1 - abs * 0.125);
+    const rotY = reduceMotion ? 0 : Math.max(-38, Math.min(38, -d * 15));
+    const rotX = reduceMotion ? 0 : Math.max(-6, Math.min(6, -Math.min(0.9, Math.abs(cfVel)) * 4 + abs * 1.1));
+    const op = Math.max(0, 1 - abs * 0.21);
+    const pxShift = reduceMotion ? 0 : Math.max(-16, Math.min(16, -d * 8));
+
+    card.classList.toggle('is-center', abs < 0.35);
+    card.style.zIndex = String(Math.round(30 - abs * 6));
+    card.style.opacity = op.toFixed(3);
+    card.style.transform =
+      'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,' + z.toFixed(2) + 'px) ' +
+      'rotateY(' + rotY.toFixed(2) + 'deg) rotateX(' + rotX.toFixed(2) + 'deg) scale(' + scale.toFixed(3) + ')';
+    card._inner.style.transform = 'translate3d(' + pxShift.toFixed(2) + 'px,0,0) scale(1.22)';
+
     if(card._renderedIdx !== idx || card._ver !== drawVer){
       card._renderedIdx = idx; card._ver = drawVer;
-      card._art.replaceChildren(iconSVG(grp));
-      requestThumb(card._art, f);
+      card._meta.textContent = [ext, f.folder || grp].filter(Boolean).join(' · ');
+      card._title.textContent = f.name;
+      card._badge.textContent = /^(mp4|mov|webm|mkv)$/i.test(ext) ? '▶' : ext.slice(0,3);
+      card._inner.replaceChildren(blueprintSVG(grp, idx + 1));
+      requestThumb(card._inner, f);
     }
   }
-  $('cfPos').textContent = (cfIndex + 1) + ' / ' + n;
+  const activeMod = mod(centerInt, n);
+  $('cfPos').textContent = (activeMod + 1) + ' / ' + n;
+  prewarmNeighbors(activeMod);
   scheduleThumbs();
 }
+
+function stopCfLoop(){
+  if(cfRaf){ cancelAnimationFrame(cfRaf); cfRaf = 0; }
+}
+function startCfLoop(){
+  if(cfRaf) return;
+  cfLastT = performance.now();
+  cfRaf = requestAnimationFrame(tickCoverflow);
+}
+function tickCoverflow(now){
+  cfRaf = 0;
+  const n = matches.length;
+  if(!showCf || n <= 1 || state){ renderCoverflow(); return; }
+  const dt = Math.min(48, Math.max(4, now - cfLastT));
+  cfLastT = now;
+  const dtScale = dt / 16.667;
+
+  if(cfDragging){
+    renderCoverflow();
+    cfRaf = requestAnimationFrame(tickCoverflow);
+    return;
+  }
+  if(cfAnim){
+    const p = Math.min(1, (now - cfAnim.t0) / cfAnim.dur);
+    const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    cfPos = cfAnim.from + (cfAnim.to - cfAnim.from) * ease;
+    if(p >= 1){
+      cfPos = mod(cfAnim.to, n);
+      cfAnim = null;
+      cfVel = 0;
+      renderCoverflow();
+      return;
+    }
+    renderCoverflow();
+    cfRaf = requestAnimationFrame(tickCoverflow);
+    return;
+  }
+  if(cfTarget === null){
+    cfPos += cfVel * dtScale;
+    cfVel *= Math.pow(0.90, dtScale);
+    if(Math.abs(cfVel) < 0.042) cfTarget = Math.round(cfPos);
+    renderCoverflow();
+    cfRaf = requestAnimationFrame(tickCoverflow);
+    return;
+  }
+  const diff = cfTarget - cfPos;
+  cfVel = (cfVel + diff * 0.16 * dtScale) * Math.pow(0.72, dtScale);
+  cfPos += cfVel * dtScale;
+  if(Math.abs(diff) < 0.0015 && Math.abs(cfVel) < 0.0015){
+    cfPos = mod(cfTarget, n);
+    cfTarget = null;
+    cfVel = 0;
+    renderCoverflow();
+    return;
+  }
+  renderCoverflow();
+  cfRaf = requestAnimationFrame(tickCoverflow);
+}
+
+function glideTo(target){
+  const n = matches.length;
+  if(n <= 1) return;
+  cfTarget = null;
+  if(reduceMotion){
+    cfPos = mod(target, n); cfVel = 0; cfAnim = null;
+    renderCoverflow(); return;
+  }
+  cfAnim = {
+    from: cfPos,
+    to: target,
+    t0: performance.now(),
+    dur: Math.min(440, 260 + Math.abs(target - cfPos) * 45)
+  };
+  cfVel = 0;
+  startCfLoop();
+}
 function stepCf(delta){
-  if(!matches.length) return;
-  cfIndex = ((cfIndex + delta) % matches.length + matches.length) % matches.length;
-  drawCoverflow();
+  if(matches.length <= 1) return;
+  const anchor = cfAnim ? cfAnim.to : Math.round(cfPos);
+  glideTo(anchor + delta);
 }
 $('cfPrev').onclick = ()=>stepCf(-1);
 $('cfNext').onclick = ()=>stepCf(1);
-$('toggleCf').onclick = ()=>{showCf = !showCf; drawCoverflow();};
+$('toggleCf').onclick = ()=>{showCf = !showCf; if(!showCf) stopCfLoop(); renderCoverflow();};
+
 {
-  let startX = null;
-  $('cfStage').addEventListener('pointerdown',e=>{if(e.button===0) startX = e.clientX;});
-  $('cfStage').addEventListener('pointerup',e=>{
-    if(startX === null) return;
-    const dx = e.clientX - startX; startX = null;
-    if(Math.abs(dx) > 36) stepCf(dx < 0 ? 1 : -1);
+  let startX = 0, startY = 0, startPos = 0, lock = 0, ptrId = null;
+  let pts = [];
+  function stepPx(){ const w = window.innerWidth; return w < 440 ? 64 : w < 640 ? 84 : 104; }
+  $('cfStage').addEventListener('pointerdown',e=>{
+    if(e.button !== 0 || matches.length <= 1) return;
+    ptrId = e.pointerId;
+    startX = e.clientX; startY = e.clientY;
+    startPos = cfPos;
+    lock = 0; cfDidDrag = false;
+    cfAnim = null; cfTarget = null; cfVel = 0;
+    pts = [{pos: cfPos, t: performance.now()}];
   });
-  $('cfStage').addEventListener('pointercancel',()=>{startX = null;});
+  $('cfStage').addEventListener('pointermove',e=>{
+    if(ptrId !== e.pointerId || lock === -1) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    if(lock === 0){
+      if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if(Math.abs(dy) >= Math.abs(dx)){ lock = -1; return; }
+      lock = 1; cfDragging = true; cfDidDrag = true;
+      $('cfStage').classList.add('dragging');
+      try{ $('cfStage').setPointerCapture(e.pointerId); }catch{}
+      startCfLoop();
+    }
+    cfPos = startPos - dx / stepPx();
+    const now = performance.now();
+    pts.push({pos: cfPos, t: now});
+    while(pts.length > 2 && now - pts[0].t > 90) pts.shift();
+  });
+  function endDrag(e){
+    if(ptrId !== e.pointerId) return;
+    ptrId = null;
+    if(lock !== 1) return;
+    cfDragging = false;
+    $('cfStage').classList.remove('dragging');
+    const last = pts[pts.length - 1], first = pts[0];
+    const dt = last && first ? Math.max(12, last.t - first.t) : 16;
+    const rawVel = last && first ? (last.pos - first.pos) / dt * 16.667 : 0;
+    cfVel = Math.max(-1.85, Math.min(1.85, rawVel));
+    if(reduceMotion || Math.abs(cfVel) < 0.035){
+      if(reduceMotion){ cfPos = mod(Math.round(cfPos), matches.length); cfVel = 0; renderCoverflow(); }
+      else { cfTarget = Math.round(cfPos); cfVel *= 0.4; startCfLoop(); }
+    }else{
+      cfTarget = null;
+      startCfLoop();
+    }
+    setTimeout(()=>{ cfDidDrag = false; }, 0);
+  }
+  $('cfStage').addEventListener('pointerup', endDrag);
+  $('cfStage').addEventListener('pointercancel', endDrag);
 }
 document.addEventListener('keydown',e=>{
   if($('viewer').open || $('connection').open || document.activeElement === $('q')) return;
@@ -512,7 +741,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key === 'ArrowRight') stepCf(1);
 });
 
-/* Recycled DOM Virtual List */
+/* Static Recycled DOM Virtual List */
 function ensurePool(target){
   while(pool.length < target){
     const row = node('button',undefined,'card'); row.type = 'button';
@@ -569,20 +798,21 @@ function onScrollOrResize(){
   requestAnimationFrame(renderWindow);
 }
 window.addEventListener('scroll', onScrollOrResize, {passive:true});
-window.addEventListener('resize', ()=>{ onScrollOrResize(); drawCoverflow(); }, {passive:true});
+window.addEventListener('resize', ()=>{ onScrollOrResize(); renderCoverflow(); }, {passive:true});
 
 function draw(){
   drawVer++;
   queue.length = 0;
+  stopCfLoop();
+  cfPos = 0; cfVel = 0; cfTarget = null; cfAnim = null; cfDragging = false; cfLastPrewarm = -999;
   const source = base && !query ? recent : files;
   matches = source.filter(f=>category===names[0] || group(f.name)===category);
-  cfIndex = 0;
   $('heading').textContent = base && !query ? 'Recently opened' : !base && !query ? 'Sample files' : 'Search results';
   $('count').textContent = state || !matches.length ? '' : matches.length + (matches.length === 1 ? ' item' : ' items');
   $('message').textContent = state || (!matches.length ? (base && !query ? 'Search your Mesa files to get started.' : 'No matches in this category.') : '');
   $('message').hidden = !$('message').textContent;
   for(const b of $('filters').children) b.setAttribute('aria-pressed',String(b.textContent===category));
-  drawCoverflow();
+  renderCoverflow();
   renderWindow();
 }
 
@@ -666,7 +896,7 @@ $('stressBtn').onclick=()=>{
       folder:'Floor '+(1+(i%12))+' · Zone '+String.fromCharCode(65+(i%6)),
       sample:'Record #'+(i+1)+'\nEquipment: '+units[i%units.length]+'-'+(i+1)+'\nRecycled DOM pool keeps memory constant.'
     }));
-    $('stressBtn').textContent='↺ Reset samples';
+    $('stressBtn').textContent='↺ Reset 25 samples';
   }else{
     samples = baseSamples.slice();
     const ic = node('span','⚡'); ic.setAttribute('aria-hidden','true');
