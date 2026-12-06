@@ -106,7 +106,7 @@ dialog { width: min(calc(100% - 32px), 470px); padding: 18px; border: 1px solid 
 dialog::backdrop { background: #040811c9; }
 .sheet h2 { margin-bottom: 8px; font-size: 19px; }
 .sheet p { margin-bottom: 12px; }
-.sheet label { display: block; margin: 10px 0 6px; font-size: 13px; }
+.sheet label { display: block; margin-bottom: 6px; font-size: 13px; }
 .sheet input { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--base); color: inherit; }
 .actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
 .error { color: #ffd494 !important; }
@@ -116,6 +116,24 @@ dialog::backdrop { background: #040811c9; }
   .prompt { padding-inline: 7px; }
   .chip { padding-inline: 6px; }
   .card { gap: 7px; }
+}
+
+[hidden] { display: none !important; }
+#error:empty { display: none; }
+button.card { width: 100%; text-align: left; color: inherit; }
+.card .meta, .card .title { display: block; }
+.card .icon { overflow: hidden; font: 700 10px system-ui; }
+.icon img { width: 100%; height: 100%; object-fit: cover; }
+.card mark { background: transparent; color: var(--yellow); }
+#more { margin-top: 8px; }
+#viewer { width: min(95vw, 880px); max-height: 94dvh; }
+.viewer-tools { display: flex; justify-content: space-between; gap: 8px; }
+#vtitle { margin: 12px 0; overflow-wrap: anywhere; }
+#body img, #body video, #body audio { max-width: 100%; display: block; margin: auto; }
+#body iframe { width: 100%; height: 72dvh; border: 0; background: white; }
+#body pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  #viewer { inset: 0; margin: 0; width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
 }
 </style>
 </head>
@@ -129,10 +147,10 @@ dialog::backdrop { background: #040811c9; }
 <div class="hero-emblem" aria-hidden="true"><span></span></div>
 <h1 id="searchTitle">Find a <span class="highlight">field document</span></h1>
 <p class="intro">Search by equipment, model, or what you need to look up.</p>
-<form class="search" role="search" id="searchForm">
+<form class="search" role="search" id="search">
 <div class="query-line">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-<input id="query" type="search" aria-label="Search field documents" placeholder="Try rooftop unit wiring" maxlength="500" autocomplete="off" enterkeyhint="search">
+<input id="q" maxlength="500" type="search" aria-label="Search field documents" placeholder="Try rooftop unit wiring" autocomplete="off" enterkeyhint="search">
 </div>
 <span class="search-caption">Search Mesa’s document index</span>
 <button class="primary" type="submit">Search</button>
@@ -143,254 +161,218 @@ dialog::backdrop { background: #040811c9; }
 <button class="prompt" type="button" data-query="controls schema"><span aria-hidden="true">↗</span> Controls schema</button>
 </div>
 </section>
-<section class="results-panel" aria-labelledby="resultsTitle">
-<div class="heading"><h2 id="resultsTitle">Sample files</h2><span class="hint" id="count" role="status"></span></div>
+<section class="results-panel" aria-labelledby="heading">
+<div class="heading"><h2 id="heading">Sample files</h2><span class="hint" id="count" role="status"></span></div>
 <nav class="filters" aria-label="File types" id="filters"></nav>
-<div class="list" id="results" aria-busy="false"></div>
+<p class="message" id="message" role="status" hidden></p>
+<div class="list" id="list" aria-busy="false"></div>
+<button class="open" id="more" hidden>Show more</button>
 </section>
 </main>
-<dialog id="connection" aria-labelledby="connectionTitle"><form class="sheet" id="connectionForm">
+<dialog id="connection" aria-labelledby="connectionTitle"><form class="sheet" id="save">
 <h2 id="connectionTitle">Mesa connection</h2>
 <p>Use the HTTPS address of the Mesa search service on your PC. Your phone must be able to reach it over Tailscale.</p>
 <label for="endpoint">Mesa service URL</label>
 <input id="endpoint" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://mesa.example.ts.net">
-<label for="token">Mesa browser token</label>
-<input id="token" type="password" autocomplete="off" spellcheck="false">
-<p id="connectionError" class="error" role="alert" hidden></p>
-<div class="actions"><button class="close" type="button" id="useDemo">Use demo</button><button class="close" type="button" id="cancel">Cancel</button><button class="primary" type="submit">Save &amp; search</button></div>
+<label for="secret">Mesa browser token</label>
+<input id="secret" type="password" autocomplete="off" spellcheck="false" required>
+<p id="error" class="error" role="alert"></p>
+<div class="actions"><button class="close" type="button" id="demo">Use demo</button><button class="close" type="button" id="cancel">Cancel</button><button class="primary" type="submit">Save &amp; search</button></div>
 </form></dialog>
-<dialog id="preview" aria-labelledby="previewTitle"><form class="sheet" method="dialog">
-<h2 id="previewTitle"></h2><p class="preview" id="previewText"></p>
-<div class="actions">
-<a class="open" id="fileLink" target="_blank" rel="noopener noreferrer" style="display:none">Open file</a>
-<button class="close">Close</button>
-</div>
-</form></dialog>
+<dialog id="viewer" aria-labelledby="vtitle"><div class="viewer-tools"><button class="close" id="back">← Results</button><a class="open" id="original" target="_blank" rel="noopener noreferrer" hidden>Open original</a></div>
+<h2 id="vtitle"></h2><p id="note" role="status"></p><div id="body"></div></dialog>
 <script>
 'use strict';
-const samples = [
-  {title:'Rooftop Unit 3 Wiring Diagram',type:'diagram',filename:'RTU-03-wiring.pdf',keywords:'rtu rooftop wiring electrical schematic',preview:'Demo document preview\n\nEquipment: Rooftop Unit 3\nDocument: Electrical wiring diagram\n\nThe live version opens the original indexed PDF from Mesa.'},
-  {title:'Air Handler Service Manual',type:'manual',filename:'AHU-02-service-manual.pdf',keywords:'ahu air handler maintenance hvac',preview:'Demo document preview\n\nEquipment: Air Handler 2\nDocument: Service manual\n\nThe live version opens the original indexed PDF from Mesa.'},
-  {title:'Building Controls Point Schema',type:'schema',filename:'BAS-point-map.csv',keywords:'bas bacnet building controls schema points',preview:'Demo document preview\n\nPoint,Type\nSupply Air Temperature,Analog Input\nFan Status,Binary Input'}
-];
-const types = {all:'All files',diagram:'Diagrams',manual:'Manuals',schema:'Schemas',other:'Other files'};
 const $ = id => document.getElementById(id);
-const key = 'mesa.service.url.v1';
-function serviceURL(value) {
-  const url = new URL(value);
-  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw new Error('Enter an HTTPS service URL without credentials, a query, or a fragment.');
-  url.pathname = url.pathname.replace(/\/*$/, '/');
-  return url;
+const names = ['All files','Diagrams','Manuals','Schemas','Other files'];
+const samples = [
+  {name:'RTU-03 Wiring Diagram.pdf',folder:'Rooftop wiring',sample:'Equipment: RTU-03\nDocument: Electrical wiring diagram'},
+  {name:'Air Handler Service Manual.pdf',folder:'Air handler manuals',sample:'Equipment: AHU-02\nDocument: Service manual'},
+  {name:'Controls Point Map.csv',folder:'Controls schema',sample:'Point,Type\nSupply Air Temperature,Analog Input\nFan Status,Binary Input'}
+];
+const urlKey = 'mesa.service.url.v1', sessionKey = 'mesa.browser.connection';
+let base = '', token = '', category = names[0], query = '', files = [], recent = [];
+let limit = 20, searching, opening, previewURL, observer, state = '';
+const thumbs = new Map();
+function node(tag,text,cls){
+  const el = document.createElement(tag);
+  if(text !== undefined) el.textContent = text;
+  if(cls) el.className = cls;
+  return el;
 }
-let service = null;
-let token = '';
-let fileRequest;
-let fileObjectURL;
-try {
-  const saved = localStorage.getItem(key);
-  const session = JSON.parse(sessionStorage.getItem('mesa.browser.connection') || 'null');
-  if (saved && session?.url === saved && session.token) {
-    service = serviceURL(saved);
-    token = session.token;
+function serviceURL(value){
+  const u = new URL(value);
+  if(u.protocol !== 'https:' || u.username || u.password || u.search || u.hash) throw Error();
+  u.pathname = u.pathname.replace(/\/*$/,'/');
+  return u.href;
+}
+try{
+  const saved = JSON.parse(sessionStorage.getItem(sessionKey));
+  if(saved?.token && saved.url === localStorage.getItem(urlKey)){
+    base = serviceURL(saved.url); token = saved.token;
   }
-} catch {}
-let activeType = 'all';
-let submitted = '';
-let request;
-function element(tag, className, content) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (content !== undefined) node.textContent = content;
-  return node;
+}catch{}
+function mode(text){ $('modeLabel').textContent = base ? text : 'Demo mode'; $('settings').querySelector('.dot').classList.toggle('live', Boolean(base) && text==='Connected'); }
+function group(name){
+  if(/schema|point[- _]?map|\.(sql|csv)$/i.test(name)) return 'Schemas';
+  if(/diagram|wiring|schematic/i.test(name)) return 'Diagrams';
+  if(/manual|handbook/i.test(name)) return 'Manuals';
+  return 'Other files';
 }
-function updateMode() {
-  $('modeLabel').textContent = service ? 'Live mode' : 'Demo mode';
-  $('settings').querySelector('.dot').classList.toggle('live', Boolean(service));
-}
-function render(results) {
-  $('count').textContent = results.length + (results.length === 1 ? ' file' : ' files');
-  if (!results.length) {
-    $('results').replaceChildren(element('p','message','No matches. Try an equipment name, model, or a different file type.'));
-    return;
+async function api(route,params,signal){
+  const u = new URL(route,base); u.search = new URLSearchParams(params);
+  const r = await fetch(u,{headers:{'X-Mesa-Token':token},signal,cache:'no-store',redirect:'error'});
+  if(!r.ok){
+    if(r.status === 401){mode('Check token');throw Error('Check the browser token in Connection.');}
+    if(r.status === 415) throw Error('This file type is unavailable through this Mesa server.');
+    throw Error((await r.json().catch(()=>({}))).error || 'Mesa returned HTTP '+r.status);
   }
-  $('results').replaceChildren(...results.map(file => {
-    const row = element('article','card');
-    const icon = element('span','icon');
-    icon.setAttribute('aria-hidden','true');
-    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></svg>';
-    const info = element('div');
-    info.append(element('p','title',file.title),element('p','meta',file.filename));
-    const action = element('button','open',file.id ? 'Open file' : 'Preview');
-    action.type = 'button';
-    action.setAttribute('aria-label', (file.id ? 'Open ' : 'Preview ') + file.title);
-    action.addEventListener('click', () => previewFile(file));
-    row.append(icon,info,action);
-    return row;
-  }));
+  return r;
 }
-async function mesaFetch(route, params, signal) {
-  const url = new URL(route, service);
-  url.search = new URLSearchParams(params);
-  const response = await fetch(url, {
-    signal, cache: 'no-store', redirect: 'error', headers: {'X-Mesa-Token': token}
-  });
-  if (response.ok) return response;
-  const body = await response.json().catch(() => ({}));
-  throw new Error(body.error || 'Mesa returned HTTP ' + response.status + '.');
+function cleanThumbs(){
+  observer?.disconnect();
+  for(const item of thumbs.values()){item.controller.abort();if(item.url) URL.revokeObjectURL(item.url);}
+  thumbs.clear();
 }
-async function previewFile(file) {
-  fileRequest?.abort();
-  if (fileObjectURL) URL.revokeObjectURL(fileObjectURL);
-  fileObjectURL = undefined;
-  const link = $('fileLink');
-  link.removeAttribute('href');
-  link.style.display = 'none';
-  $('previewTitle').textContent = file.title;
-  $('previewText').textContent = file.id ? 'Loading original file…' : file.preview;
-  $('preview').showModal();
-  if (!file.id) return;
-  const controller = new AbortController();
-  fileRequest = controller;
-  const timeout = setTimeout(() => controller.abort(), 60000);
-  try {
-    const response = await mesaFetch('api/file', {id: file.id}, controller.signal);
-    const blob = await response.blob();
-    if (fileRequest !== controller || !$('preview').open) return;
-    fileObjectURL = URL.createObjectURL(blob);
-    link.href = fileObjectURL;
-    link.style.display = '';
-    $('previewText').textContent = 'Original file ready.';
-  } catch (error) {
-    if (fileRequest !== controller) return;
-    $('previewText').textContent = controller.signal.aborted ? 'File loading timed out.' : error.message;
-  } finally {
-    clearTimeout(timeout);
-    if (fileRequest === controller) fileRequest = undefined;
+async function thumbnail(tile){
+  const id = tile.dataset.id;
+  let item = thumbs.get(id);
+  if(!item){
+    item = {controller:new AbortController()}; thumbs.set(id,item);
+    item.ready = (async()=>{
+      const r = await api('api/file',{id},item.controller.signal);
+      const blob = await r.blob();
+      if(!item.controller.signal.aborted && /^image\/(jpeg|png|webp|gif|bmp)$/i.test(blob.type))
+        item.url = URL.createObjectURL(blob);
+    })().catch(()=>{});
+  }
+  await item.ready;
+  if(item.url && tile.isConnected){
+    const img = node('img'); img.alt = ''; img.src = item.url; tile.replaceChildren(img);
   }
 }
-$('preview').addEventListener('close', () => {
-  fileRequest?.abort();
-  fileRequest = undefined;
-});
-function normalizeFile(file) {
-  if (!file || typeof file.name !== 'string' || typeof file.id !== 'string' || !file.id) {
-    throw new Error('Mesa returned a file without a name or ID.');
-  }
-  const name = file.name.toLowerCase();
-  const type = /schema|point[- _]?map|\.(sql|csv)$/.test(name) ? 'schema'
-    : /wiring|schematic|diagram/.test(name) ? 'diagram'
-    : /manual|handbook/.test(name) ? 'manual' : 'other';
-  return {id: file.id, title: file.label || file.name, filename: file.name, type};
+function title(name){
+  const el = node('span',undefined,'title');
+  const pos = query ? name.toLowerCase().indexOf(query.toLowerCase()) : -1;
+  if(pos < 0) el.textContent = name;
+  else el.append(name.slice(0,pos),node('mark',name.slice(pos,pos+query.length)),name.slice(pos+query.length));
+  return el;
 }
-async function search() {
-  request?.abort();
-  const base = service;
-  const query = submitted;
-  const type = activeType;
-  const results = $('results');
-  $('resultsTitle').textContent = base || query || type !== 'all' ? 'Search results' : 'Sample files';
-  if (!base) {
-    request = undefined;
-    results.setAttribute('aria-busy','false');
-    const terms = query.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
-    render(samples.filter(file => (type === 'all' || type === file.type) &&
-      terms.every(term => (file.title + ' ' + file.filename + ' ' + file.keywords).toLowerCase().includes(term))));
-    return;
-  }
-  if (!query) {
-    request = undefined;
-    results.setAttribute('aria-busy', 'false');
-    $('count').textContent = '';
-    results.replaceChildren(element('p', 'message', 'Enter a search term to find files on your PC.'));
-    return;
-  }
-  const controller = new AbortController();
-  request = controller;
-  const timeout = setTimeout(() => controller.abort(), 185000);
-  results.setAttribute('aria-busy','true');
-  $('count').textContent = 'Searching…';
-  results.replaceChildren();
-  try {
-    const response = await mesaFetch('api/search', {q: query}, controller.signal);
-    const data = await response.json();
-    if (!Array.isArray(data?.items)) throw new Error('Mesa returned an unexpected search response.');
-    if (request === controller) {
-      const files = data.items.map(normalizeFile);
-      render(type === 'all' ? files : files.filter(file => file.type === type));
-    }
-  } catch (error) {
-    if (request !== controller) return;
-    $('count').textContent = 'Search unavailable';
-    let message = error.message;
-    if (controller.signal.aborted) message = 'Mesa took too long to respond. Try searching again.';
-    else if (error instanceof TypeError || error instanceof SyntaxError) message = 'Could not load search results. Check the service URL, Tailscale connection, and browser access to the Mesa API.';
-    results.replaceChildren(element('p','message',message));
-  } finally {
-    clearTimeout(timeout);
-    if (request === controller) {
-      request = undefined;
-      results.setAttribute('aria-busy','false');
+function draw(){
+  observer?.disconnect();
+  const source = base && !query ? recent : files;
+  const matches = source.filter(f=>category===names[0] || group(f.name)===category);
+  const shown = matches.slice(0,limit);
+  $('heading').textContent = base && !query ? 'Recently opened' : !base && !query ? 'Sample files' : 'Search results';
+  $('count').textContent = state || !matches.length ? '' : shown.length+' of '+matches.length;
+  $('more').hidden = !!state || matches.length<=limit;
+  $('message').textContent = state || (!matches.length ? (base && !query ? 'Search your Mesa files to get started.' : 'No matches in this category.') : '');
+  $('message').hidden = !$('message').textContent;
+  $('list').replaceChildren();
+  for(const b of $('filters').children) b.setAttribute('aria-pressed',String(b.textContent===category));
+  if(state) return;
+  for(const f of shown){
+    const row = node('button',undefined,'card');
+    const ext = (f.extension || f.name.split('.').pop()).toUpperCase();
+    const tile = node('span',ext,'icon'), info = node('span',undefined,'info');
+    info.append(title(f.name),node('small',[ext,f.folder].filter(Boolean).join(' · '),'meta'));
+    row.append(tile,info,node('span','Preview','open')); row.onclick = ()=>preview(f);
+    $('list').append(row);
+    if(observer && f.id && f.size>0 && f.size<=512000 && /^image\/(jpeg|png|gif|webp|bmp)$/i.test(f.mime)){
+      tile.dataset.id = f.id; observer.observe(tile);
     }
   }
 }
-for (const [value,label] of Object.entries(types)) {
-  const chip = element('button','chip',label);
-  chip.type = 'button';
-  chip.setAttribute('aria-pressed',String(value === activeType));
-  chip.addEventListener('click', () => {
-    activeType = value;
-    for (const button of $('filters').children) button.setAttribute('aria-pressed',String(button === chip));
-    submitted = $('query').value.trim();
-    search();
-  });
-  $('filters').append(chip);
-}
-$('suggestions').addEventListener('click', event => {
-  const prompt = event.target.closest('button[data-query]');
-  if (!prompt) return;
-  $('query').value = prompt.dataset.query;
-  $('filters').firstElementChild.click();
+if('IntersectionObserver' in window) observer = new IntersectionObserver(entries=>{
+  for(const e of entries) if(e.isIntersecting){observer.unobserve(e.target);thumbnail(e.target);}
 });
-$('searchForm').addEventListener('submit', event => {event.preventDefault(); submitted = $('query').value.trim(); search();});
-$('settings').addEventListener('click', () => {
-  try { $('endpoint').value = service?.href || localStorage.getItem(key) || ''; } catch {}
-  $('token').value = token;
-  $('connectionError').hidden = true;
-  $('connection').showModal();
-});
-$('cancel').addEventListener('click', () => $('connection').close());
-function setService(url, suppliedToken = '') {
-  service = url;
-  token = suppliedToken;
-  try {
-    if (service) localStorage.setItem(key,service.href);
-    else localStorage.removeItem(key);
-    if (token) sessionStorage.setItem('mesa.browser.connection', JSON.stringify({url: service.href, token}));
-    else sessionStorage.removeItem('mesa.browser.connection');
-  } catch {}
-  $('connection').close();
-  updateMode();
-  submitted = $('query').value.trim();
-  search();
-}
-$('useDemo').addEventListener('click', () => setService(null));
-$('connectionForm').addEventListener('submit', event => {
-  event.preventDefault();
-  const value = $('endpoint').value.trim();
-  const suppliedToken = $('token').value.trim();
-  if (!suppliedToken || !/^[!-~]+$/.test(suppliedToken)) {
-    $('connectionError').textContent = 'Enter the token from your Mesa PC.';
-    $('connectionError').hidden = false;
-    return;
+async function search(){
+  searching?.abort(); cleanThumbs(); limit = 20;
+  query = $('q').value.trim(); files = []; state = '';
+  if(!base){
+    const words = query.toLowerCase().split(/\s+/);
+    files = samples.filter(f=>words.every(w=>(f.name+' '+f.folder+' '+f.sample).toLowerCase().includes(w)));
+    draw(); return;
   }
-  try { setService(serviceURL(value), suppliedToken); }
-  catch {
-    $('connectionError').textContent = 'Enter a valid HTTPS service URL without credentials, a query, or a fragment.';
-    $('connectionError').hidden = false;
-  }
-});
-updateMode();
-search();
-</script>
-</body>
-</html>
+  if(!query){draw();return;}
+  const ctl = new AbortController(); searching = ctl;
+  const timer = setTimeout(()=>ctl.abort(),185000);
+  state = 'Searching…';draw();
+  try{
+    const data = await (await api('api/search',{q:query},ctl.signal)).json();
+    if(searching!==ctl || ctl.signal.aborted) return;
+    if(!Array.isArray(data.items)) throw Error('Unexpected response from Mesa.');
+    files = data.items.filter(f=>typeof f.id==='string' && typeof f.name==='string');
+    state = '';mode('Connected');
+  }catch(e){
+    if(searching!==ctl) return;
+    state = ctl.signal.aborted ? 'Search timed out.' : e instanceof TypeError ? 'Could not reach Mesa. Check the connection.' : e.message;
+    if(e instanceof TypeError) mode('Check connection');
+  }finally{clearTimeout(timer);if(searching===ctl){searching=null;draw();}}
+}
+function resetViewer(){
+  opening?.abort(); opening=null; $('body').replaceChildren();
+  $('original').hidden=true; $('original').removeAttribute('href');
+  if(previewURL) URL.revokeObjectURL(previewURL); previewURL=null;
+}
+async function preview(f){
+  resetViewer(); $('vtitle').textContent=f.name; $('note').textContent=f.sample?'Sample preview':'Loading preview…';
+  $('viewer').showModal();
+  if(f.sample){$('body').append(node('pre',f.sample));return;}
+  const ctl=new AbortController(); opening=ctl;
+  const timer=setTimeout(()=>ctl.abort(),60000);
+  try{
+    const blob=await (await api('api/file',{id:f.id},ctl.signal)).blob();
+    if(opening!==ctl || ctl.signal.aborted) return;
+    const mime=blob.type.split(';')[0].toLowerCase();
+    const url=URL.createObjectURL(blob);previewURL=url;
+    const link=$('original');link.href=url;link.hidden=false;
+    let el;
+    if(/^image\/(jpeg|png|gif|webp|bmp)$/.test(mime)){el=node('img');el.alt=f.name;el.src=url;}
+    else if(mime==='application/pdf'){el=node('iframe');el.title=f.name;el.src=url;}
+    else if(/^(audio|video)\//.test(mime)){el=node(mime.split('/')[0]);el.controls=true;el.playsInline=true;el.src=url;}
+    else if(['text/plain','text/csv','text/markdown'].includes(mime)){
+      el=node('pre',await blob.slice(0,131072).text());
+    }else{link.download=f.name;link.textContent='Download file';}
+    if(opening!==ctl) return;
+    if(el) $('body').append(el);
+    $('note').textContent=el?.tagName==='PRE' && blob.size>131072 ? 'Showing the first 128 KB.' : el ? '' : 'Download to open this format.';
+    recent=[f,...recent.filter(x=>x.name!==f.name || x.folder!==f.folder)].slice(0,8);
+  }catch(e){
+    if(opening===ctl) $('note').textContent=ctl.signal.aborted?'Preview timed out.':e.message;
+  }finally{clearTimeout(timer);}
+}
+$('viewer').onclose=()=>{resetViewer();$('original').removeAttribute('download');$('original').textContent='Open original';};
+$('back').onclick=()=>$('viewer').close();
+for(const name of names){
+  const b=node('button',name,'chip'); b.onclick=()=>{category=name;limit=20;draw();};$('filters').append(b);
+}
+for(const button of $('suggestions').children){
+  button.onclick=()=>{$('q').value=button.dataset.query;category=names[0];search();};
+}
+$('more').onclick=()=>{limit+=20;draw();};
+$('search').onsubmit=e=>{e.preventDefault();$('q').blur();search();};
+$('q').oninput=()=>{if(!$('q').value){searching?.abort();searching=null;category=names[0];search();}};
+$('settings').onclick=()=>{
+  $('endpoint').value=base;
+  try{if(!base) $('endpoint').value=localStorage.getItem(urlKey)||'';}catch{}
+  $('secret').value=token;$('error').textContent='';$('connection').showModal();
+};
+function connect(url,value){
+  searching?.abort();searching=null;base=url;token=value;recent=[];category=names[0];
+  try{
+    if(base){localStorage.setItem(urlKey,base);sessionStorage.setItem(sessionKey,JSON.stringify({url:base,token}));}
+    else{localStorage.removeItem(urlKey);sessionStorage.removeItem(sessionKey);}
+  }catch{}
+  $('connection').close();mode('Configured');search();
+}
+$('save').onsubmit=e=>{
+  e.preventDefault();
+  let url;try{url=serviceURL($('endpoint').value);}catch{$('error').textContent='Enter a valid HTTPS service URL.';return;}
+  const value=$('secret').value.trim();
+  if(!/^[!-~]+$/.test(value)){$('error').textContent='Enter the Mesa browser token.';return;}
+  connect(url,value);
+};
+$('cancel').onclick=()=>$('connection').close();$('demo').onclick=()=>connect('','');
+mode('Configured');search();
+</script></body></html>
