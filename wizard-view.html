@@ -17,6 +17,11 @@
   font: 15px/1.45 system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+}
 body {
   margin: 0;
   min-height: 100dvh;
@@ -29,7 +34,10 @@ body {
 }
 button, input { font: inherit; }
 button { cursor: pointer; color: inherit; }
-button, a, input { -webkit-tap-highlight-color: transparent; }
+button, a, input, label {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; }
 .shell { width: min(100% - 32px, 820px); margin: auto; }
 .bar { background: #0d1725c9; border-bottom: 1px solid var(--line); }
@@ -42,15 +50,15 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .mode { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: #8bb6ec; }
 .dot.live { background: var(--yellow); box-shadow: 0 0 8px #eaff5480; }
-main { padding: clamp(24px, 5vw, 48px) 0 40px; }
+main { padding: clamp(20px, 4vw, 40px) 0 40px; }
 h1, h2, p { margin: 0; }
 .hero { text-align: center; }
-.hero-emblem { position: relative; isolation: isolate; display: grid; place-items: center; width: 67px; height: 67px; margin: 0 auto 12px; }
+.hero-emblem { position: relative; isolation: isolate; display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 10px; }
 .hero-emblem::before, .hero-emblem::after {
   content: "";
   position: absolute;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border: 1px solid #b5d7ff76;
   border-radius: 11px;
   background: linear-gradient(155deg, #809bb6, #28425f 44%, #112238 76%);
@@ -59,59 +67,90 @@ h1, h2, p { margin: 0; }
 }
 .hero-emblem::before { z-index: -1; opacity: .58; transform: rotate(45deg) translate(6px, 6px); }
 .hero-emblem span { z-index: 1; width: 11px; height: 11px; border: 1px solid var(--yellow); transform: translateY(-7px) rotate(45deg); box-shadow: 0 0 11px #eaff5455; }
-h1 { font-size: clamp(29px, 5.6vw, 51px); line-height: 1.05; letter-spacing: -.055em; }
+h1 { font-size: clamp(28px, 5.4vw, 48px); line-height: 1.05; letter-spacing: -.055em; }
 .highlight { color: var(--yellow); }
-.intro { margin: 8px auto 17px; color: var(--muted); max-width: 44ch; }
+.intro { margin: 8px auto 16px; color: var(--muted); max-width: 44ch; }
+
+/* Compact Single-Row Clickable Search Bar */
 .search {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: auto;
-  max-width: 640px;
-  padding: 10px 12px 11px;
-  text-align: left;
+  max-width: 560px;
+  min-height: 54px;
+  padding: 5px 6px 5px 15px;
   border: 1px solid #87addb70;
   border-top-color: #bfdcffab;
-  border-radius: 16px;
+  border-radius: 999px;
   background: radial-gradient(ellipse at 45% 0%, #42648d62, transparent 70%), var(--metal);
-  box-shadow: inset 0 1px #cde8ff48, 0 0 24px #5d94ce30, 0 15px 30px #03081065;
+  box-shadow: inset 0 1px #cde8ff48, 0 0 24px #5d94ce28, 0 12px 26px #03081060;
+  cursor: text;
 }
 .search:focus-within { border-color: #cedff7; }
-.query-line { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
-.search svg { width: 19px; flex: none; color: #aac5e4; }
-.search input { width: 100%; min-width: 0; min-height: 45px; padding: 0; border: 0; color: inherit; background: none; outline: none; }
+.search svg { width: 19px; height: 19px; flex: none; color: #aac5e4; pointer-events: none; }
+.search input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  font-size: 16px;
+  line-height: 1.25;
+  color: inherit;
+  background: none;
+  outline: none;
+}
 .search input::placeholder { color: #afbed0; }
-.primary { min-height: 44px; padding: 0 14px; border: 1px solid #c9df7b; border-radius: 9px; background: linear-gradient(#eaff54, #c7dc51); box-shadow: inset 0 1px #f5ffc7aa; color: #171d0a; font-weight: 750; }
-.search-caption { align-self: center; color: #bccce1; font-size: 12px; }
-.suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 0 0; }
-.prompt { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #122034be; color: #dbe7f6; font-size: 12px; }
-.prompt span { color: var(--yellow); padding-right: 4px; }
-.results-panel { margin-top: 24px; padding-top: 13px; border-top: 1px solid var(--line); }
-.heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.primary { min-height: 42px; padding: 0 16px; border: 1px solid #c9df7b; border-radius: 999px; background: linear-gradient(#eaff54, #c7dc51); box-shadow: inset 0 1px #f5ffc7aa; color: #171d0a; font-weight: 750; white-space: nowrap; }
+
+.results-panel { margin-top: 18px; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
 .heading-left { display: flex; align-items: baseline; gap: 10px; }
 .heading h2 { font-size: 16px; }
 .hint { color: var(--yellow); font-size: 12px; font-variant-numeric: tabular-nums; }
 .heading-tools { display: flex; align-items: center; gap: 6px; }
-.filters { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 10px; }
-.chip { padding: 0 9px; color: #d5e1f0; font-size: 12px; background: transparent; border-color: transparent; }
-.chip[aria-pressed=true] { background: #263850; border-color: #86a5ca58; color: var(--yellow); box-shadow: inset 0 1px #d7edff25; }
+.upload-btn { min-height: 40px; padding: 0 13px; border: 1px solid var(--line); border-radius: 9px; background: #172438; font-size: 13px; font-weight: 600; color: var(--ink); }
+.upload-btn:hover { border-color: #a2bfe4; color: var(--yellow); }
 
-/* Continuous 3D Recycled 7-Slot Coverflow */
-.cf-wrap { margin: 8px 0 18px; }
+.filters { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; }
+.filters .chip {
+  min-height: 40px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #a9b8ce;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.filters .chip:hover { color: var(--ink); }
+.filters .chip[aria-pressed=true] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--yellow);
+}
+
+/* Continuous 3D Recycled 7-Slot Spring Coverflow */
+.cf-wrap { margin: 6px 0 16px; overflow: hidden; }
 .cf-stage {
   position: relative;
-  height: 256px;
+  height: 252px;
   overflow: hidden;
   perspective: 960px;
   perspective-origin: 50% 46%;
   touch-action: pan-y;
   user-select: none;
+  -webkit-user-select: none;
   cursor: grab;
 }
 .cf-stage.dragging { cursor: grabbing; }
 .cf-card {
   position: absolute;
-  top: 18px;
+  top: 16px;
   left: 50%;
   width: 164px;
   height: 212px;
@@ -187,21 +226,23 @@ h1 { font-size: clamp(29px, 5.6vw, 51px); line-height: 1.05; letter-spacing: -.0
   display: grid;
   place-items: center;
   font-size: 16px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .cf-btn:hover { border-color: #a2bfe4; color: var(--yellow); }
-.cf-pos { font-size: 12px; color: var(--muted); min-width: 68px; text-align: center; font-variant-numeric: tabular-nums; }
+.cf-pos { font-size: 12px; color: var(--muted); min-width: 68px; text-align: center; font-variant-numeric: tabular-nums; user-select: none; }
 @media (min-width: 640px) {
-  .cf-stage { height: 268px; }
+  .cf-stage { height: 264px; }
   .cf-card { width: 176px; height: 222px; margin-left: -88px; }
 }
 
-/* Static Recycled DOM Virtual List */
-.list { position: relative; contain: layout style; }
+/* 5-Slot Quick-Access Pinnable Bar */
+.quick-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 12px 0 8px; }
+.quick-head h3 { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+.quick-sub { font-size: 12px; color: var(--muted); }
+.list { display: grid; gap: 6px; }
 .card {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
   height: 60px;
   display: grid;
   grid-template-columns: 36px minmax(0,1fr) auto;
@@ -213,40 +254,57 @@ h1 { font-size: clamp(29px, 5.6vw, 51px); line-height: 1.05; letter-spacing: -.0
   border-radius: 10px;
   background: var(--metal);
   box-shadow: inset 0 1px #c5dfff1b;
-  contain: layout style paint;
-  will-change: transform;
+  cursor: pointer;
 }
+.card:hover { border-color: #9bbde678; }
 .icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #a9ceff35; border-radius: 8px; background: linear-gradient(145deg, #466585, #1c304a 72%); color: #d8e8ff; overflow: hidden; font: 700 10px system-ui; }
 .icon svg { width: 18px; }
 .icon img { width: 100%; height: 100%; object-fit: cover; }
 .info { min-width: 0; }
-.title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title { display: block; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meta, .sheet p { color: var(--muted); font-size: 13px; }
-.card .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.open { display: inline-grid; place-items: center; min-height: 44px; padding: 0 8px; color: #e4efff; text-decoration: none; font-size: 13px; font-weight: 650; border: 1px solid var(--line); border-radius: 8px; background: #0d17264d; white-space: nowrap; }
-.open:hover, .prompt:hover, .chip:hover, .mode:hover { border-color: #a2bfe4; color: var(--yellow); }
-.message { padding: 15px; border: 1px solid var(--line); border-radius: 10px; color: #dbe7f6; overflow-wrap: anywhere; }
+.card .meta { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card mark { background: transparent; color: var(--yellow); }
+.pin-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 68px;
+  min-height: 44px;
+  padding: 0 10px;
+  color: #e4efff;
+  font-size: 12px;
+  font-weight: 650;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0d17264d;
+  white-space: nowrap;
+}
+.pin-btn:hover { border-color: #a2bfe4; color: var(--yellow); }
+.pin-btn[aria-pressed=true] {
+  border-color: #eaff5470;
+  color: var(--yellow);
+  background: #1a2818b5;
+}
+.message { margin: 0 0 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; color: #dbe7f6; font-size: 13px; overflow-wrap: anywhere; }
 dialog { width: min(calc(100% - 32px), 470px); padding: 18px; border: 1px solid #87addb70; border-radius: 16px; color: inherit; background: var(--metal); box-shadow: 0 16px 40px #0008; }
 dialog::backdrop { background: #040811c9; }
 .sheet h2 { margin-bottom: 8px; font-size: 19px; }
 .sheet p { margin-bottom: 12px; overflow-wrap: anywhere; }
 .sheet label { display: block; margin-bottom: 6px; font-size: 13px; }
-.sheet input { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--base); color: inherit; }
+.sheet input { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--base); color: inherit; font-size: 16px; }
 .actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
 .error { color: #ffd494 !important; }
+.open { display: inline-grid; place-items: center; min-height: 44px; padding: 0 10px; color: #e4efff; text-decoration: none; font-size: 13px; font-weight: 650; border: 1px solid var(--line); border-radius: 8px; background: #0d17264d; white-space: nowrap; }
+.open:hover, .mode:hover, .close:hover { border-color: #a2bfe4; color: var(--yellow); }
 @media (max-width: 390px) {
   .shell { width: calc(100% - 24px); }
-  .prompt { padding-inline: 7px; }
-  .chip { padding-inline: 6px; }
   .card { gap: 7px; }
 }
 [hidden] { display: none !important; }
 #error:empty { display: none; }
-button.card { width: 100%; text-align: left; color: inherit; }
-.card .meta, .card .title { display: block; }
-.card mark { background: transparent; color: var(--yellow); }
 #viewer { width: min(95vw, 880px); max-height: 94dvh; }
-.viewer-tools { display: flex; justify-content: space-between; gap: 8px; }
+.viewer-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.viewer-right { display: flex; align-items: center; gap: 8px; }
 #vtitle { margin: 12px 0; overflow-wrap: anywhere; }
 #body img, #body video, #body audio { max-width: 100%; display: block; margin: auto; }
 #body iframe { width: 100%; height: 72dvh; border: 0; background: white; }
@@ -267,27 +325,21 @@ button.card { width: 100%; text-align: left; color: inherit; }
 <h1 id="searchTitle">Find a <span class="highlight">field document</span></h1>
 <p class="intro">Search by equipment, model, or what you need to look up.</p>
 <form class="search" role="search" id="search">
-<div class="query-line">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
 <input id="q" maxlength="500" type="search" aria-label="Search field documents" placeholder="Try rooftop unit wiring" autocomplete="off" enterkeyhint="search">
-</div>
-<span class="search-caption">Search Mesa’s document index</span>
 <button class="primary" type="submit">Search</button>
 </form>
-<div class="suggestions" id="suggestions" role="group" aria-label="Suggested searches">
-<button class="prompt" type="button" data-query="rooftop wiring"><span aria-hidden="true">↗</span> Rooftop wiring</button>
-<button class="prompt" type="button" data-query="air handler manual"><span aria-hidden="true">↗</span> Air handler manual</button>
-<button class="prompt" type="button" data-query="controls schema"><span aria-hidden="true">↗</span> Controls schema</button>
-<button class="prompt" type="button" id="stressBtn" hidden><span aria-hidden="true">⚡</span> Demo 2,000 items</button>
-</div>
 </section>
 <section class="results-panel" aria-labelledby="heading">
 <div class="heading">
 <div class="heading-left"><h2 id="heading">Sample files</h2><span class="hint" id="count" role="status"></span></div>
-<div class="heading-tools"><button class="chip" type="button" id="toggleCf" aria-pressed="true">Carousel</button></div>
+<div class="heading-tools">
+<button class="upload-btn" type="button" id="uploadBtn">Upload</button>
+<input id="uploadInput" type="file" multiple hidden>
+</div>
 </div>
 <nav class="filters" aria-label="File types" id="filters"></nav>
-<div class="cf-wrap" id="cfWrap" hidden>
+<div class="cf-wrap" id="cfWrap">
 <div class="cf-stage" id="cfStage" role="region" aria-roledescription="carousel" aria-label="Document visual preview"></div>
 <div class="cf-nav">
 <button class="cf-btn" type="button" id="cfPrev" aria-label="Previous document">←</button>
@@ -296,6 +348,7 @@ button.card { width: 100%; text-align: left; color: inherit; }
 </div>
 </div>
 <p class="message" id="message" role="status" hidden></p>
+<div class="quick-head"><h3>Quick access</h3><span class="quick-sub" id="pinCount"></span></div>
 <div class="list" id="list" aria-busy="false"></div>
 </section>
 </main>
@@ -309,7 +362,7 @@ button.card { width: 100%; text-align: left; color: inherit; }
 <p id="error" class="error" role="alert"></p>
 <div class="actions"><button class="close" type="button" id="demo">Use demo</button><button class="close" type="button" id="cancel">Cancel</button><button class="primary" type="submit">Save &amp; search</button></div>
 </form></dialog>
-<dialog id="viewer" aria-labelledby="vtitle"><div class="viewer-tools"><button class="close" id="back">← Results</button><a class="open" id="original" target="_blank" rel="noopener noreferrer" hidden>Open original</a></div>
+<dialog id="viewer" aria-labelledby="vtitle"><div class="viewer-tools"><button class="close" id="back" type="button">← Results</button><div class="viewer-right"><button class="pin-btn" id="viewerPin" type="button" aria-pressed="false">Pin</button><a class="open" id="original" target="_blank" rel="noopener noreferrer" hidden>Open original</a></div></div>
 <h2 id="vtitle"></h2><p id="note" role="status"></p><div id="body"></div></dialog>
 <script>
 'use strict';
@@ -343,16 +396,18 @@ const baseSamples = [
   {name:'Pump P-03 Seal Replacement Manual.pdf',folder:'Condenser water',sample:'Pump: Bell & Gossett e-1510\nSeal Kit: 186862LF'}
 ];
 let samples = baseSamples.slice();
-const urlKey = 'mesa.service.url.v1', sessionKey = 'mesa.browser.connection';
-const ROW_H = 60, GAP = 6, STRIDE = ROW_H + GAP, MAX_THUMBS = 64, MAX_CONCURRENT = 4;
+const urlKey = 'mesa.service.url.v1', sessionKey = 'mesa.browser.connection', pinKey = 'mesa.pinned.v1';
+const MAX_THUMBS = 64, MAX_CONCURRENT = 4, MAX_QUICK = 5;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let base = '', token = '', category = names[0], query = '', files = [], recent = [], matches = [];
-let searching, opening, previewURL, state = '', showCf = true, drawVer = 0;
-let pool = [], rafPending = false, thumbTimer = null, inFlight = 0, stressLoaded = false;
+let base = '', token = '', category = names[0], query = '', files = [], recent = [], uploaded = [];
+let matches = [], cfItems = samples.slice(), pinned = [];
+let searching, opening, previewURL, viewerItem = null, state = '', drawVer = 0;
+let thumbTimer = null, inFlight = 0;
 let cfPos = 0, cfVel = 0, cfTarget = null, cfAnim = null, cfDragging = false, cfDidDrag = false, cfRaf = 0, cfLastT = 0, cfLastPrewarm = -999;
 const thumbs = new Map(), queue = [];
 
 function mod(i,n){ return ((i % n) + n) % n; }
+function keyOf(f){ return f.id || (f.name + '::' + (f.folder || '')); }
 function node(tag,text,cls){
   const el = document.createElement(tag);
   if(text !== undefined) el.textContent = text;
@@ -371,10 +426,39 @@ try{
     base = serviceURL(saved.url); token = saved.token;
   }
 }catch{}
+try{
+  const savedPins = JSON.parse(localStorage.getItem(pinKey));
+  if(Array.isArray(savedPins)) pinned = savedPins.filter(x=>x && typeof x.name==='string').slice(0, MAX_QUICK);
+}catch{}
+function savePins(){
+  try{ localStorage.setItem(pinKey, JSON.stringify(pinned.map(x=>({id:x.id,name:x.name,folder:x.folder,extension:x.extension,mime:x.mime,size:x.size,sample:x.sample})))); }catch{}
+}
+function isPinned(f){
+  const k = keyOf(f);
+  return pinned.some(x=>keyOf(x) === k);
+}
+function togglePin(f){
+  if(!f) return;
+  const k = keyOf(f);
+  const idx = pinned.findIndex(x=>keyOf(x) === k);
+  if(idx >= 0) pinned.splice(idx, 1);
+  else {
+    pinned.unshift(f);
+    if(pinned.length > MAX_QUICK) pinned.length = MAX_QUICK;
+  }
+  savePins();
+  renderQuickAccess();
+  updateViewerPin();
+}
+function updateViewerPin(){
+  if(!viewerItem) return;
+  const p = isPinned(viewerItem);
+  $('viewerPin').setAttribute('aria-pressed', String(p));
+  $('viewerPin').textContent = p ? 'Unpin' : 'Pin';
+}
 function mode(text){
   $('modeLabel').textContent = base ? text : 'Demo mode';
   $('settings').querySelector('.dot').classList.toggle('live', Boolean(base) && text==='Connected');
-  $('stressBtn').hidden = Boolean(base);
 }
 function group(name){
   if(/schema|point[- _]?map|\.(sql|csv)$/i.test(name)) return 'Schemas';
@@ -478,7 +562,14 @@ async function fetchThumb(id,el){
   }
 }
 function requestThumb(el,f){
-  if(!f || !f.id || !(f.size>0 && f.size<=512000) || !/^image\/(jpeg|png|gif|webp|bmp)$/i.test(f.mime)){
+  if(!f){ el._reqId = ''; return; }
+  if(f.localFile && f.url && /^image\/(jpeg|png|gif|webp|bmp)$/i.test(f.mime || '')){
+    el._reqId = f.id;
+    const img = node('img'); img.alt = ''; img.decoding = 'async'; img.src = f.url;
+    el.replaceChildren(img);
+    return;
+  }
+  if(!f.id || !(f.size>0 && f.size<=512000) || !/^image\/(jpeg|png|gif|webp|bmp)$/i.test(f.mime)){
     el._reqId = ''; return;
   }
   el._reqId = f.id;
@@ -492,12 +583,12 @@ function requestThumb(el,f){
   queue.push({id:f.id,el});
 }
 function prewarmNeighbors(centerIdx){
-  if(!base || !matches.length || centerIdx === cfLastPrewarm) return;
+  if(!base || !cfItems.length || centerIdx === cfLastPrewarm) return;
   cfLastPrewarm = centerIdx;
-  const n = matches.length, span = Math.min(4, Math.floor(n / 2));
+  const n = cfItems.length, span = Math.min(4, Math.floor(n / 2));
   for(let k = -span; k <= span; k++){
-    const f = matches[mod(centerIdx + k, n)];
-    if(f && f.id && !thumbs.has(f.id) && f.size > 0 && f.size <= 512000 && /^image\/(jpeg|png|gif|webp|bmp)$/i.test(f.mime)){
+    const f = cfItems[mod(centerIdx + k, n)];
+    if(f && f.id && !f.localFile && !thumbs.has(f.id) && f.size > 0 && f.size <= 512000 && /^image\/(jpeg|png|gif|webp|bmp)$/i.test(f.mime)){
       queue.push({id:f.id, el:null});
     }
   }
@@ -515,7 +606,7 @@ function setTitle(el,name){
   else el.replaceChildren(name.slice(0,pos),node('mark',name.slice(pos,pos+query.length)),name.slice(pos+query.length));
 }
 
-/* Continuous 3D Recycled 7-Slot Coverflow */
+/* Always-On Continuous 3D Spring 7-Slot Coverflow */
 const cfSlotOffsets = [-3,-2,-1,0,1,2,3];
 const cfSlots = cfSlotOffsets.map(slot=>{
   const card = node('button',undefined,'cf-card'); card.type = 'button';
@@ -525,9 +616,9 @@ const cfSlots = cfSlotOffsets.map(slot=>{
   art.append(inner); scrim.append(meta,ttl); card.append(art,badge,scrim);
   card._inner = inner; card._badge = badge; card._meta = meta; card._title = ttl; card._slot = slot;
   card.onclick = ()=>{
-    if(cfDidDrag || !matches.length) return;
+    if(cfDidDrag || !cfItems.length) return;
     const center = Math.round(cfPos), curSlot = card._curSlot;
-    if(curSlot === 0) preview(matches[mod(center, matches.length)]);
+    if(curSlot === 0) preview(cfItems[mod(center, cfItems.length)]);
     else glideTo(center + curSlot);
   };
   $('cfStage').append(card);
@@ -545,11 +636,8 @@ function visibleSlotsFor(n){
 }
 
 function renderCoverflow(){
-  const n = matches.length;
-  const visible = showCf && n > 0 && !state;
-  $('cfWrap').hidden = !visible;
-  $('toggleCf').setAttribute('aria-pressed',String(showCf));
-  if(!visible) return;
+  const n = cfItems.length;
+  if(!n){ $('cfPos').textContent = '0 / 0'; return; }
   if(n === 1) cfPos = 0;
   const centerInt = Math.round(cfPos);
   const frac = cfPos - centerInt;
@@ -564,7 +652,7 @@ function renderCoverflow(){
     card.hidden = false;
     card._curSlot = slot;
     const idx = mod(centerInt + slot, n);
-    const f = matches[idx], grp = group(f.name);
+    const f = cfItems[idx], grp = group(f.name);
     const ext = (f.extension || f.name.split('.').pop()).toUpperCase();
     const d = slot - frac;
     const abs = Math.abs(d);
@@ -610,8 +698,8 @@ function startCfLoop(){
 }
 function tickCoverflow(now){
   cfRaf = 0;
-  const n = matches.length;
-  if(!showCf || n <= 1 || state){ renderCoverflow(); return; }
+  const n = cfItems.length;
+  if(n <= 1){ renderCoverflow(); return; }
   const dt = Math.min(48, Math.max(4, now - cfLastT));
   cfLastT = now;
   const dtScale = dt / 16.667;
@@ -623,7 +711,7 @@ function tickCoverflow(now){
   }
   if(cfAnim){
     const p = Math.min(1, (now - cfAnim.t0) / cfAnim.dur);
-    const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    const ease = 1 - Math.pow(1 - p, 3);
     cfPos = cfAnim.from + (cfAnim.to - cfAnim.from) * ease;
     if(p >= 1){
       cfPos = mod(cfAnim.to, n);
@@ -638,16 +726,17 @@ function tickCoverflow(now){
   }
   if(cfTarget === null){
     cfPos += cfVel * dtScale;
-    cfVel *= Math.pow(0.90, dtScale);
-    if(Math.abs(cfVel) < 0.042) cfTarget = Math.round(cfPos);
+    cfVel *= Math.pow(0.935, dtScale);
+    if(Math.abs(cfVel) < 0.036) cfTarget = Math.round(cfPos);
     renderCoverflow();
     cfRaf = requestAnimationFrame(tickCoverflow);
     return;
   }
+  /* Lively underdamped spring settle */
   const diff = cfTarget - cfPos;
-  cfVel = (cfVel + diff * 0.16 * dtScale) * Math.pow(0.72, dtScale);
+  cfVel = (cfVel + diff * 0.22 * dtScale) * Math.pow(0.76, dtScale);
   cfPos += cfVel * dtScale;
-  if(Math.abs(diff) < 0.0015 && Math.abs(cfVel) < 0.0015){
+  if(Math.abs(diff) < 0.002 && Math.abs(cfVel) < 0.002){
     cfPos = mod(cfTarget, n);
     cfTarget = null;
     cfVel = 0;
@@ -659,7 +748,7 @@ function tickCoverflow(now){
 }
 
 function glideTo(target){
-  const n = matches.length;
+  const n = cfItems.length;
   if(n <= 1) return;
   cfTarget = null;
   if(reduceMotion){
@@ -670,26 +759,25 @@ function glideTo(target){
     from: cfPos,
     to: target,
     t0: performance.now(),
-    dur: Math.min(440, 260 + Math.abs(target - cfPos) * 45)
+    dur: Math.min(340, 210 + Math.abs(target - cfPos) * 35)
   };
   cfVel = 0;
   startCfLoop();
 }
 function stepCf(delta){
-  if(matches.length <= 1) return;
+  if(cfItems.length <= 1) return;
   const anchor = cfAnim ? cfAnim.to : Math.round(cfPos);
   glideTo(anchor + delta);
 }
 $('cfPrev').onclick = ()=>stepCf(-1);
 $('cfNext').onclick = ()=>stepCf(1);
-$('toggleCf').onclick = ()=>{showCf = !showCf; if(!showCf) stopCfLoop(); renderCoverflow();};
 
 {
   let startX = 0, startY = 0, startPos = 0, lock = 0, ptrId = null;
   let pts = [];
-  function stepPx(){ const w = window.innerWidth; return w < 440 ? 64 : w < 640 ? 84 : 104; }
+  function stepPx(){ const w = window.innerWidth; return w < 440 ? 52 : w < 640 ? 68 : 84; }
   $('cfStage').addEventListener('pointerdown',e=>{
-    if(e.button !== 0 || matches.length <= 1) return;
+    if(e.button !== 0 || cfItems.length <= 1) return;
     ptrId = e.pointerId;
     startX = e.clientX; startY = e.clientY;
     startPos = cfPos;
@@ -701,17 +789,17 @@ $('toggleCf').onclick = ()=>{showCf = !showCf; if(!showCf) stopCfLoop(); renderC
     if(ptrId !== e.pointerId || lock === -1) return;
     const dx = e.clientX - startX, dy = e.clientY - startY;
     if(lock === 0){
-      if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if(Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
       if(Math.abs(dy) >= Math.abs(dx)){ lock = -1; return; }
       lock = 1; cfDragging = true; cfDidDrag = true;
       $('cfStage').classList.add('dragging');
       try{ $('cfStage').setPointerCapture(e.pointerId); }catch{}
       startCfLoop();
     }
-    cfPos = startPos - dx / stepPx();
+    cfPos = startPos - (dx / stepPx()) * 1.25;
     const now = performance.now();
     pts.push({pos: cfPos, t: now});
-    while(pts.length > 2 && now - pts[0].t > 90) pts.shift();
+    while(pts.length > 2 && now - pts[0].t > 95) pts.shift();
   });
   function endDrag(e){
     if(ptrId !== e.pointerId) return;
@@ -722,10 +810,10 @@ $('toggleCf').onclick = ()=>{showCf = !showCf; if(!showCf) stopCfLoop(); renderC
     const last = pts[pts.length - 1], first = pts[0];
     const dt = last && first ? Math.max(12, last.t - first.t) : 16;
     const rawVel = last && first ? (last.pos - first.pos) / dt * 16.667 : 0;
-    cfVel = Math.max(-1.85, Math.min(1.85, rawVel));
-    if(reduceMotion || Math.abs(cfVel) < 0.035){
-      if(reduceMotion){ cfPos = mod(Math.round(cfPos), matches.length); cfVel = 0; renderCoverflow(); }
-      else { cfTarget = Math.round(cfPos); cfVel *= 0.4; startCfLoop(); }
+    cfVel = Math.max(-2.4, Math.min(2.4, rawVel));
+    if(reduceMotion || Math.abs(cfVel) < 0.025){
+      if(reduceMotion){ cfPos = mod(Math.round(cfPos), cfItems.length); cfVel = 0; renderCoverflow(); }
+      else { cfTarget = Math.round(cfPos); cfVel *= 0.65; startCfLoop(); }
     }else{
       cfTarget = null;
       startCfLoop();
@@ -741,92 +829,84 @@ document.addEventListener('keydown',e=>{
   else if(e.key === 'ArrowRight') stepCf(1);
 });
 
-/* Static Recycled DOM Virtual List */
-function ensurePool(target){
-  while(pool.length < target){
-    const row = node('button',undefined,'card'); row.type = 'button';
-    const tile = node('span','','icon'), info = node('span',undefined,'info');
-    const ttl = node('span',undefined,'title'), meta = node('small',undefined,'meta');
-    info.append(ttl,meta);
-    row.append(tile,info,node('span','Preview','open'));
-    row._tile = tile; row._title = ttl; row._meta = meta; row._idx = -1; row._ver = -1;
-    row.onclick = ()=>{ const f = matches[row._idx]; if(f) preview(f); };
-    $('list').append(row);
-    pool.push(row);
+/* 5-Slot Quick-Access Pinnable Bar */
+function getQuickItems(){
+  const out = [], seen = new Set();
+  const pushUnique = f => {
+    if(!f) return;
+    const k = keyOf(f);
+    if(seen.has(k)) return;
+    seen.add(k);
+    out.push(f);
+  };
+  for(const f of pinned){ if(out.length >= MAX_QUICK) break; pushUnique(f); }
+  for(const list of [recent, matches, uploaded, samples]){
+    for(const f of list){ if(out.length >= MAX_QUICK) break; pushUnique(f); }
+    if(out.length >= MAX_QUICK) break;
   }
+  return out;
 }
-function renderWindow(){
-  rafPending = false;
-  if(state || !matches.length){
-    $('list').style.height = '0px';
-    for(const el of pool){ el.hidden = true; el._idx = -1; el._tile._reqId = ''; }
-    return;
-  }
-  const poolSize = Math.min(matches.length, Math.max(12, Math.ceil(window.innerHeight / STRIDE) + 6));
-  ensurePool(poolSize);
-  $('list').style.height = (matches.length * STRIDE - GAP) + 'px';
-  const top = $('list').getBoundingClientRect().top;
-  const visStart = Math.max(0, Math.floor((-top) / STRIDE) - 2);
-  const start = Math.min(visStart, Math.max(0, matches.length - poolSize));
-  const end = Math.min(matches.length, start + poolSize);
-  const activeSlots = new Set();
-  for(let idx = start; idx < end; idx++) activeSlots.add(idx % poolSize);
-  for(let s = 0; s < pool.length; s++){
-    if(s >= poolSize || !activeSlots.has(s)){ pool[s].hidden = true; pool[s]._idx = -1; pool[s]._tile._reqId = ''; }
-  }
-  let queued = false;
-  for(let idx = start; idx < end; idx++){
-    const el = pool[idx % poolSize];
-    el.hidden = false;
-    if(el._idx === idx && el._ver === drawVer) continue;
-    const f = matches[idx];
+function renderQuickAccess(){
+  const items = getQuickItems();
+  $('pinCount').textContent = pinned.length + ' / ' + MAX_QUICK + ' pinned';
+  $('list').replaceChildren();
+  for(const f of items){
+    const row = node('div',undefined,'card');
+    row.tabIndex = 0; row.setAttribute('role','button');
     const ext = (f.extension || f.name.split('.').pop()).toUpperCase();
-    el._idx = idx; el._ver = drawVer;
-    el.title = f.name;
-    el.style.transform = 'translate3d(0,' + (idx * STRIDE) + 'px,0)';
-    setTitle(el._title, f.name);
-    el._meta.textContent = [ext, f.folder].filter(Boolean).join(' · ');
-    el._tile.textContent = ext.slice(0,4);
-    requestThumb(el._tile, f);
-    queued = true;
+    const tile = node('span',ext.slice(0,4),'icon');
+    const info = node('span',undefined,'info');
+    const ttl = node('span',undefined,'title');
+    setTitle(ttl, f.name);
+    info.append(ttl, node('small',[ext, f.folder].filter(Boolean).join(' · '),'meta'));
+    const pBtn = node('button', isPinned(f) ? 'Unpin' : 'Pin', 'pin-btn');
+    pBtn.type = 'button';
+    pBtn.setAttribute('aria-pressed', String(isPinned(f)));
+    pBtn.onclick = e => { e.stopPropagation(); togglePin(f); };
+    row.onclick = () => preview(f);
+    row.onkeydown = e => { if(e.key==='Enter' || e.key===' '){ e.preventDefault(); preview(f); } };
+    row.append(tile, info, pBtn);
+    $('list').append(row);
+    requestThumb(tile, f);
   }
-  if(queued) scheduleThumbs();
+  scheduleThumbs();
 }
-function onScrollOrResize(){
-  if(rafPending) return;
-  rafPending = true;
-  requestAnimationFrame(renderWindow);
-}
-window.addEventListener('scroll', onScrollOrResize, {passive:true});
-window.addEventListener('resize', ()=>{ onScrollOrResize(); renderCoverflow(); }, {passive:true});
+
+window.addEventListener('resize', ()=>{ renderCoverflow(); }, {passive:true});
 
 function draw(){
   drawVer++;
   queue.length = 0;
   stopCfLoop();
-  cfPos = 0; cfVel = 0; cfTarget = null; cfAnim = null; cfDragging = false; cfLastPrewarm = -999;
   const source = base && !query ? recent : files;
   matches = source.filter(f=>category===names[0] || group(f.name)===category);
+  if(matches.length){
+    cfItems = matches.slice();
+    cfPos = 0; cfVel = 0; cfTarget = null; cfAnim = null; cfDragging = false; cfLastPrewarm = -999;
+  }else if(!cfItems.length){
+    cfItems = samples.slice();
+  }
   $('heading').textContent = base && !query ? 'Recently opened' : !base && !query ? 'Sample files' : 'Search results';
   $('count').textContent = state || !matches.length ? '' : matches.length + (matches.length === 1 ? ' item' : ' items');
-  $('message').textContent = state || (!matches.length ? (base && !query ? 'Search your Mesa files to get started.' : 'No matches in this category.') : '');
+  $('message').textContent = state || (!matches.length ? (base && !query ? 'Search your Mesa files to get started.' : 'No matches in this category — showing last carousel results.') : '');
   $('message').hidden = !$('message').textContent;
   for(const b of $('filters').children) b.setAttribute('aria-pressed',String(b.textContent===category));
   renderCoverflow();
-  renderWindow();
+  renderQuickAccess();
 }
 
 async function search(){
   searching?.abort(); cleanThumbs();
   query = $('q').value.trim(); files = []; state = '';
   if(!base){
+    const poolSrc = uploaded.length ? uploaded.concat(samples) : samples;
     const words = query ? query.toLowerCase().split(/\s+/) : [];
     files = words.length
-      ? samples.filter(f=>words.every(w=>(f.name+' '+f.folder+' '+f.sample).toLowerCase().includes(w)))
-      : samples.slice();
+      ? poolSrc.filter(f=>words.every(w=>(f.name+' '+f.folder+' '+(f.sample||'')).toLowerCase().includes(w)))
+      : poolSrc.slice();
     draw(); return;
   }
-  if(!query){draw();return;}
+  if(!query){ files = uploaded.slice(); draw(); return; }
   const ctl = new AbortController(); searching = ctl;
   const timer = setTimeout(()=>ctl.abort(),185000);
   state = 'Searching…';draw();
@@ -850,9 +930,29 @@ function resetViewer(){
 }
 async function preview(f){
   if(!f) return;
-  resetViewer(); $('vtitle').textContent=f.name; $('note').textContent=f.sample?'Sample preview':'Loading preview…';
+  resetViewer();
+  viewerItem = f;
+  updateViewerPin();
+  $('vtitle').textContent=f.name;
+  $('note').textContent=f.sample?'Sample preview':f.localFile?'Local upload preview':'Loading preview…';
   $('viewer').showModal();
   if(f.sample){$('body').append(node('pre',f.sample));return;}
+  if(f.localFile){
+    const mime=(f.mime||'').split(';')[0].toLowerCase();
+    const link=$('original');link.href=f.url;link.hidden=false;
+    let el;
+    if(/^image\/(jpeg|png|gif|webp|bmp)$/.test(mime)){el=node('img');el.alt=f.name;el.src=f.url;}
+    else if(mime==='application/pdf'){el=node('iframe');el.title=f.name;el.src=f.url;}
+    else if(/^(audio|video)\//.test(mime)){el=node(mime.split('/')[0]);el.controls=true;el.playsInline=true;el.preload='metadata';el.src=f.url;}
+    else if(/^(text\/|application\/(json|csv))/.test(mime) || /\.(txt|csv|md|sql|json)$/i.test(f.name)){
+      el=node('pre',await f.localFile.slice(0,131072).text());
+    }else{link.download=f.name;link.textContent='Download file';}
+    if(el) $('body').append(el);
+    $('note').textContent=el?.tagName==='PRE' && f.localFile.size>131072 ? 'Showing the first 128 KB.' : el ? '' : 'Download to open this format.';
+    recent=[f,...recent.filter(x=>keyOf(x)!==keyOf(f))].slice(0,8);
+    renderQuickAccess();
+    return;
+  }
   const ctl=new AbortController(); opening=ctl;
   const timer=setTimeout(()=>ctl.abort(),60000);
   try{
@@ -872,38 +972,46 @@ async function preview(f){
     if(el) $('body').append(el);
     $('note').textContent=el?.tagName==='PRE' && blob.size>131072 ? 'Showing the first 128 KB.' : el ? '' : 'Download to open this format.';
     recent=[f,...recent.filter(x=>x.name!==f.name || x.folder!==f.folder)].slice(0,8);
+    renderQuickAccess();
   }catch(e){
     if(opening===ctl) $('note').textContent=ctl.signal.aborted?'Preview timed out.':e.message;
   }finally{clearTimeout(timer);}
 }
 
-$('viewer').onclose=()=>{resetViewer();$('original').removeAttribute('download');$('original').textContent='Open original';};
+$('viewer').onclose=()=>{viewerItem=null;resetViewer();$('original').removeAttribute('download');$('original').textContent='Open original';};
 $('back').onclick=()=>$('viewer').close();
+$('viewerPin').onclick=()=>{ if(viewerItem) togglePin(viewerItem); };
+
 for(const name of names){
   const b=node('button',name,'chip'); b.type='button'; b.onclick=()=>{category=name;draw();};$('filters').append(b);
 }
-for(const button of $('suggestions').children){
-  if(button.id === 'stressBtn') continue;
-  button.onclick=()=>{$('q').value=button.dataset.query;category=names[0];search();};
-}
-$('stressBtn').onclick=()=>{
-  stressLoaded = !stressLoaded;
-  if(stressLoaded){
-    const cats = ['Wiring Diagram.pdf','Service Manual.pdf','Point Map Schema.csv','Unit Spec.txt'];
-    const units = ['RTU','AHU','Chiller','Boiler','VRF','Heat Pump'];
-    samples = Array.from({length:2000},(_,i)=>({
-      name:units[i%units.length]+'-'+String(i+1).padStart(4,'0')+' '+cats[i%cats.length],
-      folder:'Floor '+(1+(i%12))+' · Zone '+String.fromCharCode(65+(i%6)),
-      sample:'Record #'+(i+1)+'\nEquipment: '+units[i%units.length]+'-'+(i+1)+'\nRecycled DOM pool keeps memory constant.'
-    }));
-    $('stressBtn').textContent='↺ Reset 25 samples';
-  }else{
-    samples = baseSamples.slice();
-    const ic = node('span','⚡'); ic.setAttribute('aria-hidden','true');
-    $('stressBtn').replaceChildren(ic,' Demo 2,000 items');
-  }
-  $('q').value=''; category=names[0]; search();
+
+/* Upload Placeholder: Native Picker + Local Preview (hook Tailscale POST here later) */
+$('uploadBtn').onclick=()=>$('uploadInput').click();
+$('uploadInput').onchange=e=>{
+  const picked = Array.from(e.target.files || []);
+  e.target.value = '';
+  if(!picked.length) return;
+  const added = picked.map((file,i)=>({
+    id:'local-'+Date.now()+'-'+i,
+    name:file.name,
+    folder:'Uploaded file',
+    size:file.size,
+    mime:file.type || 'application/octet-stream',
+    localFile:file,
+    url:URL.createObjectURL(file)
+  }));
+  uploaded = added.concat(uploaded);
+  files = added.concat(files);
+  cfItems = added.concat(cfItems);
+  drawVer++;
+  cfPos = 0; cfVel = 0; cfTarget = null; cfAnim = null;
+  renderCoverflow();
+  renderQuickAccess();
+  preview(added[0]);
 };
+
+$('search').onclick=e=>{ if(!e.target.closest('button')) $('q').focus(); };
 $('search').onsubmit=e=>{e.preventDefault();$('q').blur();search();};
 $('q').oninput=()=>{if(!$('q').value){searching?.abort();searching=null;category=names[0];search();}};
 $('settings').onclick=()=>{
