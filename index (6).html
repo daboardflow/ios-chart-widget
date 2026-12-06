@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080e18">
+<title>Mesa · Technician Search</title>
+<style>
+:root {
+  color-scheme: dark;
+  --base: #080e18;
+  --ink: #f0f4fb;
+  --muted: #a9b8ce;
+  --yellow: #eaff54;
+  --line: #8baadc32;
+  --metal: linear-gradient(153deg, #253952, #152337 41%, #101a2a 78%, #18283d);
+  font: 15px/1.45 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 14% 0%, #284161 0, transparent 49%),
+    radial-gradient(ellipse at 84% 93%, #182d48 0, transparent 53%),
+    var(--base);
+  background-attachment: fixed;
+}
+button, input { font: inherit; }
+button { cursor: pointer; color: inherit; }
+button, a, input { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; }
+.shell { width: min(100% - 32px, 820px); margin: auto; }
+.bar { background: #0d1725c9; border-bottom: 1px solid var(--line); }
+.bar .shell { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 750; letter-spacing: -.045em; }
+.mark { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #89add784; border-radius: 10px; color: var(--yellow); background: linear-gradient(145deg, #42617f, #17283d 72%); box-shadow: inset 0 1px #ffffff55; }
+.mark svg { width: 20px; }
+.sub { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; }
+.mode, .chip, .close { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: #172438; }
+.mode { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: #8bb6ec; }
+.dot.live { background: var(--yellow); box-shadow: 0 0 8px #eaff5480; }
+main { padding: clamp(24px, 5vw, 48px) 0 40px; }
+h1, h2, p { margin: 0; }
+.hero { text-align: center; }
+.hero-emblem { position: relative; isolation: isolate; display: grid; place-items: center; width: 67px; height: 67px; margin: 0 auto 12px; }
+.hero-emblem::before, .hero-emblem::after {
+  content: "";
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #b5d7ff76;
+  border-radius: 11px;
+  background: linear-gradient(155deg, #809bb6, #28425f 44%, #112238 76%);
+  box-shadow: inset 0 1px #e2efffaf, 0 4px 16px #06101e90;
+  transform: rotate(45deg) translate(-5px, -5px);
+}
+.hero-emblem::before { z-index: -1; opacity: .58; transform: rotate(45deg) translate(6px, 6px); }
+.hero-emblem span { z-index: 1; width: 11px; height: 11px; border: 1px solid var(--yellow); transform: translateY(-7px) rotate(45deg); box-shadow: 0 0 11px #eaff5455; }
+h1 { font-size: clamp(29px, 5.6vw, 51px); line-height: 1.05; letter-spacing: -.055em; }
+.highlight { color: var(--yellow); }
+.intro { margin: 8px auto 17px; color: var(--muted); max-width: 44ch; }
+.search {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  margin: auto;
+  max-width: 640px;
+  padding: 10px 12px 11px;
+  text-align: left;
+  border: 1px solid #87addb70;
+  border-top-color: #bfdcffab;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 45% 0%, #42648d62, transparent 70%), var(--metal);
+  box-shadow: inset 0 1px #cde8ff48, 0 0 24px #5d94ce30, 0 15px 30px #03081065;
+}
+.search:focus-within { border-color: #cedff7; }
+.query-line { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
+.search svg { width: 19px; flex: none; color: #aac5e4; }
+.search input { width: 100%; min-width: 0; min-height: 45px; padding: 0; border: 0; color: inherit; background: none; outline: none; }
+.search input::placeholder { color: #afbed0; }
+.primary { min-height: 44px; padding: 0 14px; border: 1px solid #c9df7b; border-radius: 9px; background: linear-gradient(#eaff54, #c7dc51); box-shadow: inset 0 1px #f5ffc7aa; color: #171d0a; font-weight: 750; }
+.search-caption { align-self: center; color: #bccce1; font-size: 12px; }
+.suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 0 0; }
+.prompt { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #122034be; color: #dbe7f6; font-size: 12px; }
+.prompt span { color: var(--yellow); padding-right: 4px; }
+.results-panel { margin-top: 24px; padding-top: 13px; border-top: 1px solid var(--line); }
+.heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.heading h2 { font-size: 16px; }
+.hint { color: var(--yellow); font-size: 12px; }
+.filters { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 9px; }
+.chip { padding: 0 9px; color: #d5e1f0; font-size: 12px; background: transparent; border-color: transparent; }
+.chip[aria-pressed=true] { background: #263850; border-color: #86a5ca58; color: var(--yellow); box-shadow: inset 0 1px #d7edff25; }
+.list { display: grid; gap: 6px; }
+.card { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 7px 8px; border: 1px solid var(--line); border-top-color: #9fbee273; border-radius: 10px; background: var(--metal); box-shadow: inset 0 1px #c5dfff1b; }
+.icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #a9ceff35; border-radius: 8px; background: linear-gradient(145deg, #466585, #1c304a 72%); color: #d8e8ff; }
+.icon svg { width: 18px; }
+.title { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.meta, .sheet p { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.open { display: inline-grid; place-items: center; min-height: 44px; padding: 0 8px; color: #e4efff; text-decoration: none; font-size: 13px; font-weight: 650; border: 1px solid var(--line); border-radius: 8px; background: #0d17264d; white-space: nowrap; }
+.open:hover, .prompt:hover, .chip:hover, .mode:hover { border-color: #a2bfe4; color: var(--yellow); }
+.message { padding: 15px; border: 1px solid var(--line); border-radius: 10px; color: #dbe7f6; overflow-wrap: anywhere; }
+dialog { width: min(calc(100% - 32px), 470px); padding: 18px; border: 1px solid #87addb70; border-radius: 16px; color: inherit; background: var(--metal); box-shadow: 0 16px 40px #0008; }
+dialog::backdrop { background: #040811c9; }
+.sheet h2 { margin-bottom: 8px; font-size: 19px; }
+.sheet p { margin-bottom: 12px; }
+.sheet label { display: block; margin-bottom: 6px; font-size: 13px; }
+.sheet input { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--base); color: inherit; }
+.actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+.error { color: #ffd494 !important; }
+.preview { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 390px) {
+  .shell { width: calc(100% - 24px); }
+  .prompt { padding-inline: 7px; }
+  .chip { padding-inline: 6px; }
+  .card { gap: 7px; }
+}
+
+[hidden] { display: none !important; }
+#error:empty { display: none; }
+button.card { width: 100%; text-align: left; color: inherit; }
+.card .meta, .card .title { display: block; }
+.card .icon { overflow: hidden; font: 700 10px system-ui; }
+.icon img { width: 100%; height: 100%; object-fit: cover; }
+.card mark { background: transparent; color: var(--yellow); }
+#more { margin-top: 8px; }
+#viewer { width: min(95vw, 880px); max-height: 94dvh; }
+.viewer-tools { display: flex; justify-content: space-between; gap: 8px; }
+#vtitle { margin: 12px 0; overflow-wrap: anywhere; }
+#body img, #body video, #body audio { max-width: 100%; display: block; margin: auto; }
+#body iframe { width: 100%; height: 72dvh; border: 0; background: white; }
+#body pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  #viewer { inset: 0; margin: 0; width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+}
+</style>
+</head>
+<body>
+<header class="bar"><div class="shell">
+<div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 18 6-11 3 5 3-5 6 11H3Z"/><path d="m8 18 4-6 4 6"/></svg></span>Mesa <span class="sub">/ Technician</span></div>
+<button class="mode" id="settings" type="button"><span class="dot" aria-hidden="true"></span><span id="modeLabel">Demo mode</span></button>
+</div></header>
+<main class="shell">
+<section class="hero" aria-labelledby="searchTitle">
+<div class="hero-emblem" aria-hidden="true"><span></span></div>
+<h1 id="searchTitle">Find a <span class="highlight">field document</span></h1>
+<p class="intro">Search by equipment, model, or what you need to look up.</p>
+<form class="search" role="search" id="search">
+<div class="query-line">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+<input id="q" maxlength="500" type="search" aria-label="Search field documents" placeholder="Try rooftop unit wiring" autocomplete="off" enterkeyhint="search">
+</div>
+<span class="search-caption">Search Mesa’s document index</span>
+<button class="primary" type="submit">Search</button>
+</form>
+<div class="suggestions" id="suggestions" role="group" aria-label="Suggested searches">
+<button class="prompt" type="button" data-query="rooftop wiring"><span aria-hidden="true">↗</span> Rooftop wiring</button>
+<button class="prompt" type="button" data-query="air handler manual"><span aria-hidden="true">↗</span> Air handler manual</button>
+<button class="prompt" type="button" data-query="controls schema"><span aria-hidden="true">↗</span> Controls schema</button>
+</div>
+</section>
+<section class="results-panel" aria-labelledby="heading">
+<div class="heading"><h2 id="heading">Sample files</h2><span class="hint" id="count" role="status"></span></div>
+<nav class="filters" aria-label="File types" id="filters"></nav>
+<p class="message" id="message" role="status" hidden></p>
+<div class="list" id="list" aria-busy="false"></div>
+<button class="open" id="more" hidden>Show more</button>
+</section>
+</main>
+<dialog id="connection" aria-labelledby="connectionTitle"><form class="sheet" id="save">
+<h2 id="connectionTitle">Mesa connection</h2>
+<p>Use the HTTPS address of the Mesa search service on your PC. Your phone must be able to reach it over Tailscale.</p>
+<label for="endpoint">Mesa service URL</label>
+<input id="endpoint" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://mesa.example.ts.net">
+<label for="secret">Mesa browser token</label>
+<input id="secret" type="password" autocomplete="off" spellcheck="false" required>
+<p id="error" class="error" role="alert"></p>
+<div class="actions"><button class="close" type="button" id="demo">Use demo</button><button class="close" type="button" id="cancel">Cancel</button><button class="primary" type="submit">Save &amp; search</button></div>
+</form></dialog>
+<dialog id="viewer" aria-labelledby="vtitle"><div class="viewer-tools"><button class="close" id="back">← Results</button><a class="open" id="original" target="_blank" rel="noopener noreferrer" hidden>Open original</a></div>
+<h2 id="vtitle"></h2><p id="note" role="status"></p><div id="body"></div></dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const names = ['All files','Diagrams','Manuals','Schemas','Other files'];
+const samples = [
+  {name:'RTU-03 Wiring Diagram.pdf',folder:'Rooftop wiring',sample:'Equipment: RTU-03\nDocument: Electrical wiring diagram'},
+  {name:'Air Handler Service Manual.pdf',folder:'Air handler manuals',sample:'Equipment: AHU-02\nDocument: Service manual'},
+  {name:'Controls Point Map.csv',folder:'Controls schema',sample:'Point,Type\nSupply Air Temperature,Analog Input\nFan Status,Binary Input'}
+];
+const urlKey = 'mesa.service.url.v1', sessionKey = 'mesa.browser.connection';
+let base = '', token = '', category = names[0], query = '', files = [], recent = [];
+let limit = 20, searching, opening, previewURL, observer, state = '';
+const thumbs = new Map();
+function node(tag,text,cls){
+  const el = document.createElement(tag);
+  if(text !== undefined) el.textContent = text;
+  if(cls) el.className = cls;
+  return el;
+}
+function serviceURL(value){
+  const u = new URL(value);
+  if(u.protocol !== 'https:' || u.username || u.password || u.search || u.hash) throw Error();
+  u.pathname = u.pathname.replace(/\/*$/,'/');
+  return u.href;
+}
+try{
+  const saved = JSON.parse(sessionStorage.getItem(sessionKey));
+  if(saved?.token && saved.url === localStorage.getItem(urlKey)){
+    base = serviceURL(saved.url); token = saved.token;
+  }
+}catch{}
+function mode(text){ $('modeLabel').textContent = base ? text : 'Demo mode'; $('settings').querySelector('.dot').classList.toggle('live', Boolean(base) && text==='Connected'); }
+function group(name){
+  if(/schema|point[- _]?map|\.(sql|csv)$/i.test(name)) return 'Schemas';
+  if(/diagram|wiring|schematic/i.test(name)) return 'Diagrams';
+  if(/manual|handbook/i.test(name)) return 'Manuals';
+  return 'Other files';
+}
+async function api(route,params,signal){
+  const u = new URL(route,base); u.search = new URLSearchParams(params);
+  const r = await fetch(u,{headers:{'X-Mesa-Token':token},signal,cache:'no-store',redirect:'error'});
+  if(!r.ok){
+    if(r.status === 401){mode('Check token');throw Error('Check the browser token in Connection.');}
+    if(r.status === 415) throw Error('This file type is unavailable through this Mesa server.');
+    throw Error((await r.json().catch(()=>({}))).error || 'Mesa returned HTTP '+r.status);
+  }
+  return r;
+}
+function cleanThumbs(){
+  observer?.disconnect();
+  for(const item of thumbs.values()){item.controller.abort();if(item.url) URL.revokeObjectURL(item.url);}
+  thumbs.clear();
+}
+async function thumbnail(tile){
+  const id = tile.dataset.id;
+  let item = thumbs.get(id);
+  if(!item){
+    item = {controller:new AbortController()}; thumbs.set(id,item);
+    item.ready = (async()=>{
+      const r = await api('api/file',{id},item.controller.signal);
+      const blob = await r.blob();
+      if(!item.controller.signal.aborted && /^image\/(jpeg|png|webp|gif|bmp)$/i.test(blob.type))
+        item.url = URL.createObjectURL(blob);
+    })().catch(()=>{});
+  }
+  await item.ready;
+  if(item.url && tile.isConnected){
+    const img = node('img'); img.alt = ''; img.src = item.url; tile.replaceChildren(img);
+  }
+}
+function title(name){
+  const el = node('span',undefined,'title');
+  const pos = query ? name.toLowerCase().indexOf(query.toLowerCase()) : -1;
+  if(pos < 0) el.textContent = name;
+  else el.append(name.slice(0,pos),node('mark',name.slice(pos,pos+query.length)),name.slice(pos+query.length));
+  return el;
+}
+function draw(){
+  observer?.disconnect();
+  const source = base && !query ? recent : files;
+  const matches = source.filter(f=>category===names[0] || group(f.name)===category);
+  const shown = matches.slice(0,limit);
+  $('heading').textContent = base && !query ? 'Recently opened' : !base && !query ? 'Sample files' : 'Search results';
+  $('count').textContent = state || !matches.length ? '' : shown.length+' of '+matches.length;
+  $('more').hidden = !!state || matches.length<=limit;
+  $('message').textContent = state || (!matches.length ? (base && !query ? 'Search your Mesa files to get started.' : 'No matches in this category.') : '');
+  $('message').hidden = !$('message').textContent;
+  $('list').replaceChildren();
+  for(const b of $('filters').children) b.setAttribute('aria-pressed',String(b.textContent===category));
+  if(state) return;
+  for(const f of shown){
+    const row = node('button',undefined,'card');
+    const ext = (f.extension || f.name.split('.').pop()).toUpperCase();
+    const tile = node('span',ext,'icon'), info = node('span',undefined,'info');
+    info.append(title(f.name),node('small',[ext,f.folder].filter(Boolean).join(' · '),'meta'));
+    row.append(tile,info,node('span','Preview','open')); row.onclick = ()=>preview(f);
+    $('list').append(row);
+    if(observer && f.id && f.size>0 && f.size<=512000 && /^image\/(jpeg|png|gif|webp|bmp)$/i.test(f.mime)){
+      tile.dataset.id = f.id; observer.observe(tile);
+    }
+  }
+}
+if('IntersectionObserver' in window) observer = new IntersectionObserver(entries=>{
+  for(const e of entries) if(e.isIntersecting){observer.unobserve(e.target);thumbnail(e.target);}
+});
+async function search(){
+  searching?.abort(); cleanThumbs(); limit = 20;
+  query = $('q').value.trim(); files = []; state = '';
+  if(!base){
+    const words = query.toLowerCase().split(/\s+/);
+    files = samples.filter(f=>words.every(w=>(f.name+' '+f.folder+' '+f.sample).toLowerCase().includes(w)));
+    draw(); return;
+  }
+  if(!query){draw();return;}
+  const ctl = new AbortController(); searching = ctl;
+  const timer = setTimeout(()=>ctl.abort(),185000);
+  state = 'Searching…';draw();
+  try{
+    const data = await (await api('api/search',{q:query},ctl.signal)).json();
+    if(searching!==ctl || ctl.signal.aborted) return;
+    if(!Array.isArray(data.items)) throw Error('Unexpected response from Mesa.');
+    files = data.items.filter(f=>typeof f.id==='string' && typeof f.name==='string');
+    state = '';mode('Connected');
+  }catch(e){
+    if(searching!==ctl) return;
+    state = ctl.signal.aborted ? 'Search timed out.' : e instanceof TypeError ? 'Could not reach Mesa. Check the connection.' : e.message;
+    if(e instanceof TypeError) mode('Check connection');
+  }finally{clearTimeout(timer);if(searching===ctl){searching=null;draw();}}
+}
+function resetViewer(){
+  opening?.abort(); opening=null; $('body').replaceChildren();
+  $('original').hidden=true; $('original').removeAttribute('href');
+  if(previewURL) URL.revokeObjectURL(previewURL); previewURL=null;
+}
+async function preview(f){
+  resetViewer(); $('vtitle').textContent=f.name; $('note').textContent=f.sample?'Sample preview':'Loading preview…';
+  $('viewer').showModal();
+  if(f.sample){$('body').append(node('pre',f.sample));return;}
+  const ctl=new AbortController(); opening=ctl;
+  const timer=setTimeout(()=>ctl.abort(),60000);
+  try{
+    const blob=await (await api('api/file',{id:f.id},ctl.signal)).blob();
+    if(opening!==ctl || ctl.signal.aborted) return;
+    const mime=blob.type.split(';')[0].toLowerCase();
+    const url=URL.createObjectURL(blob);previewURL=url;
+    const link=$('original');link.href=url;link.hidden=false;
+    let el;
+    if(/^image\/(jpeg|png|gif|webp|bmp)$/.test(mime)){el=node('img');el.alt=f.name;el.src=url;}
+    else if(mime==='application/pdf'){el=node('iframe');el.title=f.name;el.src=url;}
+    else if(/^(audio|video)\//.test(mime)){el=node(mime.split('/')[0]);el.controls=true;el.playsInline=true;el.src=url;}
+    else if(['text/plain','text/csv','text/markdown'].includes(mime)){
+      el=node('pre',await blob.slice(0,131072).text());
+    }else{link.download=f.name;link.textContent='Download file';}
+    if(opening!==ctl) return;
+    if(el) $('body').append(el);
+    $('note').textContent=el?.tagName==='PRE' && blob.size>131072 ? 'Showing the first 128 KB.' : el ? '' : 'Download to open this format.';
+    recent=[f,...recent.filter(x=>x.name!==f.name || x.folder!==f.folder)].slice(0,8);
+  }catch(e){
+    if(opening===ctl) $('note').textContent=ctl.signal.aborted?'Preview timed out.':e.message;
+  }finally{clearTimeout(timer);}
+}
+$('viewer').onclose=()=>{resetViewer();$('original').removeAttribute('download');$('original').textContent='Open original';};
+$('back').onclick=()=>$('viewer').close();
+for(const name of names){
+  const b=node('button',name,'chip'); b.onclick=()=>{category=name;limit=20;draw();};$('filters').append(b);
+}
+for(const button of $('suggestions').children){
+  button.onclick=()=>{$('q').value=button.dataset.query;category=names[0];search();};
+}
+$('more').onclick=()=>{limit+=20;draw();};
+$('search').onsubmit=e=>{e.preventDefault();$('q').blur();search();};
+$('q').oninput=()=>{if(!$('q').value){searching?.abort();searching=null;category=names[0];search();}};
+$('settings').onclick=()=>{
+  $('endpoint').value=base;
+  try{if(!base) $('endpoint').value=localStorage.getItem(urlKey)||'';}catch{}
+  $('secret').value=token;$('error').textContent='';$('connection').showModal();
+};
+function connect(url,value){
+  searching?.abort();searching=null;base=url;token=value;recent=[];category=names[0];
+  try{
+    if(base){localStorage.setItem(urlKey,base);sessionStorage.setItem(sessionKey,JSON.stringify({url:base,token}));}
+    else{localStorage.removeItem(urlKey);sessionStorage.removeItem(sessionKey);}
+  }catch{}
+  $('connection').close();mode('Configured');search();
+}
+$('save').onsubmit=e=>{
+  e.preventDefault();
+  let url;try{url=serviceURL($('endpoint').value);}catch{$('error').textContent='Enter a valid HTTPS service URL.';return;}
+  const value=$('secret').value.trim();
+  if(!/^[!-~]+$/.test(value)){$('error').textContent='Enter the Mesa browser token.';return;}
+  connect(url,value);
+};
+$('cancel').onclick=()=>$('connection').close();$('demo').onclick=()=>connect('','');
+mode('Configured');search();
+</script></body></html>
