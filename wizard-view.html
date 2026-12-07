@@ -860,4 +860,253 @@
       if (!base) {
         const poolSrc = uploaded.length ? uploaded.concat(samples) : samples;
         const words = query ? query.toLowerCase().split(/\s+/) : [];
-        files =
+        files = words.length ? poolSrc.filter(f => words.every(w => (f.name + ' ' + f.folder + ' ' + (f.sample || '')).toLowerCase().includes(w))) : poolSrc.slice();
+        draw();
+        return;
+      }
+      if (!query) {
+        files = uploaded.slice();
+        draw();
+        return;
+      }
+      const ctl = new AbortController();
+      searching = ctl;
+      const timer = setTimeout(() => ctl.abort(), 185000);
+      state = 'Searching…';
+      draw();
+      try {
+        const data = await (await api('api/search', { q: query }, ctl.signal)).json();
+        if (searching !== ctl || ctl.signal.aborted) return;
+        if (!Array.isArray(data.items)) throw Error('Unexpected response from Mesa.');
+        files = data.items.filter(f => typeof f.id === 'string' && typeof f.name === 'string');
+        state = '';
+        mode('Connected');
+      } catch (e) {
+        if (searching !== ctl) return;
+        if (ctl.signal.aborted) {
+          state = 'Search timed out.';
+        } else if (e.name === 'TypeError' && navigator.onLine === false) {
+          state = 'Could not reach Mesa. Check the connection.';
+          mode('Check connection');
+        } else if (e.name === 'TypeError' && /fetch|network/i.test(e.message || '')) {
+          state = 'Could not reach Mesa. Check the connection.';
+          mode('Check connection');
+        } else {
+          state = e.message || 'Search failed.';
+        }
+      } finally {
+        clearTimeout(timer);
+        if (searching === ctl) {
+          searching = null;
+          draw();
+        }
+      }
+    }
+
+    function resetViewer() {
+      opening?.abort();
+      opening = null;
+      $('body').replaceChildren();
+      $('original').hidden = true;
+      $('original').removeAttribute('href');
+      if (previewURL) URL.revokeObjectURL(previewURL);
+      previewURL = null;
+    }
+
+    async function preview(f) {
+      if (!f) return;
+      resetViewer();
+      viewerItem = f;
+      updateViewerPin();
+      $('vtitle').textContent = f.name;
+      $('note').textContent = f.sample ? 'Sample preview' : f.localFile ? 'Local upload preview' : 'Loading preview…';
+      $('viewer').showModal();
+      if (f.sample) {
+        $('body').append(node('pre', f.sample));
+        return;
+      }
+      if (f.localFile) {
+        const mime = (f.mime || '').split(';')[0].toLowerCase();
+        const link = $('original');
+        link.href = f.url;
+        link.hidden = false;
+        let el;
+        if (/^image\/(jpeg|png|gif|webp|bmp)$/i.test(mime)) {
+          el = node('img');
+          el.alt = f.name;
+          el.src = f.url;
+        } else if (mime === 'application/pdf') {
+          el = node('iframe');
+          el.title = f.name;
+          el.src = f.url;
+        } else if (/^(audio|video)\//i.test(mime)) {
+          el = node(mime.split('/')[0]);
+          el.controls = true;
+          el.playsInline = true;
+          el.preload = 'metadata';
+          el.src = f.url;
+        } else if (/^(text\/|application\/(json|csv))/i.test(mime) || /\.(txt|csv|md|sql|json)$/i.test(f.name)) {
+          el = node('pre', await f.localFile.slice(0, 131072).text());
+        } else {
+          link.download = f.name;
+          link.textContent = 'Download file';
+        }
+        if (el) $('body').append(el);
+        $('note').textContent = el?.tagName === 'PRE' && f.localFile.size > 131072 ? 'Showing the first 128 KB.' : el ? '' : 'Download to open this format.';
+        recent = [f, ...recent.filter(x => keyOf(x) !== keyOf(f))].slice(0, 8);
+        renderQuickAccess();
+        return;
+      }
+      const ctl = new AbortController();
+      opening = ctl;
+      const timer = setTimeout(() => ctl.abort(), 60000);
+      try {
+        const blob = await (await api('api/file', { id: f.id }, ctl.signal)).blob();
+        if (opening !== ctl || ctl.signal.aborted) return;
+        const mime = blob.type.split(';')[0].toLowerCase();
+        const url = URL.createObjectURL(blob);
+        previewURL = url;
+        const link = $('original');
+        link.href = url;
+        link.hidden = false;
+        let el;
+        if (/^image\/(jpeg|png|gif|webp|bmp)$/i.test(mime)) {
+          el = node('img');
+          el.alt = f.name;
+          el.src = url;
+        } else if (mime === 'application/pdf') {
+          el = node('iframe');
+          el.title = f.name;
+          el.src = url;
+        } else if (/^(audio|video)\//i.test(mime)) {
+          el = node(mime.split('/')[0]);
+          el.controls = true;
+          el.playsInline = true;
+          el.preload = 'metadata';
+          el.src = url;
+        } else if (['text/plain', 'text/csv', 'text/markdown'].includes(mime)) {
+          el = node('pre', await blob.slice(0, 131072).text());
+        } else {
+          link.download = f.name;
+          link.textContent = 'Download file';
+        }
+        if (opening !== ctl) return;
+        if (el) $('body').append(el);
+        $('note').textContent = el?.tagName === 'PRE' && blob.size > 131072 ? 'Showing the first 128 KB.' : el ? '' : 'Download to open this format.';
+        recent = [f, ...recent.filter(x => x.name !== f.name || x.folder !== f.folder)].slice(0, 8);
+        renderQuickAccess();
+      } catch (e) {
+        if (opening === ctl) $('note').textContent = ctl.signal.aborted ? 'Preview timed out.' : e.message;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    $('viewer').onclose = () => {
+      viewerItem = null;
+      resetViewer();
+      $('original').removeAttribute('download');
+      $('original').textContent = 'Open original';
+    };
+    $('back').onclick = () => $('viewer').close();
+    $('viewerPin').onclick = () => { if (viewerItem) togglePin(viewerItem); };
+
+    for (const name of names) {
+      const b = node('button', name, 'chip');
+      b.type = 'button';
+      b.onclick = () => { category = name; draw(); };
+      $('filters').append(b);
+    }
+
+    /* Upload Placeholder: Native Picker + Local Preview (hook Tailscale POST here later) */
+    $('uploadBtn').onclick = () => $('uploadInput').click();
+    $('uploadInput').onchange = e => {
+      const picked = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!picked.length) return;
+      const added = picked.map((file, i) => ({
+        id: 'local-' + Date.now() + '-' + i,
+        name: file.name,
+        folder: 'Uploaded file',
+        size: file.size,
+        mime: file.type || 'application/octet-stream',
+        localFile: file,
+        url: URL.createObjectURL(file)
+      }));
+      uploaded = added.concat(uploaded);
+      files = added.concat(files);
+      cfItems = added.concat(cfItems);
+      drawVer++;
+      cfPos = 0;
+      cfVel = 0;
+      cfTarget = null;
+      cfAnim = null;
+      renderCoverflow();
+      renderQuickAccess();
+      preview(added[0]);
+    };
+
+    $('search').onclick = e => { if (!e.target.closest('button')) $('q').focus(); };
+    $('search').onsubmit = e => { e.preventDefault(); $('q').blur(); search(); };
+    $('q').oninput = () => {
+      if (!$('q').value) {
+        searching?.abort();
+        searching = null;
+        category = names[0];
+        search();
+      }
+    };
+
+    $('settings').onclick = () => {
+      $('endpoint').value = base;
+      try { if (!base) $('endpoint').value = localStorage.getItem(urlKey) || ''; } catch {}
+      $('secret').value = token;
+      $('error').textContent = '';
+      $('connection').showModal();
+    };
+
+    function connect(url, value) {
+      searching?.abort();
+      searching = null;
+      base = url;
+      token = value;
+      recent = [];
+      category = names[0];
+      try {
+        if (base) {
+          localStorage.setItem(urlKey, base);
+          sessionStorage.setItem(sessionKey, JSON.stringify({ url: base, token }));
+        } else {
+          localStorage.removeItem(urlKey);
+          sessionStorage.removeItem(sessionKey);
+        }
+      } catch {}
+      $('connection').close();
+      mode('Configured');
+      search();
+    }
+
+    $('save').onsubmit = e => {
+      e.preventDefault();
+      let url;
+      try {
+        url = serviceURL($('endpoint').value);
+      } catch {
+        $('error').textContent = 'Enter a valid HTTPS service URL.';
+        return;
+      }
+      const value = $('secret').value.trim();
+      if (!/^[!-~]+$/.test(value)) {
+        $('error').textContent = 'Enter the Mesa browser token.';
+        return;
+      }
+      connect(url, value);
+    };
+
+    $('cancel').onclick = () => $('connection').close();
+    $('demo').onclick = () => connect('', '');
+    mode('Configured');
+    search();
+  </script>
+</body>
+</html>
