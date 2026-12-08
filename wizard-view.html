@@ -428,13 +428,13 @@ function node(tag,text,cls){
   return el;
 }
 function serviceURL(value){
-  const u = new URL(value);
+  const u = new URL(String(value || '').trim());
   if(u.protocol !== 'https:' || u.username || u.password || u.search || u.hash) throw Error();
   u.pathname = u.pathname.replace(/\/+$/,'/');
   return u.href;
 }
 try{
-  const saved = JSON.parse(sessionStorage.getItem(sessionKey));
+  const saved = JSON.parse(sessionStorage.getItem(sessionKey) || localStorage.getItem(sessionKey));
   if(saved && saved.token && saved.url === localStorage.getItem(urlKey)){
     base = serviceURL(saved.url); token = saved.token;
   }
@@ -961,7 +961,7 @@ async function search(){
     if(searching!==ctl) return;
     if(ctl.signal.aborted){
       state = 'Search timed out.';
-    }else if(e instanceof TypeError && (navigator.onLine === false || /fetch|network/i.test(e.message || ''))){
+    }else if(e instanceof TypeError){
       state = 'Could not reach Mesa. Check the connection.';
       mode('Check connection');
     }else{
@@ -1084,8 +1084,16 @@ function connect(url,value){
   if(searching) searching.abort();
   searching=null;base=url;token=value;recent=[];category=names[0];
   try{
-    if(base){localStorage.setItem(urlKey,base);sessionStorage.setItem(sessionKey,JSON.stringify({url:base,token}));}
-    else{localStorage.removeItem(urlKey);sessionStorage.removeItem(sessionKey);}
+    if(base){
+      const payload = JSON.stringify({url:base,token});
+      localStorage.setItem(urlKey,base);
+      sessionStorage.setItem(sessionKey,payload);
+      localStorage.setItem(sessionKey,payload);
+    }else{
+      localStorage.removeItem(urlKey);
+      sessionStorage.removeItem(sessionKey);
+      localStorage.removeItem(sessionKey);
+    }
   }catch{}
   $('connection').close();mode('Configured');search();
 }
@@ -1098,4 +1106,6 @@ $('save').onsubmit=e=>{
 };
 $('cancel').onclick=()=>$('connection').close();$('demo').onclick=()=>connect('','');
 mode('Configured');search();
-</script></body></html>
+</script>
+</body>
+</html>
