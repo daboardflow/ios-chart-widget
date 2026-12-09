@@ -100,6 +100,13 @@
       display: flex;
     }
 
+    /* Single-line toggle (SHOW_EMBED_CODE_UI) to hide the "Overlay & Embed" button & code modal */
+    html.hide-embed-ui #openEmbedBtn,
+    html.hide-embed-ui #openEmbedBtn + .band-sep,
+    html.hide-embed-ui #embedDialog {
+      display: none !important;
+    }
+
     .num {
       font-variant-numeric: lining-nums tabular-nums;
     }
@@ -961,6 +968,10 @@
 </head>
 <body>
   <script>
+    const SHOW_EMBED_CODE_UI = false; // Change to true to show the "Overlay & Embed" button and code snippets modal
+    if (!SHOW_EMBED_CODE_UI) {
+      document.documentElement.classList.add('hide-embed-ui');
+    }
     if (new URLSearchParams(window.location.search).get('embed') === '1') {
       document.documentElement.classList.add('embed-html');
       document.body.classList.add('is-embed');
@@ -3038,7 +3049,9 @@ if (typeof window !== 'undefined') {
 
     // Modals: API Key & Embed Code
     openKeyBtn?.addEventListener('click', () => keyDialog?.showModal());
-    openEmbedBtn?.addEventListener('click', () => embedDialog?.showModal());
+    openEmbedBtn?.addEventListener('click', () => {
+      if (!document.documentElement.classList.contains('hide-embed-ui')) embedDialog?.showModal();
+    });
     for (const btn of document.querySelectorAll('[data-close-dialog]')) {
       btn.addEventListener('click', () => {
         document.getElementById(btn.getAttribute('data-close-dialog'))?.close();
