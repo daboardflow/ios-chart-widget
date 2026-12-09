@@ -1,0 +1,3128 @@
+<!DOCTYPE html>
+<!--
+  Mesa / Sphere (Single-File Standalone Export — sphere-widget.js & Logo Inlined)
+  Separate standalone HTML page preserving /index.html untouched.
+  Supports:
+  1. Full dark-mode Arizona Document Analyzer (Three.js 3D orb + 2-column coverage/insights + bottom prompt dock)
+  2. Toggleable Voice-to-Text (16kHz AudioWorklet -> cursor-aware insertion) & Two-Way Live Audio (24kHz gapless playback + barge-in)
+  3. Transparent ?embed=1 iframe overlay mode with postMessage delegation to an existing Gemini + MCP host proxy
+-->
+<html lang="en-US">
+<head>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://esm.sh/three@0.187.0",
+      "three/examples/jsm/": "https://esm.sh/three@0.187.0/examples/jsm/",
+      "@google/genai": "https://esm.sh/@google/genai@^2.32.0"
+    }
+  }
+  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B0F17">
+  <title>Mesa / Sphere – Intelligent Arizona Document Analyzer</title>
+  <meta name="description" content="Mesa / Sphere combines an audio-reactive Three.js 3D analyzer orb, Voice-to-Text dictation, Live Audio streaming, and Arizona financial document retrieval.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0B0F17;
+      --bg-raised: #121826;
+      --bg-band: #141926;
+      --bg-hover: #182033;
+      --ink: #F8FAFC;
+      --ink-2: #CBD5E1;
+      --ink-3: #94A3B8;
+      --rule: #232D42;
+      --rule-strong: #33415C;
+      --indigo: #5444EB;
+      --indigo-hover: #6355F0;
+      --indigo-tint: rgba(84, 68, 235, 0.16);
+      --emerald: #10B981;
+      --emerald-deep: #047857;
+      --lime: #D2F83B;
+      --sky: #38BDF8;
+      --danger: #F87171;
+      --font-sans: "Geist", "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --outer-margin: clamp(16px, 4vw, 56px);
+      --container-max: 1440px;
+      --ease-std: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.55;
+      letter-spacing: 0.008em;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: clip;
+    }
+
+    /* Architectural dot-grid backdrop inspired by Smart_Analyzer layout */
+    body:not(.is-embed) {
+      background-color: var(--bg);
+      background-image: radial-gradient(circle, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Transparent overlay mode (?embed=1) */
+    html.embed-html,
+    body.is-embed {
+      background: transparent !important;
+      background-image: none !important;
+      overflow: hidden;
+      min-height: 100vh;
+    }
+
+    body.is-embed .band,
+    body.is-embed .cards-stage,
+    body.is-embed .hero-copy,
+    body.is-embed .dock-wrap,
+    body.is-embed .response-stage {
+      display: none !important;
+    }
+
+    body.is-embed .embed-stage {
+      display: flex;
+    }
+
+    .num {
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--lime);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Fixed 40px Top Band (Dark-mode match to /index.html) */
+    .band {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 40px;
+      background: var(--bg-band);
+      border-bottom: 1px solid var(--rule);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+    }
+
+    .band-inner {
+      width: 100%;
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: 0 var(--outer-margin);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      height: 100%;
+    }
+
+    .logotype {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .mesa-icon-frame {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      overflow: hidden;
+      background: #162336;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      flex-shrink: 0;
+    }
+
+    .mesa-icon-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 1.5% 50%;
+      display: block;
+      transform: scale(1.06);
+    }
+
+    .mesa-icon-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: var(--lime);
+    }
+
+    .mesa-icon-frame.is-fallback .mesa-icon-img {
+      display: none;
+    }
+
+    .mesa-icon-frame.is-fallback .mesa-icon-fallback {
+      display: flex;
+    }
+
+    .logotype-brand {
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .logotype-slash {
+      margin: 0 0.34em;
+      opacity: 0.45;
+      font-weight: 400;
+    }
+
+    .logotype-title {
+      font-weight: 400;
+      color: var(--ink-2);
+    }
+
+    .band-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .band-link,
+    .band-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 8px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+      background: transparent;
+      border: 1px solid transparent;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 140ms var(--ease-std), border-color 140ms var(--ease-std), background-color 140ms var(--ease-std);
+    }
+
+    .band-link:hover,
+    .band-btn:hover {
+      color: var(--ink);
+      border-color: var(--rule-strong);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .band-btn.is-configured {
+      color: var(--emerald);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .band-sep {
+      width: 1px;
+      height: 14px;
+      background: var(--rule);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 639px) {
+      .band-right {
+        gap: 6px;
+      }
+      .band-link, .band-btn {
+        padding: 0 6px;
+        font-size: 11px;
+      }
+      .hide-xs {
+        display: none;
+      }
+    }
+
+    /* Main Stage */
+    .stage {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 64px var(--outer-margin) 172px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Hero Orb Placement */
+    .hero-orb-zone {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-top: 4px;
+      padding-bottom: 24px;
+    }
+
+    .orb-viewport {
+      width: min(360px, 86vw);
+      height: 240px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      overflow: hidden;
+      -webkit-mask-image: radial-gradient(closest-side, #000 66%, rgba(0, 0, 0, 0.72) 84%, transparent 100%);
+      mask-image: radial-gradient(closest-side, #000 66%, rgba(0, 0, 0, 0.72) 84%, transparent 100%);
+    }
+
+    .orb-viewport:active {
+      cursor: grabbing;
+    }
+
+    .orb-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 6px;
+      margin-bottom: 18px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-raised);
+      border: 1px solid var(--rule);
+      padding: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-3);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 140ms var(--ease-std), background-color 140ms var(--ease-std);
+    }
+
+    .seg-btn:hover {
+      color: var(--ink);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--indigo);
+      color: #FFFFFF;
+    }
+
+    .voice-trigger {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 30px;
+      padding: 0 13px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--bg-raised);
+      border: 1px solid var(--rule-strong);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 140ms var(--ease-std), background-color 140ms var(--ease-std), color 140ms var(--ease-std);
+    }
+
+    .voice-trigger:hover {
+      border-color: var(--indigo);
+      background: var(--bg-hover);
+    }
+
+    .voice-trigger[aria-pressed="true"] {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.14);
+      color: #ECFDF5;
+    }
+
+    .orb-status-text {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      white-space: nowrap;
+      padding-left: 4px;
+    }
+
+    /* Requested smaller subheadline right below orb */
+    .hero-copy {
+      max-width: 660px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sphere-title {
+      margin: 0;
+      font-size: clamp(20px, 2.4vw, 26px);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .sphere-sub {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink-3);
+      max-width: 56ch;
+      text-wrap: balance;
+    }
+
+    /* Expandable Streamed Analysis & Citations Stage */
+    .response-stage {
+      width: 100%;
+      max-width: 940px;
+      margin-bottom: 24px;
+      background: var(--bg-raised);
+      border: 1px solid var(--rule-strong);
+      display: none;
+      flex-direction: column;
+    }
+
+    .response-stage.is-open {
+      display: flex;
+    }
+
+    .response-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--rule);
+      background: var(--bg-band);
+    }
+
+    .response-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .response-meta-strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .response-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ghost-btn {
+      appearance: none;
+      background: transparent;
+      border: 1px solid var(--rule);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .ghost-btn:hover {
+      border-color: var(--rule-strong);
+      color: var(--ink);
+    }
+
+    .response-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .response-query {
+      font-size: 13px;
+      color: var(--ink-3);
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .response-query strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .response-answer {
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--ink-2);
+      white-space: pre-wrap;
+    }
+
+    .response-citations {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--emerald);
+    }
+
+    /* Symmetric Two-Column Card Grid matching Smart_Analyzer_80d7b768.JPG */
+    .cards-stage {
+      width: 100%;
+      max-width: 940px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 820px) {
+      .cards-stage {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel-card {
+      background: var(--bg-raised);
+      border: 1px solid var(--rule);
+      padding: 24px 24px 14px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-title {
+      margin: 0 0 18px;
+      font-size: 18px;
+      font-weight: 500;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .panel-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-row {
+      border-top: 1px solid var(--rule);
+    }
+
+    .panel-row-btn {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      padding: 13px 4px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      color: inherit;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease-std);
+    }
+
+    .panel-row-btn:hover {
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .panel-row-btn.is-active .row-icon {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .panel-row-static {
+      padding: 14px 2px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .row-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--rule-strong);
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .row-text {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .row-heading {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .row-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.4;
+    }
+
+    .row-action-tag {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .panel-row-btn.is-active .row-action-tag {
+      color: var(--emerald);
+    }
+
+    /* Bottom Fixed Command Dock (Zero backdrop-filter over WebGL) */
+    .dock-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 150;
+      padding: 10px var(--outer-margin) 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      pointer-events: none;
+      background: linear-gradient(to top, var(--bg) 68%, rgba(11, 15, 23, 0));
+    }
+
+    .dock-box {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 880px;
+      background: var(--bg-band);
+      border: 1px solid var(--rule-strong);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+    }
+
+    .dock-context {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      border-bottom: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .dock-context.has-items {
+      display: flex;
+    }
+
+    .doc-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ink-2);
+    }
+
+    .doc-remove {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-3);
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .doc-remove:hover {
+      color: var(--ink);
+    }
+
+    .dock-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+    }
+
+    .dock-icon-btn {
+      appearance: none;
+      height: 36px;
+      padding: 0 10px;
+      background: transparent;
+      border: 1px solid var(--rule);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease-std), color 140ms var(--ease-std), background-color 140ms var(--ease-std);
+    }
+
+    .dock-icon-btn:hover {
+      border-color: var(--rule-strong);
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .dock-icon-btn[aria-pressed="true"] {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .dock-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: 0;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.45;
+      padding: 6px 4px;
+      resize: none;
+      max-height: 112px;
+    }
+
+    .dock-input::placeholder {
+      color: var(--ink-3);
+    }
+
+    .dock-input:focus {
+      outline: none;
+    }
+
+    .analyze-btn {
+      appearance: none;
+      height: 36px;
+      padding: 0 18px;
+      background: var(--indigo);
+      border: 1px solid var(--indigo);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 140ms var(--ease-std);
+    }
+
+    .analyze-btn:hover {
+      background: var(--indigo-hover);
+    }
+
+    .analyze-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .dock-disclaimer {
+      pointer-events: auto;
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* Drag-drop highlight */
+    .dock-box.is-dragover {
+      border-color: var(--lime);
+      background: #172033;
+    }
+
+    /* Embed Floating Overlay Stage (?embed=1 only) */
+    .embed-stage {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      background: transparent;
+    }
+
+    .embed-orb-wrap {
+      width: min(260px, 88vw);
+      height: min(210px, 66vh);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .embed-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      background: rgba(14, 19, 31, 0.92);
+      border: 1px solid var(--rule-strong);
+      color: var(--ink);
+    }
+
+    .embed-mode-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-3);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .embed-mode-btn[aria-pressed="true"] {
+      background: var(--indigo);
+      color: #FFFFFF;
+    }
+
+    /* Dialog Modals (API Key + Embed Bridge Inspector) */
+    dialog.mesa-dialog {
+      background: var(--bg-raised);
+      color: var(--ink);
+      border: 1px solid var(--rule-strong);
+      padding: 0;
+      width: min(620px, calc(100vw - 32px));
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+
+    dialog.mesa-dialog::backdrop {
+      background: rgba(5, 8, 14, 0.72);
+    }
+
+    .dlg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--rule);
+      background: var(--bg-band);
+    }
+
+    .dlg-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .dlg-close {
+      appearance: none;
+      border: 1px solid var(--rule);
+      background: transparent;
+      color: var(--ink-2);
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .dlg-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .dlg-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      background: var(--bg);
+      border: 1px solid var(--rule-strong);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .code-block {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.5;
+      color: #E2E8F0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .dlg-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .dlg-btn-primary {
+      appearance: none;
+      height: 32px;
+      padding: 0 14px;
+      background: var(--indigo);
+      border: 1px solid var(--indigo);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .dlg-note {
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    if (new URLSearchParams(window.location.search).get('embed') === '1') {
+      document.documentElement.classList.add('embed-html');
+      document.body.classList.add('is-embed');
+    }
+  </script>
+
+  <!-- Fixed 40px Top Band matching Mesa / Analytics -->
+  <header class="band" role="banner">
+    <div class="band-inner">
+      <a class="logotype" href="./sphere.html" aria-label="Mesa / Sphere Home">
+        <span class="mesa-icon-frame">
+          <img class="mesa-icon-img" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEA8ADwAAD/4QLgRXhpZgAATU0AKgAAAAgABAE7AAIAAAAHAAABSodpAAQAAAABAAABUpydAAEAAAAOAAACyuocAAcAAAEMAAAAPgAAAAAc6gAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQW5kcmV3AAAABZADAAIAAAAUAAACoJAEAAIAAAAUAAACtJKRAAIAAAADNTIAAJKSAAIAAAADNTIAAOocAAcAAAEMAAABlAAAAAAc6gAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMjAyNjoxMjowOSAwNjowMzozOAAyMDI2OjEyOjA5IDA2OjAzOjM4AAAAQQBuAGQAcgBlAHcAAAD/4QQZaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wLwA8P3hwYWNrZXQgYmVnaW49J++7vycgaWQ9J1c1TTBNcENlaGlIenJlU3pOVGN6a2M5ZCc/Pg0KPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyI+PHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj48cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0idXVpZDpmYWY1YmRkNS1iYTNkLTExZGEtYWQzMS1kMzNkNzUxODJmMWIiIHhtbG5zOmRjPSJodHRwOi8vcHVybC5vcmcvZGMvZWxlbWVudHMvMS4xLyIvPjxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSJ1dWlkOmZhZjViZGQ1LWJhM2QtMTFkYS1hZDMxLWQzM2Q3NTE4MmYxYiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIj48eG1wOkNyZWF0ZURhdGU+MjAyNi0xMi0wOVQwNjowMzozOC41MTc8L3htcDpDcmVhdGVEYXRlPjwvcmRmOkRlc2NyaXB0aW9uPjxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSJ1dWlkOmZhZjViZGQ1LWJhM2QtMTFkYS1hZDMxLWQzM2Q3NTE4MmYxYiIgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIj48ZGM6Y3JlYXRvcj48cmRmOlNlcSB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPjxyZGY6bGk+QW5kcmV3PC9yZGY6bGk+PC9yZGY6U2VxPg0KCQkJPC9kYzpjcmVhdG9yPjwvcmRmOkRlc2NyaXB0aW9uPjwvcmRmOlJERj48L3g6eG1wbWV0YT4NCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8P3hwYWNrZXQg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" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback')">
+          <span class="mesa-icon-fallback" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><polygon points="3,19 9.5,6 16,19"/><polygon points="8,19 14.5,6 21,19"/></svg>
+          </span>
+        </span>
+        <span><span class="logotype-brand">Mesa</span><span class="logotype-slash">/</span><span class="logotype-title">Sphere</span></span>
+      </a>
+
+      <nav class="band-right" aria-label="Primary navigation">
+        <a class="band-link" href="./index.html">Analytics</a>
+        <span class="band-sep" aria-hidden="true"></span>
+        <button type="button" class="band-btn" id="openEmbedBtn">Overlay &amp; Embed</button>
+        <span class="band-sep hide-xs" aria-hidden="true"></span>
+        <button type="button" class="band-btn" id="openKeyBtn">Demo Mode</button>
+        <span class="band-sep" aria-hidden="true"></span>
+        <a class="band-link" href="https://daboardflow.github.io/ios-chart-widget/wizard-view.html" target="_blank" rel="noopener noreferrer" aria-label="Open external report wizard in new tab">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9.5 1.75H4a1.25 1.25 0 0 0-1.25 1.25v10A1.25 1.25 0 0 0 4 14.25h8a1.25 1.25 0 0 0 1.25-1.25V5.5L9.5 1.75Z"/>
+            <path d="M9.5 1.75V5.5h3.75"/>
+            <line x1="5.5" y1="8.75" x2="10.5" y2="8.75"/>
+            <line x1="5.5" y1="11.25" x2="8.75" y2="11.25"/>
+          </svg>
+          <span>Wizard</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Standalone Analyzer Viewport -->
+  <main class="stage" id="mainStage">
+    <section class="hero-orb-zone" aria-label="Sphere 3D Visual Analyzer">
+      <div class="orb-viewport" id="orbViewport" aria-label="Interactive Three.js Audio-Reactive Sphere"></div>
+
+      <div class="orb-controls">
+        <div class="seg-group" role="group" aria-label="Voice interaction mode">
+          <button type="button" class="seg-btn" id="modeVoiceText" data-vmode="voice-to-text" aria-pressed="true">Voice-to-Text</button>
+          <button type="button" class="seg-btn" id="modeLiveAudio" data-vmode="live-audio" aria-pressed="false">Live Audio</button>
+        </div>
+
+        <button type="button" class="voice-trigger" id="heroMicBtn" aria-pressed="false">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="12" rx="3"/>
+            <path d="M5 10a7 7 0 0 0 14 0"/>
+            <line x1="12" y1="17" x2="12" y2="22"/>
+            <line x1="8" y1="22" x2="16" y2="22"/>
+          </svg>
+          <span id="heroMicLabel">Start Voice</span>
+        </button>
+
+        <span class="orb-status-text num" id="orbStatus">Idle · Ready</span>
+      </div>
+
+      <div class="hero-copy">
+        <h1 class="sphere-title">Sphere, your intelligent document analyzer</h1>
+        <p class="sphere-sub">Automatically indexes and synthesizes Arizona financial statements, custom reporting packs, and uploaded documents across Phoenix, Mesa, Scottsdale, and Glendale.</p>
+      </div>
+    </section>
+
+    <!-- Streamed Analysis & Citation Output -->
+    <section class="response-stage" id="responseStage" aria-live="polite" aria-label="Analysis output">
+      <div class="response-head">
+        <div class="response-meta">
+          <span class="response-meta-strong" id="responseTransport">Demo Corpus Engine</span>
+          <span aria-hidden="true">·</span>
+          <span id="responseModeTag">Text Synthesis</span>
+          <span aria-hidden="true">·</span>
+          <span class="num" id="responseDocCount">2 docs</span>
+        </div>
+        <div class="response-actions">
+          <button type="button" class="ghost-btn" id="copyAnswerBtn">Copy</button>
+          <button type="button" class="ghost-btn" id="clearAnswerBtn">Clear</button>
+        </div>
+      </div>
+      <div class="response-body">
+        <div class="response-query" id="responseQuery"></div>
+        <div class="response-answer" id="responseAnswer"></div>
+        <div class="response-citations" id="responseCitations"></div>
+      </div>
+    </section>
+
+    <!-- Two-Column Coverage & Insights Layout (Smart_Analyzer_80d7b768.JPG geometry) -->
+    <section class="cards-stage" aria-label="Arizona document coverage and intelligence">
+      <div class="panel-card">
+        <h2 class="panel-title">Comprehensive Arizona document coverage.</h2>
+        <ul class="panel-list" id="coverageList">
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn is-active" data-doc-id="az-phoenix-budget">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">Phoenix &amp; East Valley Financials</span>
+                <span class="row-sub">Municipal capital budgets, Mesa &amp; Tempe revenue ledgers</span>
+              </span>
+              <span class="row-action-tag" data-doc-tag="az-phoenix-budget">Attached</span>
+            </button>
+          </li>
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn is-active" data-doc-id="az-custom-reporting">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">Custom Reporting &amp; Variance Packs</span>
+                <span class="row-sub">Quarterly board briefs across 412 Arizona workflows</span>
+              </span>
+              <span class="row-action-tag" data-doc-tag="az-custom-reporting">Attached</span>
+            </button>
+          </li>
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn" data-doc-id="az-ai-retrieval">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">AI Document Retrieval Corpora</span>
+                <span class="row-sub">Scottsdale &amp; Chandler procurement filings and audit memos</span>
+              </span>
+              <span class="row-action-tag" data-doc-tag="az-ai-retrieval">Attach</span>
+            </button>
+          </li>
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn" id="uploadCardTrigger">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">Uploaded Files &amp; Transcripts</span>
+                <span class="row-sub">Attach local .txt, .csv, .md, .json, or .pdf reports</span>
+              </span>
+              <span class="row-action-tag" id="uploadCardCount">Upload</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <div class="panel-card">
+        <h2 class="panel-title">Deep insights pulled directly from the source.</h2>
+        <ul class="panel-list">
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn" data-prompt="Identify key budget variances and operational risks across Phoenix, Mesa, and Glendale in the attached reports.">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">Identify key variances and operational risks</span>
+                <span class="row-sub">Run cross-city variance audit across Arizona hubs</span>
+              </span>
+            </button>
+          </li>
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn" data-prompt="Extract executive financial commentary and baseline ROI metrics for Custom Reporting and Interactive Visualization.">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">Extract executive &amp; financial commentary</span>
+                <span class="row-sub">Surface modeled volume and reporting cycle savings</span>
+              </span>
+            </button>
+          </li>
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn" data-prompt="Synthesize all attached Arizona documents into a single executive briefing with source citations.">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">Synthesize multiple filings into one report</span>
+                <span class="row-sub">Combine custom reporting, retrieval SLA &amp; city tables</span>
+              </span>
+            </button>
+          </li>
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn" data-prompt="Compare AI Document Retrieval adoption and time-to-insight latency across Scottsdale, Tempe, Mesa, and Phoenix.">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">Voice-to-Text or two-way Live Audio Q&amp;A</span>
+                <span class="row-sub">Dictate into the dock or speak hands-free with Sphere</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Docked Command Bar -->
+  <div class="dock-wrap">
+    <form class="dock-box" id="dockForm">
+      <div class="dock-context" id="dockContext"></div>
+      <div class="dock-row">
+        <input type="file" id="fileInput" multiple accept=".txt,.csv,.md,.json,.pdf,text/plain,text/csv,application/json,application/pdf" hidden>
+        <button type="button" class="dock-icon-btn" id="attachBtn" title="Attach local file (.txt, .csv, .md, .json, .pdf)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          <span>Attach</span>
+        </button>
+
+        <textarea class="dock-input" id="promptInput" rows="1" placeholder="Ask Sphere about Phoenix, Mesa, Scottsdale budgets or attach a report..."></textarea>
+
+        <button type="button" class="dock-icon-btn" id="dockMicBtn" aria-pressed="false" title="Toggle microphone dictation or live audio">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="12" rx="3"/>
+            <path d="M5 10a7 7 0 0 0 14 0"/>
+            <line x1="12" y1="17" x2="12" y2="22"/>
+          </svg>
+        </button>
+
+        <button type="submit" class="analyze-btn" id="analyzeBtn">Analyze</button>
+      </div>
+    </form>
+    <p class="dock-disclaimer">Sphere analysis is informational—verify financial metrics against primary Mesa / Analytics source filings.</p>
+  </div>
+
+  <!-- Transparent ?embed=1 Overlay Viewport -->
+  <div class="embed-stage" id="embedStage">
+    <div class="embed-orb-wrap" id="embedOrbViewport"></div>
+    <div class="embed-bar">
+      <button type="button" class="embed-mode-btn" id="embedModeVoiceText" aria-pressed="true">Voice-to-Text</button>
+      <button type="button" class="embed-mode-btn" id="embedModeLiveAudio" aria-pressed="false">Live Audio</button>
+      <button type="button" class="voice-trigger" id="embedMicBtn" aria-pressed="false" style="height:24px;padding:0 10px;font-size:11px;">
+        <span id="embedMicLabel">Start Voice</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Session API Key Modal (Stage 1) -->
+  <dialog class="mesa-dialog" id="keyDialog" aria-labelledby="keyDialogTitle">
+    <div class="dlg-head">
+      <h2 class="dlg-title" id="keyDialogTitle">Gemini Session Connection (Stage 1)</h2>
+      <button type="button" class="dlg-close" data-close-dialog="keyDialog">Close</button>
+    </div>
+    <div class="dlg-body">
+      <p class="dlg-note" style="margin:0;">
+        Right now Sphere runs either in zero-key <strong>Demo Mode</strong> (using your real microphone audio for the 3D orb plus built-in Arizona reports and local uploads) or live with a Gemini API key stored only in browser <code>sessionStorage</code>. Moving to your backend proxy later requires only swapping the transport adapter.
+      </p>
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink);">
+        <span>Gemini API Key (optional · cleared when tab closes)</span>
+        <input type="password" class="dlg-input" id="apiKeyInput" placeholder="AIza..." autocomplete="off">
+      </label>
+      <div class="dlg-row">
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="dlg-btn-primary" id="saveKeyBtn">Save Session Key</button>
+          <button type="button" class="dlg-close" id="clearKeyBtn">Clear Key</button>
+        </div>
+        <span class="num" id="keyStatusMsg" style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);">Active: Demo Mode</span>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Overlay & Embed Integration Modal -->
+  <dialog class="mesa-dialog" id="embedDialog" aria-labelledby="embedDialogTitle">
+    <div class="dlg-head">
+      <h2 class="dlg-title" id="embedDialogTitle">Overlay on Existing MCP + Proxy Page</h2>
+      <button type="button" class="dlg-close" data-close-dialog="embedDialog">Close</button>
+    </div>
+    <div class="dlg-body">
+      <p class="dlg-note" style="margin:0;">
+        Because your host page already owns its backend proxy and Gemini MCP session, use either the transparent <code>?embed=1</code> iframe overlay (delegating via <code>postMessage</code>) or mount the reusable ES widget directly inside a host container.
+      </p>
+
+      <div>
+        <div class="dlg-row" style="margin-bottom:6px;">
+          <strong style="font-size:12px;color:var(--ink);">1. Transparent Iframe Overlay + MCP postMessage Bridge</strong>
+          <button type="button" class="ghost-btn" data-copy-target="snippetIframe">Copy</button>
+        </div>
+        <pre class="code-block" id="snippetIframe">&lt;iframe
+  id="mesaSphereFrame"
+  src="./sphere-standalone.html?embed=1"
+  allow="microphone"
+  allowtransparency="true"
+  style="position:fixed;bottom:24px;right:24px;width:280px;height:280px;border:0;background:transparent;z-index:9999;"
+&gt;&lt;/iframe&gt;
+
+&lt;script&gt;
+const frame = document.getElementById('mesaSphereFrame');
+window.addEventListener('message', async (ev) =&gt; {
+  if (ev.source !== frame.contentWindow) return;
+  const msg = ev.data || {};
+  if (msg.type === 'sphere:transcript' || msg.type === 'sphere:query') {
+    // Forward directly to your existing backend proxy + Gemini MCP endpoint
+    const res = await fetch('/api/mcp-gemini', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: msg.text || msg.prompt, mode: msg.mode })
+    });
+    const { reply, pcm24kBase64 } = await res.json();
+    if (reply) frame.contentWindow.postMessage({ type: 'host:stream-chunk', text: reply }, '*');
+    if (pcm24kBase64) frame.contentWindow.postMessage({ type: 'host:audio-chunk', pcm24kBase64 }, '*');
+    frame.contentWindow.postMessage({ type: 'host:turn-complete' }, '*');
+  }
+});
+&lt;/script&gt;</pre>
+      </div>
+
+      <div>
+        <div class="dlg-row" style="margin-bottom:6px;">
+          <strong style="font-size:12px;color:var(--ink);">2. Direct Scoped ES Widget (No Iframe, Cursor-Aware Input)</strong>
+          <button type="button" class="ghost-btn" data-copy-target="snippetWidget">Copy</button>
+        </div>
+        <pre class="code-block" id="snippetWidget">&lt;script type="importmap"&gt;
+{
+  "imports": {
+    "three": "https://esm.sh/three@0.187.0",
+    "three/examples/jsm/": "https://esm.sh/three@0.187.0/examples/jsm/"
+  }
+}
+&lt;/script&gt;
+&lt;script type="module"&gt;
+import { mountMesaSphere } from './sphere-widget.js';
+
+const orb = mountMesaSphere(document.getElementById('orbSlot'), {
+  targetInput: document.getElementById('yourExistingPromptInput'),
+  onPcm16kChunk: (base64Pcm) =&gt; yourWebSocket.send(base64Pcm),
+});
+// Drive the orb as your MCP / Gemini backend streams tokens back:
+orb.setState('streaming');
+orb.pulseTextToken(0.8);
+&lt;/script&gt;</pre>
+      </div>
+
+      <div>
+        <div class="dlg-row" style="margin-bottom:6px;">
+          <strong style="font-size:12px;color:var(--ink);">3. Single-File Standalone Export (sphere-widget.js + Logo Inlined)</strong>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="ghost-btn" href="./sphere-standalone.html" download="mesa-sphere-standalone.html" style="text-decoration:none;display:inline-flex;align-items:center;">Download .html</a>
+            <button type="button" class="ghost-btn" id="copyStandaloneBtn">Copy Full HTML</button>
+            <a class="ghost-btn" href="./sphere-standalone.html" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;">Open</a>
+          </div>
+        </div>
+        <p class="dlg-note" style="margin:0;">
+          Self-contained single file at <code>./sphere-standalone.html</code> with <code>sphere-widget.js</code>, the Mesa logo mark, and an import map inlined—ready to drop onto any static web host without extra JS files.
+        </p>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module">
+// --- Begin Inlined sphere-widget.js ---
+import * as DEFAULT_THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+
+const _euler = new DEFAULT_THREE.Euler();
+const _quat = new DEFAULT_THREE.Quaternion();
+const _camVec = new DEFAULT_THREE.Vector3();
+
+const EXR_ENV_URL = 'https://www.gstatic.com/aistudio/starter-apps/live-audio/piz_compressed.exr';
+
+const BACKDROP_VS = `precision highp float;
+
+in vec3 position;
+
+uniform mat4 modelViewMatrix;
+uniform mat4 projectionMatrix;
+
+void main() {
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+}`;
+
+const BACKDROP_FS = `precision highp float;
+
+out vec4 fragmentColor;
+
+uniform vec2 resolution;
+uniform float rand;
+
+void main() {
+  float aspectRatio = resolution.x / resolution.y;
+  vec2 vUv = gl_FragCoord.xy / resolution;
+  float noise = (fract(sin(dot(vUv, vec2(12.9898 + rand, 78.233) * 2.0)) * 43758.5453));
+
+  vUv -= .5;
+  vUv.x *= aspectRatio;
+
+  float factor = 4.;
+  float d = factor * length(vUv);
+  vec3 from = vec3(3.) / 255.;
+  vec3 to = vec3(16., 12., 20.) / 2550.;
+
+  fragmentColor = vec4(mix(from, to, d) + .005 * noise, 1.);
+}`;
+
+const SPHERE_VS_COMMON = `
+uniform float time;
+uniform vec4 inputData;
+uniform vec4 outputData;
+
+vec3 calc( vec3 pos ) {
+  vec3 dir = normalize( pos );
+  vec3 p = dir + vec3( time, 0., 0. );
+  return pos +
+    1. * inputData.x * inputData.y * dir * (.5 + .5 * sin(inputData.z * pos.x + time)) +
+    1. * outputData.x * outputData.y * dir * (.5 + .5 * sin(outputData.z * pos.y + time))
+  ;
+}
+
+vec3 spherical( float r, float theta, float phi ) {
+  return r * vec3(
+    cos( theta ) * cos( phi ),
+    sin( theta ) * cos( phi ),
+    sin( phi )
+  );
+}
+`;
+
+const SPHERE_VS_BEGIN_VERTEX = `
+  #include <begin_vertex>
+  float inc = 0.001;
+
+  float r = length( position );
+  float theta = ( uv.x + 0.5 ) * 2. * PI;
+  float phi = -( uv.y + 0.5 ) * PI;
+
+  vec3 np = calc( spherical( r, theta, phi ) );
+
+  vec3 tangent = normalize( calc( spherical( r, theta + inc, phi ) ) - np );
+  vec3 bitangent = normalize( calc( spherical( r, theta, phi + inc ) ) - np );
+  transformedNormal = -normalMatrix * normalize( cross( tangent, bitangent ) );
+  #ifndef FLAT_SHADED
+    vNormal = normalize( transformedNormal );
+  #endif
+
+  transformed = np;
+`;
+
+const WORKLET_CODE = `
+class MesaPcm16kProcessor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this._carry = new Float32Array(0);
+    this._targetRate = 16000;
+    this._chunkSamples = 1600; // 100ms @ 16kHz
+    this._accum = new Int16Array(this._chunkSamples);
+    this._accumLen = 0;
+  }
+  process(inputs) {
+    const input = inputs[0];
+    if (!input || !input[0] || input[0].length === 0) return true;
+    const ch = input[0];
+    const ratio = sampleRate / this._targetRate;
+    const merged = new Float32Array(this._carry.length + ch.length);
+    merged.set(this._carry, 0);
+    merged.set(ch, this._carry.length);
+
+    let pos = 0;
+    while (pos + ratio <= merged.length) {
+      const i0 = Math.floor(pos);
+      const frac = pos - i0;
+      const s0 = merged[i0];
+      const s1 = merged[Math.min(i0 + 1, merged.length - 1)];
+      const sample = s0 + (s1 - s0) * frac;
+      const clamped = Math.max(-1, Math.min(1, sample));
+      this._accum[this._accumLen++] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
+      if (this._accumLen >= this._chunkSamples) {
+        const copy = new Int16Array(this._accum);
+        this.port.postMessage(copy.buffer, [copy.buffer]);
+        this._accumLen = 0;
+      }
+      pos += ratio;
+    }
+    const remStart = Math.floor(pos);
+    this._carry = merged.slice(remStart);
+    return true;
+  }
+}
+registerProcessor('mesa-pcm-16k-processor', MesaPcm16kProcessor);
+`;
+
+function bytesToBase64(bytes) {
+  let bin = '';
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + step));
+  }
+  return btoa(bin);
+}
+
+function base64ToUint8(b64) {
+  const bin = atob(b64);
+  const len = bin.length;
+  const out = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    out[i] = bin.charCodeAt(i);
+  }
+  return out;
+}
+
+function insertAtCursor(el, text) {
+  if (!el || !text) return;
+  const val = el.value ?? '';
+  const start = typeof el.selectionStart === 'number' ? el.selectionStart : val.length;
+  const end = typeof el.selectionEnd === 'number' ? el.selectionEnd : val.length;
+  const before = val.slice(0, start);
+  const after = val.slice(end);
+  const needsLeadingSpace = before.length > 0 && !/[\s(\["']$/.test(before) && !/^[\s.,!?;:\])"']/.test(text);
+  const inserted = (needsLeadingSpace ? ' ' : '') + text;
+  el.value = before + inserted + after;
+  const caret = before.length + inserted.length;
+  if (typeof el.setSelectionRange === 'function') {
+    try {
+      el.setSelectionRange(caret, caret);
+    } catch {
+      // Ignore non-selectable input types.
+    }
+  }
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function detectSoftwareGl() {
+  try {
+    const probe = document.createElement('canvas');
+    const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+    if (!gl) return { supported: false, isSoftware: true };
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+    const gpu = String(gl.getParameter(param) || '');
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return {
+      supported: true,
+      isSoftware: /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu),
+    };
+  } catch {
+    return { supported: false, isSoftware: true };
+  }
+}
+
+function createAudioPipeline(callbacks = {}) {
+  let micStream = null;
+  let inCtx = null;
+  let inSource = null;
+  let workletNode = null;
+  let scriptProcessor = null;
+  let micAnalyser = null;
+  let micBins = null;
+
+  let outCtx = null;
+  let outAnalyser = null;
+  let outBins = null;
+  let nextStartTime = 0;
+  const activeSources = new Set();
+
+  let workletUrl = null;
+  let micActive = false;
+
+  function ensureOutputCtx() {
+    if (!outCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      outCtx = new AC({ sampleRate: 24000 });
+      outAnalyser = outCtx.createAnalyser();
+      outAnalyser.fftSize = 256;
+      outAnalyser.smoothingTimeConstant = 0.78;
+      outAnalyser.connect(outCtx.destination);
+      outBins = new Uint8Array(outAnalyser.frequencyBinCount);
+    }
+    if (outCtx.state === 'suspended') {
+      outCtx.resume().catch(() => {});
+    }
+    return outCtx;
+  }
+
+  async function startMic() {
+    if (micActive) return true;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      callbacks.onError?.('Microphone access requires HTTPS or localhost.');
+      return false;
+    }
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      const AC = window.AudioContext || window.webkitAudioContext;
+      inCtx = new AC();
+      if (inCtx.state === 'suspended') {
+        await inCtx.resume();
+      }
+      inSource = inCtx.createMediaStreamSource(micStream);
+      micAnalyser = inCtx.createAnalyser();
+      micAnalyser.fftSize = 256;
+      micAnalyser.smoothingTimeConstant = 0.74;
+      micBins = new Uint8Array(micAnalyser.frequencyBinCount);
+      inSource.connect(micAnalyser);
+
+      const silentSink = inCtx.createGain();
+      silentSink.gain.value = 0;
+      silentSink.connect(inCtx.destination);
+
+      if (inCtx.audioWorklet) {
+        const blob = new Blob([WORKLET_CODE], { type: 'application/javascript' });
+        workletUrl = URL.createObjectURL(blob);
+        await inCtx.audioWorklet.addModule(workletUrl);
+        workletNode = new AudioWorkletNode(inCtx, 'mesa-pcm-16k-processor');
+        workletNode.port.onmessage = (ev) => {
+          const int16Bytes = new Uint8Array(ev.data);
+          callbacks.onPcm16kChunk?.(bytesToBase64(int16Bytes), int16Bytes);
+        };
+        inSource.connect(workletNode);
+        workletNode.connect(silentSink);
+      } else {
+        scriptProcessor = inCtx.createScriptProcessor(4096, 1, 1);
+        scriptProcessor.onaudioprocess = (ev) => {
+          const f32 = ev.inputBuffer.getChannelData(0);
+          const ratio = inCtx.sampleRate / 16000;
+          const outLen = Math.floor(f32.length / ratio);
+          const pcm = new Int16Array(outLen);
+          for (let i = 0; i < outLen; i++) {
+            const s = Math.max(-1, Math.min(1, f32[Math.floor(i * ratio)]));
+            pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+          }
+          const bytes = new Uint8Array(pcm.buffer);
+          callbacks.onPcm16kChunk?.(bytesToBase64(bytes), bytes);
+        };
+        inSource.connect(scriptProcessor);
+        scriptProcessor.connect(silentSink);
+      }
+
+      micActive = true;
+      return true;
+    } catch (err) {
+      stopMic();
+      callbacks.onError?.(err?.message || 'Unable to access microphone.');
+      return false;
+    }
+  }
+
+  function stopMic() {
+    micActive = false;
+    try { workletNode?.disconnect(); } catch {}
+    try { scriptProcessor?.disconnect(); } catch {}
+    try { inSource?.disconnect(); } catch {}
+    if (micStream) {
+      for (const track of micStream.getTracks()) track.stop();
+      micStream = null;
+    }
+    if (inCtx) {
+      inCtx.close().catch(() => {});
+      inCtx = null;
+    }
+    if (workletUrl) {
+      URL.revokeObjectURL(workletUrl);
+      workletUrl = null;
+    }
+    workletNode = null;
+    scriptProcessor = null;
+    micAnalyser = null;
+    micBins = null;
+  }
+
+  function pushAudio24k(base64Pcm) {
+    if (!base64Pcm) return;
+    const ctx = ensureOutputCtx();
+    const bytes = base64ToUint8(base64Pcm);
+    const sampleCount = Math.floor(bytes.byteLength / 2);
+    if (sampleCount <= 0) return;
+
+    const view = new DataView(bytes.buffer, bytes.byteOffset, sampleCount * 2);
+    const buffer = ctx.createBuffer(1, sampleCount, 24000);
+    const channel = buffer.getChannelData(0);
+    for (let i = 0; i < sampleCount; i++) {
+      channel[i] = view.getInt16(i * 2, true) / 32768;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(outAnalyser);
+
+    const now = ctx.currentTime;
+    if (nextStartTime < now + 0.01) {
+      nextStartTime = now + 0.025;
+    }
+    src.start(nextStartTime);
+    nextStartTime += buffer.duration;
+    activeSources.add(src);
+    src.onended = () => {
+      activeSources.delete(src);
+    };
+  }
+
+  function interruptOutput() {
+    for (const src of activeSources) {
+      try { src.stop(); } catch {}
+    }
+    activeSources.clear();
+    if (outCtx) {
+      nextStartTime = outCtx.currentTime;
+    }
+  }
+
+  function sampleLevels() {
+    let micLow = 0;
+    let micMid = 0;
+    let micHigh = 0;
+    if (micAnalyser && micBins && micActive) {
+      micAnalyser.getByteFrequencyData(micBins);
+      const n = micBins.length;
+      for (let i = 0; i < n; i++) {
+        const v = micBins[i] / 255;
+        if (i < n * 0.25) micLow += v;
+        else if (i < n * 0.6) micMid += v;
+        else micHigh += v;
+      }
+      micLow /= Math.max(1, Math.floor(n * 0.25));
+      micMid /= Math.max(1, Math.floor(n * 0.35));
+      micHigh /= Math.max(1, Math.ceil(n * 0.4));
+    }
+
+    let outLow = 0;
+    let outMid = 0;
+    let outHigh = 0;
+    if (outAnalyser && outBins && activeSources.size > 0) {
+      outAnalyser.getByteFrequencyData(outBins);
+      const n = outBins.length;
+      for (let i = 0; i < n; i++) {
+        const v = outBins[i] / 255;
+        if (i < n * 0.25) outLow += v;
+        else if (i < n * 0.6) outMid += v;
+        else outHigh += v;
+      }
+      outLow /= Math.max(1, Math.floor(n * 0.25));
+      outMid /= Math.max(1, Math.floor(n * 0.35));
+      outHigh /= Math.max(1, Math.ceil(n * 0.4));
+    }
+
+    return {
+      micActive,
+      outputActive: activeSources.size > 0,
+      micLow,
+      micMid,
+      micHigh,
+      outLow,
+      outMid,
+      outHigh,
+      low: Math.max(micLow, outLow),
+      mid: Math.max(micMid, outMid),
+      high: Math.max(micHigh, outHigh),
+      micLevel: Math.min(1, (micLow + micMid + micHigh) / 2.2),
+      outLevel: Math.min(1, (outLow + outMid + outHigh) / 2.2),
+    };
+  }
+
+  function destroy() {
+    stopMic();
+    interruptOutput();
+    if (outCtx) {
+      outCtx.close().catch(() => {});
+      outCtx = null;
+    }
+  }
+
+  return {
+    startMic,
+    stopMic,
+    pushAudio24k,
+    interruptOutput,
+    sampleLevels,
+    isMicActive: () => micActive,
+    isSpeaking: () => activeSources.size > 0,
+    destroy,
+  };
+}
+
+function createHaloTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createRadialGradient(128, 128, 16, 128, 128, 128);
+  grad.addColorStop(0, 'rgba(130, 145, 255, 0.42)');
+  grad.addColorStop(0.38, 'rgba(65, 85, 220, 0.22)');
+  grad.addColorStop(0.7, 'rgba(28, 36, 110, 0.07)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new DEFAULT_THREE.CanvasTexture(canvas);
+  tex.colorSpace = DEFAULT_THREE.SRGBColorSpace;
+  return tex;
+}
+
+function mountMesaSphere(container, options = {}) {
+  const THREE = options.THREE || DEFAULT_THREE;
+  const glProbe = detectSoftwareGl();
+  const isTransparent = Boolean(options.transparent);
+
+  const state = {
+    mode: options.state || 'idle', // 'idle' | 'listening' | 'streaming' | 'speaking'
+    voiceMode: options.voiceMode === 'live-audio' ? 'live-audio' : 'voice-to-text',
+    targetInput: options.targetInput || null,
+    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    contextLost: false,
+    destroyed: false,
+    pulseBoost: 0,
+    energy: 0,
+    pointerX: 0,
+    pointerY: 0,
+    rotation: new THREE.Vector3(0, 0, 0),
+  };
+
+  let renderer = null;
+  let scene = null;
+  let camera = null;
+  let composer = null;
+  let bloomPass = null;
+  let backdrop = null;
+  let backdropGeo = null;
+  let backdropMat = null;
+  let sphere = null;
+  let sphereGeo = null;
+  let sphereMaterial = null;
+  let haloSprite = null;
+  let haloMat = null;
+  let haloTex = null;
+  let envMap = null;
+  let exrEnvMap = null;
+  let frameId = 0;
+  let resizeObserver = null;
+  let fallbackCanvas = null;
+  let fallbackCtx = null;
+  let using2DFallback = false;
+
+  const audio = createAudioPipeline({
+    onPcm16kChunk: (b64, bytes) => options.onPcm16kChunk?.(b64, bytes),
+    onError: (msg) => options.onError?.(msg),
+  });
+
+  function showFallbackGraphic() {
+    if (using2DFallback || !container) return;
+    using2DFallback = true;
+    container.innerHTML = '';
+    fallbackCanvas = document.createElement('canvas');
+    fallbackCanvas.setAttribute('aria-hidden', 'true');
+    fallbackCanvas.style.cssText = 'display:block;width:100%;height:100%;';
+    container.appendChild(fallbackCanvas);
+    fallbackCtx = fallbackCanvas.getContext('2d');
+  }
+
+  function render2DFallbackFrame(elapsed, dt) {
+    if (!fallbackCanvas || !fallbackCtx || !container) return;
+    const w = Math.max(120, container.clientWidth || 320);
+    const h = Math.max(120, container.clientHeight || 240);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (fallbackCanvas.width !== Math.round(w * dpr) || fallbackCanvas.height !== Math.round(h * dpr)) {
+      fallbackCanvas.width = Math.round(w * dpr);
+      fallbackCanvas.height = Math.round(h * dpr);
+    }
+
+    const levels = audio.sampleLevels();
+    let targetEnergy = 0.08 + 0.04 * Math.sin(elapsed * 1.4);
+    if (state.mode === 'listening' || levels.micActive) {
+      targetEnergy = Math.max(targetEnergy, 0.22 + levels.micLevel * 0.95);
+    }
+    if (state.mode === 'streaming') {
+      targetEnergy = Math.max(targetEnergy, 0.42 + 0.24 * Math.sin(elapsed * 7.2) + state.pulseBoost * 0.55);
+    }
+    if (state.mode === 'speaking' || levels.outputActive) {
+      targetEnergy = Math.max(targetEnergy, 0.3 + levels.outLevel * 1.05);
+    }
+
+    state.pulseBoost = THREE.MathUtils.damp(state.pulseBoost, 0, 5.5, dt);
+    state.energy = THREE.MathUtils.damp(state.energy, targetEnergy, 8.0, dt);
+
+    const ctx = fallbackCtx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const cx = w / 2;
+    const cy = h / 2;
+    const baseR = Math.min(w, h) * 0.3;
+    const t = state.reducedMotion ? elapsed * 0.2 : elapsed;
+
+    if (!isTransparent) {
+      const bgGrad = ctx.createRadialGradient(cx, cy, baseR * 0.2, cx, cy, Math.max(w, h) * 0.65);
+      bgGrad.addColorStop(0, '#090910');
+      bgGrad.addColorStop(1, '#020104');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    const halo = ctx.createRadialGradient(cx, cy, baseR * 0.45, cx, cy, baseR * 1.65);
+    halo.addColorStop(0, `rgba(110, 128, 255, ${0.32 + state.energy * 0.28})`);
+    halo.addColorStop(0.55, 'rgba(30, 38, 110, 0.14)');
+    halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, baseR * 1.65, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.beginPath();
+    const steps = 80;
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const wave =
+        Math.sin(a * 4 + t * 2.1) * (1.2 + state.energy * 5.2) +
+        Math.cos(a * 7 - t * 2.9) * (0.6 + state.energy * 2.8);
+      const r = baseR + wave;
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+
+    const sphereGrad = ctx.createRadialGradient(
+      cx - baseR * 0.34,
+      cy - baseR * 0.36,
+      baseR * 0.08,
+      cx,
+      cy,
+      baseR * 1.08
+    );
+    sphereGrad.addColorStop(0, '#D8E3FF');
+    sphereGrad.addColorStop(0.18, '#53629E');
+    sphereGrad.addColorStop(0.45, '#0B0E1F');
+    sphereGrad.addColorStop(0.84, '#000010');
+    sphereGrad.addColorStop(1, '#3B4888');
+    ctx.fillStyle = sphereGrad;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  if (!glProbe.supported) {
+    showFallbackGraphic();
+  } else {
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: false,
+        alpha: isTransparent,
+        powerPreference: 'high-performance',
+      });
+      const width = Math.max(120, container.clientWidth || 320);
+      const height = Math.max(120, container.clientHeight || 240);
+      const dpr = glProbe.isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(width, height, false);
+      if (isTransparent) {
+        renderer.setClearColor(0x000000, 0);
+      } else {
+        renderer.setClearColor(0x100c14, 1);
+      }
+      renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;outline:none;';
+
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      scene = new THREE.Scene();
+      if (!isTransparent) {
+        scene.background = new THREE.Color(0x100c14);
+
+        backdropGeo = new THREE.IcosahedronGeometry(10, 5);
+        backdropMat = new THREE.RawShaderMaterial({
+          uniforms: {
+            resolution: { value: new THREE.Vector2(width * dpr, height * dpr) },
+            rand: { value: 0 },
+          },
+          vertexShader: BACKDROP_VS,
+          fragmentShader: BACKDROP_FS,
+          glslVersion: THREE.GLSL3,
+        });
+        backdropMat.side = THREE.BackSide;
+        backdrop = new THREE.Mesh(backdropGeo, backdropMat);
+        scene.add(backdrop);
+      }
+
+      camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 1000);
+      camera.position.set(1.6, -1.6, 4.0);
+
+      // Immediate RoomEnvironment reflections, upgraded once EXR loads
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      pmremGenerator.compileEquirectangularShader();
+      try {
+        envMap = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+      } catch {
+        envMap = null;
+      }
+
+      sphereGeo = new THREE.IcosahedronGeometry(1, 10);
+      sphereMaterial = new THREE.MeshStandardMaterial({
+        color: 0x000010,
+        metalness: 0.5,
+        roughness: 0.1,
+        emissive: 0x000010,
+        emissiveIntensity: isTransparent ? 1.75 : 1.5,
+        envMap: envMap,
+      });
+
+      const shaderUniforms = {
+        time: { value: 0 },
+        inputData: { value: new THREE.Vector4() },
+        outputData: { value: new THREE.Vector4() },
+      };
+
+      sphereMaterial.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, shaderUniforms);
+        sphereMaterial.userData.shader = shader;
+
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', `#include <common>\n${SPHERE_VS_COMMON}`)
+          .replace('#include <begin_vertex>', SPHERE_VS_BEGIN_VERTEX);
+      };
+
+      sphere = new THREE.Mesh(sphereGeo, sphereMaterial);
+      scene.add(sphere);
+
+      new EXRLoader().setCrossOrigin('anonymous').load(
+        EXR_ENV_URL,
+        (texture) => {
+          if (state.destroyed) {
+            texture.dispose();
+            pmremGenerator.dispose();
+            return;
+          }
+          texture.mapping = THREE.EquirectangularReflectionMapping;
+          const exrCubeRenderTarget = pmremGenerator.fromEquirectangular(texture);
+          exrEnvMap = exrCubeRenderTarget.texture;
+          sphereMaterial.envMap = exrEnvMap;
+          sphereMaterial.needsUpdate = true;
+          texture.dispose();
+          pmremGenerator.dispose();
+        },
+        undefined,
+        () => {
+          pmremGenerator.dispose();
+        }
+      );
+
+      if (isTransparent) {
+        // Subtle glow halo + lighting rig so transparent ?embed=1 retains luminous depth without opaque bloom alpha
+        const hemiLight = new THREE.HemisphereLight(0xc7d2fe, 0x050510, 1.35);
+        scene.add(hemiLight);
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+        keyLight.position.set(3.2, 3.6, 4.0);
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x818cf8, 2.4);
+        rimLight.position.set(-3.5, -2.0, -2.5);
+        scene.add(rimLight);
+
+        haloTex = createHaloTexture();
+        haloMat = new THREE.SpriteMaterial({
+          map: haloTex,
+          blending: THREE.AdditiveBlending,
+          transparent: true,
+          depthWrite: false,
+          opacity: 0.85,
+        });
+        haloSprite = new THREE.Sprite(haloMat);
+        haloSprite.scale.set(3.2, 3.2, 1);
+        scene.add(haloSprite);
+      } else if (!glProbe.isSoftware) {
+        const renderPass = new RenderPass(scene, camera);
+        bloomPass = new UnrealBloomPass(
+          new THREE.Vector2(width, height),
+          5,
+          0.5,
+          0
+        );
+        composer = new EffectComposer(renderer);
+        composer.setPixelRatio(dpr);
+        composer.setSize(width, height);
+        composer.addPass(renderPass);
+        composer.addPass(bloomPass);
+      }
+
+      if (!glProbe.isSoftware) {
+        renderer.compile(scene, camera);
+      }
+
+      renderer.domElement.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        state.contextLost = true;
+      });
+      renderer.domElement.addEventListener('webglcontextrestored', () => {
+        state.contextLost = false;
+      });
+    } catch {
+      showFallbackGraphic();
+    }
+  }
+
+  function onPointerMove(ev) {
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    state.pointerX = ((ev.clientX - rect.left) / rect.width - 0.5) * 2;
+    state.pointerY = ((ev.clientY - rect.top) / rect.height - 0.5) * 2;
+  }
+
+  function handleResize() {
+    if (!container || !renderer || !camera || state.destroyed) return;
+    const w = Math.max(120, container.clientWidth || 320);
+    const h = Math.max(120, container.clientHeight || 240);
+    const dpr = renderer.getPixelRatio();
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+    if (backdropMat) {
+      backdropMat.uniforms.resolution.value.set(w * dpr, h * dpr);
+    }
+    if (composer) {
+      composer.setSize(w, h);
+    }
+    if (bloomPass) {
+      bloomPass.resolution.set(w, h);
+    }
+  }
+
+  if (typeof ResizeObserver !== 'undefined' && container) {
+    resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(container);
+  }
+  window.addEventListener('resize', handleResize);
+  container?.addEventListener('pointermove', onPointerMove, { passive: true });
+
+  const clock = new THREE.Clock();
+
+  function afterDraw(cb) {
+    if (!renderer || state.destroyed) return;
+    const gl = renderer.getContext();
+    if (!gl || typeof gl.fenceSync !== 'function') {
+      frameId = window.setTimeout(cb, 80);
+      return;
+    }
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    const poll = () => {
+      if (state.destroyed) {
+        if (sync) gl.deleteSync(sync);
+        return;
+      }
+      const status = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+      if (status === gl.UNSIGNALED) {
+        frameId = window.setTimeout(poll, 5);
+      } else {
+        if (sync) gl.deleteSync(sync);
+        frameId = window.setTimeout(cb, 80);
+      }
+    };
+    frameId = window.setTimeout(poll, 5);
+  }
+
+  function tick() {
+    if (state.destroyed) return;
+    const dt = Math.min(0.05, clock.getDelta());
+    const elapsed = clock.getElapsedTime();
+    const dt60 = dt * 60;
+
+    if (using2DFallback) {
+      render2DFallbackFrame(elapsed, dt);
+      frameId = requestAnimationFrame(tick);
+      return;
+    }
+
+    if (renderer && scene && camera && sphere && !state.contextLost) {
+      const levels = audio.sampleLevels();
+
+      if (backdropMat) {
+        backdropMat.uniforms.rand.value = Math.random() * 10000;
+      }
+
+      state.pulseBoost = THREE.MathUtils.damp(state.pulseBoost, 0, 5.5, dt);
+
+      // Combine live audio bands with subtle idle shimmer and streaming text ripple pulses
+      const idleBreath = state.reducedMotion ? 0.08 : 0.14 + 0.06 * Math.sin(elapsed * 1.4);
+      const idleHigh = state.reducedMotion ? 0.18 : 0.24 + 0.05 * Math.cos(elapsed * 0.9);
+
+      let in0 = levels.micActive ? levels.micLow : 0;
+      let in1 = levels.micActive ? levels.micMid : 0;
+      let in2 = levels.micActive ? levels.micHigh : 0;
+
+      let out0 = levels.outputActive ? levels.outLow : 0;
+      let out1 = levels.outputActive ? levels.outMid : 0;
+      let out2 = levels.outputActive ? levels.outHigh : 0;
+
+      if (state.mode === 'streaming' || state.pulseBoost > 0.01) {
+        const streamWave = 0.26 + 0.16 * Math.sin(elapsed * 7.2) + state.pulseBoost * 0.52;
+        out0 = Math.max(out0, streamWave);
+        out1 = Math.max(out1, 0.34 + state.pulseBoost * 0.45);
+        out2 = Math.max(out2, 0.42 + 0.22 * Math.abs(Math.cos(elapsed * 6.4)) + state.pulseBoost * 0.35);
+      } else if (!levels.micActive && !levels.outputActive) {
+        out0 = Math.max(out0, idleBreath);
+        out1 = Math.max(out1, 0.16 + 0.05 * Math.sin(elapsed * 1.1));
+        out2 = Math.max(out2, idleHigh);
+      }
+
+      const targetEnergy = Math.max(
+        idleBreath,
+        levels.micLevel,
+        levels.outLevel,
+        state.mode === 'streaming' ? 0.45 + state.pulseBoost * 0.55 : state.pulseBoost
+      );
+      state.energy = THREE.MathUtils.damp(state.energy, targetEnergy, 8.0, dt);
+
+      const shader = sphereMaterial?.userData?.shader;
+      if (shader) {
+        const scaleVal = 1 + 0.2 * out1 + 0.04 * state.pulseBoost;
+        sphere.scale.setScalar(scaleVal);
+
+        if (haloSprite) {
+          haloSprite.scale.setScalar(3.15 + 0.45 * state.energy);
+          haloMat.opacity = 0.72 + 0.25 * state.energy;
+        }
+
+        const f = 0.001;
+        const speedMul = state.reducedMotion ? 0.2 : 1;
+        state.rotation.x += dt60 * f * 0.5 * out1 * speedMul + dt60 * 0.0004 * speedMul;
+        state.rotation.z += dt60 * f * 0.5 * in1 * speedMul;
+        state.rotation.y += dt60 * f * 0.25 * (in2 + out2) * speedMul + dt60 * 0.0012 * speedMul;
+
+        _euler.set(
+          state.rotation.x + state.pointerY * 0.16,
+          state.rotation.y - state.pointerX * 0.16,
+          state.rotation.z
+        );
+        _quat.setFromEuler(_euler);
+        _camVec.set(0, 0, 4.35).applyQuaternion(_quat);
+        camera.position.copy(_camVec);
+        camera.lookAt(sphere.position);
+
+        shader.uniforms.time.value += dt60 * (0.014 + 0.086 * out0) * speedMul;
+        shader.uniforms.inputData.value.set(
+          1 * in0,
+          0.1 * in1,
+          10 * in2,
+          0
+        );
+        shader.uniforms.outputData.value.set(
+          2 * out0,
+          0.1 * out1,
+          10 * out2,
+          0
+        );
+      }
+
+      try {
+        if (composer) {
+          composer.render();
+        } else {
+          renderer.render(scene, camera);
+        }
+      } catch {
+        showFallbackGraphic();
+      }
+    }
+
+    if (glProbe.isSoftware) {
+      afterDraw(tick);
+    } else {
+      frameId = requestAnimationFrame(tick);
+    }
+  }
+
+  frameId = requestAnimationFrame(tick);
+
+  function setState(nextState) {
+    state.mode = nextState || 'idle';
+  }
+
+  function setVoiceMode(voiceMode) {
+    state.voiceMode = voiceMode === 'live-audio' ? 'live-audio' : 'voice-to-text';
+  }
+
+  function pulseTextToken(intensity = 0.65) {
+    state.pulseBoost = Math.min(1, Math.max(state.pulseBoost, intensity));
+  }
+
+  function bindInput(inputEl) {
+    state.targetInput = inputEl || null;
+  }
+
+  function insertTranscript(text) {
+    if (state.targetInput && text) {
+      insertAtCursor(state.targetInput, text);
+    }
+  }
+
+  function destroy() {
+    state.destroyed = true;
+    cancelAnimationFrame(frameId);
+    clearTimeout(frameId);
+    resizeObserver?.disconnect();
+    window.removeEventListener('resize', handleResize);
+    container?.removeEventListener('pointermove', onPointerMove);
+    audio.destroy();
+    backdropGeo?.dispose();
+    backdropMat?.dispose();
+    sphereGeo?.dispose();
+    sphereMaterial?.dispose();
+    haloMat?.dispose();
+    haloTex?.dispose();
+    envMap?.dispose();
+    exrEnvMap?.dispose();
+    composer?.dispose();
+    renderer?.dispose();
+  }
+
+  return {
+    setState,
+    setVoiceMode,
+    pulseTextToken,
+    bindInput,
+    insertTranscript,
+    startMic: () => audio.startMic(),
+    stopMic: () => audio.stopMic(),
+    pushAudio24k: (b64) => audio.pushAudio24k(b64),
+    interruptAudio: () => audio.interruptOutput(),
+    getLevels: () => audio.sampleLevels(),
+    isMicActive: () => audio.isMicActive(),
+    isSpeaking: () => audio.isSpeaking(),
+    destroy,
+  };
+}
+
+if (typeof window !== 'undefined') {
+  window.MesaSphere = { mountMesaSphere, insertAtCursor, createAudioPipeline };
+}
+    // --- End Inlined sphere-widget.js ---
+
+    const IS_EMBED = document.body.classList.contains('is-embed');
+    const KEY_STORAGE = 'mesa.sphere.gemini_key.v1';
+
+    // Arizona Document Corpus (aligned with /index.html regions & four service pillars)
+    const SAMPLE_DOCS = [
+      {
+        id: 'az-phoenix-budget',
+        title: 'Phoenix & East Valley FY26 Financial Brief.txt',
+        category: 'Financial Analysis',
+        region: 'Phoenix Metro & East Valley',
+        sizeLabel: '4.2 KB',
+        content:
+          'Phoenix Metro & East Valley Municipal Capital Review (FY2025–2026): ' +
+          'Total modeled financial volume across Phoenix ($742M), Mesa ($418M), Scottsdale ($365M), and Glendale ($315M) reached $1.84bn across 412 active analytics workflows. ' +
+          'Mesa operating variance improved by +4.8% after replacing manual spreadsheet reconciliations with automated weekly ledger checks. ' +
+          'Key risk flagged: East Valley infrastructure water-reserve allocation carries a $14.2M Q3 contingency variance requiring pre-close review.'
+      },
+      {
+        id: 'az-custom-reporting',
+        title: 'Arizona Custom Reporting & Visualization Benchmark.csv',
+        category: 'Custom Reporting',
+        region: 'Phoenix, Mesa, Tempe, Chandler',
+        sizeLabel: '3.6 KB',
+        content:
+          'Custom Reporting Pillar (34% of Mesa / Analytics practice) & Interactive Visualization (21%): ' +
+          'Across 16 Arizona municipalities, executive reporting cycle latency dropped from 9.4 business days (2022 baseline) to 1.8 days in 2026. ' +
+          'Phoenix Metro holds 138 deployments (avg dashboard adoption 86%), East Valley holds 124 deployments across Mesa, Scottsdale, Tempe, Chandler, and Gilbert (adoption 82%), ' +
+          'West Valley holds 86 deployments led by Glendale and Peoria, and Greater Arizona holds 64 deployments across Tucson and Flagstaff.'
+      },
+      {
+        id: 'az-ai-retrieval',
+        title: 'Scottsdale & Chandler AI Document Retrieval Audit.md',
+        category: 'AI Document Retrieval',
+        region: 'Scottsdale & Chandler',
+        sizeLabel: '3.9 KB',
+        content:
+          'AI Document Retrieval SLA & Accuracy Audit: ' +
+          'Active client share using citation-verified document retrieval rose +19.2 percentage points from 49.2% baseline to 68.4% in 2026. ' +
+          'Scottsdale procurement contract indexing cut RFP compliance review from 11.2 hours per packet to 38 minutes with 97.4% clause recall. ' +
+          'Mesa technician & operations audit memos require strict primary-source page citations before board sign-off.'
+      }
+    ];
+
+    const state = {
+      voiceMode: 'voice-to-text',
+      activeSampleIds: new Set(['az-phoenix-budget', 'az-custom-reporting']),
+      uploadedDocs: [],
+      apiKey: '',
+      micActive: false,
+      busy: false,
+      liveSession: null,
+      liveModeKind: null,
+      speechRec: null,
+      lastAnswerText: '',
+    };
+
+    try {
+      state.apiKey = sessionStorage.getItem(KEY_STORAGE) || '';
+    } catch {
+      state.apiKey = '';
+    }
+
+    const orbEl = document.getElementById(IS_EMBED ? 'embedOrbViewport' : 'orbViewport');
+    const promptInput = document.getElementById('promptInput');
+    const dockContext = document.getElementById('dockContext');
+    const dockForm = document.getElementById('dockForm');
+    const dockMicBtn = document.getElementById('dockMicBtn');
+    const heroMicBtn = document.getElementById('heroMicBtn');
+    const heroMicLabel = document.getElementById('heroMicLabel');
+    const orbStatus = document.getElementById('orbStatus');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const fileInput = document.getElementById('fileInput');
+    const attachBtn = document.getElementById('attachBtn');
+    const uploadCardTrigger = document.getElementById('uploadCardTrigger');
+    const uploadCardCount = document.getElementById('uploadCardCount');
+
+    const responseStage = document.getElementById('responseStage');
+    const responseTransport = document.getElementById('responseTransport');
+    const responseModeTag = document.getElementById('responseModeTag');
+    const responseDocCount = document.getElementById('responseDocCount');
+    const responseQuery = document.getElementById('responseQuery');
+    const responseAnswer = document.getElementById('responseAnswer');
+    const responseCitations = document.getElementById('responseCitations');
+
+    const openKeyBtn = document.getElementById('openKeyBtn');
+    const keyDialog = document.getElementById('keyDialog');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const keyStatusMsg = document.getElementById('keyStatusMsg');
+    const saveKeyBtn = document.getElementById('saveKeyBtn');
+    const clearKeyBtn = document.getElementById('clearKeyBtn');
+
+    const openEmbedBtn = document.getElementById('openEmbedBtn');
+    const embedDialog = document.getElementById('embedDialog');
+
+    const embedMicBtn = document.getElementById('embedMicBtn');
+    const embedMicLabel = document.getElementById('embedMicLabel');
+
+    let orb = null;
+
+    function postToHost(payload) {
+      if (IS_EMBED && window.parent && window.parent !== window) {
+        window.parent.postMessage(payload, '*');
+      }
+    }
+
+    function setOrbStatus(label, orbState) {
+      if (orbStatus) orbStatus.textContent = label;
+      orb?.setState(orbState);
+    }
+
+    function updateKeyUi() {
+      const hasKey = Boolean(state.apiKey && state.apiKey.trim());
+      if (openKeyBtn) {
+        openKeyBtn.textContent = hasKey ? 'Live Key Active' : 'Demo Mode';
+        openKeyBtn.classList.toggle('is-configured', hasKey);
+      }
+      if (keyStatusMsg) {
+        keyStatusMsg.textContent = hasKey ? 'Active: Gemini Session Key' : 'Active: Demo Mode (Zero Key)';
+      }
+      if (apiKeyInput && hasKey && !apiKeyInput.value) {
+        apiKeyInput.value = state.apiKey;
+      }
+    }
+
+    function getActiveDocs() {
+      const selectedSamples = SAMPLE_DOCS.filter((d) => state.activeSampleIds.has(d.id));
+      return [...selectedSamples, ...state.uploadedDocs];
+    }
+
+    function renderDocContext() {
+      const docs = getActiveDocs();
+      if (dockContext) {
+        dockContext.innerHTML = '';
+        if (docs.length > 0) {
+          dockContext.classList.add('has-items');
+          for (const d of docs) {
+            const item = document.createElement('span');
+            item.className = 'doc-item';
+            item.innerHTML =
+              `<span>${escapeHtml(d.title)}</span>` +
+              `<button type="button" class="doc-remove" data-remove-doc="${escapeHtml(d.id)}" aria-label="Remove ${escapeHtml(d.title)}">×</button>`;
+            dockContext.appendChild(item);
+          }
+        } else {
+          dockContext.classList.remove('has-items');
+        }
+      }
+
+      for (const btn of document.querySelectorAll('[data-doc-id]')) {
+        const id = btn.getAttribute('data-doc-id');
+        const active = state.activeSampleIds.has(id);
+        btn.classList.toggle('is-active', active);
+        const tag = btn.querySelector('[data-doc-tag]');
+        if (tag) tag.textContent = active ? 'Attached' : 'Attach';
+      }
+
+      if (uploadCardCount) {
+        uploadCardCount.textContent =
+          state.uploadedDocs.length > 0 ? `${state.uploadedDocs.length} loaded` : 'Upload';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      }[ch]));
+    }
+
+    // Extract text from plain files or simple PDF text operators client-side
+    async function extractFileText(file) {
+      if (file.name.toLowerCase().endsWith('.pdf')) {
+        const buf = await file.arrayBuffer();
+        const raw = new TextDecoder('latin1').decode(buf);
+        const chunks = [];
+        const tjRegex = /\(([^()\\]{2,200})\)\s*Tj/g;
+        let m;
+        while ((m = tjRegex.exec(raw)) !== null && chunks.length < 300) {
+          const clean = m[1].replace(/[^\x20-\x7E]/g, ' ').trim();
+          if (clean.length > 2) chunks.push(clean);
+        }
+        if (chunks.length > 0) {
+          return chunks.join(' ').slice(0, 6500);
+        }
+        return `Uploaded PDF (${file.name}, ${(file.size / 1024).toFixed(1)} KB). Binary text stream detected—provide key figures or paste a brief excerpt if compressed.`;
+      }
+      const txt = await file.text();
+      return txt.slice(0, 6500);
+    }
+
+    async function handleFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      for (const file of fileList) {
+        const excerpt = await extractFileText(file);
+        state.uploadedDocs.push({
+          id: 'upload-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          title: file.name,
+          category: 'Uploaded File',
+          region: 'User Document',
+          sizeLabel: `${Math.max(0.1, file.size / 1024).toFixed(1)} KB`,
+          content: excerpt,
+        });
+      }
+      renderDocContext();
+    }
+
+    // Initialize shared Three.js 3D Orb
+    orb = mountMesaSphere(orbEl, {
+      targetInput: promptInput,
+      voiceMode: state.voiceMode,
+      transparent: IS_EMBED,
+      onPcm16kChunk: (base64Pcm) => {
+        if (state.liveSession && state.micActive) {
+          try {
+            state.liveSession.sendRealtimeInput({
+              audio: { data: base64Pcm, mimeType: 'audio/pcm;rate=16000' },
+            });
+          } catch {
+            // Session closing or closed.
+          }
+        }
+      },
+      onError: (msg) => {
+        setOrbStatus(msg.slice(0, 42), 'idle');
+      },
+    });
+
+    function setVoiceMode(nextMode) {
+      const normalized = nextMode === 'live-audio' ? 'live-audio' : 'voice-to-text';
+      if (state.micActive && state.voiceMode !== normalized) {
+        stopVoiceSession();
+      }
+      state.voiceMode = normalized;
+      orb?.setVoiceMode(normalized);
+
+      document.getElementById('modeVoiceText')?.setAttribute('aria-pressed', String(normalized === 'voice-to-text'));
+      document.getElementById('modeLiveAudio')?.setAttribute('aria-pressed', String(normalized === 'live-audio'));
+      document.getElementById('embedModeVoiceText')?.setAttribute('aria-pressed', String(normalized === 'voice-to-text'));
+      document.getElementById('embedModeLiveAudio')?.setAttribute('aria-pressed', String(normalized === 'live-audio'));
+    }
+
+    document.getElementById('modeVoiceText')?.addEventListener('click', () => setVoiceMode('voice-to-text'));
+    document.getElementById('modeLiveAudio')?.addEventListener('click', () => setVoiceMode('live-audio'));
+    document.getElementById('embedModeVoiceText')?.addEventListener('click', () => setVoiceMode('voice-to-text'));
+    document.getElementById('embedModeLiveAudio')?.addEventListener('click', () => setVoiceMode('live-audio'));
+
+    // Start / Stop Voice Session (supports Host Bridge, Gemini Live v1beta, and Local Demo Web Speech)
+    async function toggleVoiceSession() {
+      if (state.micActive) {
+        await stopVoiceSession();
+      } else {
+        await startVoiceSession();
+      }
+    }
+
+    async function startVoiceSession() {
+      const ok = await orb.startMic();
+      if (!ok) return;
+
+      state.micActive = true;
+      heroMicBtn?.setAttribute('aria-pressed', 'true');
+      dockMicBtn?.setAttribute('aria-pressed', 'true');
+      embedMicBtn?.setAttribute('aria-pressed', 'true');
+      if (heroMicLabel) heroMicLabel.textContent = 'Stop Voice';
+      if (embedMicLabel) embedMicLabel.textContent = 'Stop Voice';
+
+      postToHost({ type: 'sphere:mic-state', active: true, mode: state.voiceMode });
+
+      if (IS_EMBED) {
+        setOrbStatus(
+          state.voiceMode === 'live-audio' ? 'Host Audio · Listening' : 'Host Dictation · Active',
+          'listening'
+        );
+        startBrowserSpeechBridge();
+        return;
+      }
+
+      if (state.apiKey.trim()) {
+        await connectGeminiLive();
+      } else {
+        setOrbStatus(
+          state.voiceMode === 'live-audio' ? 'Demo Audio · Listening' : 'Demo Dictation · Listening',
+          'listening'
+        );
+        startBrowserSpeechBridge();
+      }
+    }
+
+    async function stopVoiceSession() {
+      state.micActive = false;
+      orb.stopMic();
+      orb.interruptAudio();
+
+      if (state.speechRec) {
+        try { state.speechRec.stop(); } catch {}
+        state.speechRec = null;
+      }
+      if (state.liveSession) {
+        try { state.liveSession.close(); } catch {}
+        state.liveSession = null;
+      }
+
+      heroMicBtn?.setAttribute('aria-pressed', 'false');
+      dockMicBtn?.setAttribute('aria-pressed', 'false');
+      embedMicBtn?.setAttribute('aria-pressed', 'false');
+      if (heroMicLabel) heroMicLabel.textContent = 'Start Voice';
+      if (embedMicLabel) embedMicLabel.textContent = 'Start Voice';
+      setOrbStatus('Idle · Ready', 'idle');
+      postToHost({ type: 'sphere:mic-state', active: false, mode: state.voiceMode });
+    }
+
+    function startBrowserSpeechBridge() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return;
+      try {
+        const rec = new SR();
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.lang = 'en-US';
+        rec.onresult = (ev) => {
+          let finalSeg = '';
+          let interimSeg = '';
+          for (let i = ev.resultIndex; i < ev.results.length; i++) {
+            const tr = ev.results[i][0].transcript;
+            if (ev.results[i].isFinal) finalSeg += tr;
+            else interimSeg += tr;
+          }
+          if (finalSeg) {
+            const clean = finalSeg.trim();
+            if (IS_EMBED) {
+              postToHost({
+                type: 'sphere:transcript',
+                text: clean,
+                isFinal: true,
+                mode: state.voiceMode,
+              });
+            } else {
+              insertAtCursor(promptInput, clean);
+              autoSizeInput();
+              if (state.voiceMode === 'live-audio' && clean.length > 3) {
+                runAnalysis(clean, { speakDemoReply: true });
+              }
+            }
+            orb.pulseTextToken(0.75);
+          } else if (interimSeg && IS_EMBED) {
+            postToHost({
+              type: 'sphere:transcript',
+              text: interimSeg.trim(),
+              isFinal: false,
+              mode: state.voiceMode,
+            });
+          }
+        };
+        rec.onend = () => {
+          if (state.micActive && state.speechRec === rec) {
+            try { rec.start(); } catch {}
+          }
+        };
+        rec.start();
+        state.speechRec = rec;
+      } catch {
+        // Fallback silently to Web Audio orb visualization only.
+      }
+    }
+
+    async function connectGeminiLive() {
+      const docsSummary = getActiveDocs()
+        .map((d) => `[${d.title}]: ${d.content.slice(0, 1200)}`)
+        .join('\n\n');
+
+      try {
+        setOrbStatus('Connecting Gemini Live...', 'streaming');
+        const { GoogleGenAI, Modality } = await import('@google/genai');
+        const liveAi = new GoogleGenAI({
+          apiKey: state.apiKey.trim(),
+          apiVersion: 'v1beta',
+        });
+
+        const isTranscribe = state.voiceMode === 'voice-to-text';
+        const model = isTranscribe ? 'gemini-3.5-transcribe-live' : 'gemini-4-live';
+        const config = isTranscribe
+          ? {
+              responseModalities: [Modality.TEXT],
+              inputAudioTranscription: {},
+            }
+          : {
+              responseModalities: [Modality.AUDIO],
+              inputAudioTranscription: {},
+              outputAudioTranscription: {},
+              speechConfig: {
+                voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' } },
+              },
+              systemInstruction:
+                'You are Sphere, Mesa Analytics intelligent Arizona document analyzer. Answer concisely with exact metrics from these attached Arizona documents when relevant:\n\n' +
+                docsSummary,
+            };
+
+        let liveReplyBuffer = '';
+        state.liveSession = await liveAi.live.connect({
+          model,
+          config,
+          callbacks: {
+            onopen: () => {
+              setOrbStatus(
+                isTranscribe ? 'Gemini Dictation · 16 kHz' : 'Gemini Live Audio · Ready',
+                'listening'
+              );
+            },
+            onmessage: (msg) => {
+              const sc = msg.serverContent;
+              if (!sc) return;
+
+              if (sc.interrupted) {
+                orb.interruptAudio();
+                setOrbStatus('Listening · Interrupted', 'listening');
+              }
+
+              if (sc.inputTranscription?.text) {
+                const txt = sc.inputTranscription.text.trim();
+                if (txt) {
+                  if (isTranscribe) {
+                    insertAtCursor(promptInput, txt);
+                    autoSizeInput();
+                    orb.pulseTextToken(0.7);
+                  } else {
+                    openResponseFrame(txt, 'Gemini Live Audio', 'Two-Way Voice');
+                  }
+                }
+              }
+
+              if (sc.outputTranscription?.text) {
+                liveReplyBuffer += sc.outputTranscription.text;
+                if (responseAnswer) responseAnswer.textContent = liveReplyBuffer;
+              }
+
+              for (const part of sc.modelTurn?.parts || []) {
+                if (part.inlineData?.data) {
+                  setOrbStatus('Speaking · 24 kHz PCM', 'speaking');
+                  orb.pushAudio24k(part.inlineData.data);
+                }
+                if (part.text) {
+                  if (isTranscribe) {
+                    insertAtCursor(promptInput, part.text.trim());
+                    autoSizeInput();
+                  } else {
+                    liveReplyBuffer += part.text;
+                    if (responseAnswer) responseAnswer.textContent = liveReplyBuffer;
+                  }
+                  orb.pulseTextToken(0.7);
+                }
+              }
+
+              if (sc.turnComplete) {
+                if (liveReplyBuffer) state.lastAnswerText = liveReplyBuffer;
+                liveReplyBuffer = '';
+                if (state.micActive) {
+                  setOrbStatus(
+                    isTranscribe ? 'Gemini Dictation · 16 kHz' : 'Listening · 16 kHz PCM',
+                    'listening'
+                  );
+                }
+              }
+            },
+            onerror: (err) => {
+              setOrbStatus('Live error · Using Demo fallback', 'idle');
+              if (responseStage) {
+                openResponseFrame('Live connection notice', 'Gemini Live', 'Error');
+                responseAnswer.textContent =
+                  (err?.message || 'Could not establish Live WebSocket session.') +
+                  ' Falling back to browser speech & Demo Mode.';
+              }
+              startBrowserSpeechBridge();
+            },
+            onclose: () => {
+              if (state.micActive) {
+                setOrbStatus('Session closed', 'idle');
+              }
+            },
+          },
+        });
+      } catch (err) {
+        setOrbStatus('Live unavailable · Demo Mic', 'listening');
+        startBrowserSpeechBridge();
+        if (err?.message) {
+          openResponseFrame('Live connection notice', 'Connection', 'Fallback');
+          responseAnswer.textContent = err.message;
+        }
+      }
+    }
+
+    function openResponseFrame(queryText, transportLabel, modeLabel) {
+      const docs = getActiveDocs();
+      responseStage.classList.add('is-open');
+      responseTransport.textContent = transportLabel;
+      responseModeTag.textContent = modeLabel;
+      responseDocCount.textContent = `${docs.length} ${docs.length === 1 ? 'doc' : 'docs'}`;
+      responseQuery.innerHTML = `<strong>Query:</strong> ${escapeHtml(queryText)}`;
+      responseAnswer.textContent = '';
+      responseCitations.innerHTML = docs
+        .map((d) => `<span>Source: ${escapeHtml(d.title)}</span>`)
+        .join('');
+    }
+
+    // Synthesize high-signal Demo Corpus response anchored to active Arizona docs & uploads
+    function buildDemoResponse(prompt, docs) {
+      if (docs.length === 0) {
+        return (
+          'No Arizona sample documents or local files are currently attached. Click any document row in the left card or use + Attach in the bottom dock to ground Sphere before querying.'
+        );
+      }
+
+      const terms = prompt
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length > 2);
+
+      const scoredSections = [];
+      for (const doc of docs) {
+        const sentences = doc.content.split(/(?<=[.!?])\s+/);
+        for (const s of sentences) {
+          const lower = s.toLowerCase();
+          let score = 0;
+          for (const t of terms) {
+            if (lower.includes(t)) score += 2;
+          }
+          if (/\d|%|\$/.test(s)) score += 1;
+          scoredSections.push({ doc: doc.title, text: s.trim(), score });
+        }
+      }
+
+      scoredSections.sort((a, b) => b.score - a.score);
+      const top = scoredSections.slice(0, 4);
+
+      const intro =
+        docs.length === 1
+          ? `Synthesizing ${docs[0].title}:\n\n`
+          : `Synthesizing across ${docs.length} attached sources (${docs.map((d) => d.title).join(', ')}):\n\n`;
+
+      const bullets = top
+        .map((item, idx) => `${idx + 1}. [${item.doc}] ${item.text}`)
+        .join('\n\n');
+
+      return (
+        intro +
+        bullets +
+        '\n\nRecommendation: Cross-check regional variance figures in Mesa / Analytics (Analytics link in top bar) or add a Gemini session key in the top bar for open-ended multimodal synthesis.'
+      );
+    }
+
+    async function runAnalysis(rawPrompt, opts = {}) {
+      const prompt = (rawPrompt || '').trim();
+      if (!prompt || state.busy) return;
+
+      if (IS_EMBED) {
+        postToHost({
+          type: 'sphere:query',
+          prompt,
+          mode: state.voiceMode,
+          attachments: getActiveDocs().map((d) => ({ title: d.title, content: d.content })),
+        });
+        return;
+      }
+
+      state.busy = true;
+      analyzeBtn.disabled = true;
+      const docs = getActiveDocs();
+      const useGemini = Boolean(state.apiKey.trim());
+
+      openResponseFrame(
+        prompt,
+        useGemini ? 'Gemini 4 Hydrogen' : 'Demo Corpus Engine',
+        state.voiceMode === 'live-audio' ? 'Voice Query' : 'Document Analysis'
+      );
+      setOrbStatus('Streaming analysis...', 'streaming');
+
+      try {
+        if (useGemini) {
+          const { GoogleGenAI } = await import('@google/genai');
+          const ai = new GoogleGenAI({ apiKey: state.apiKey.trim() });
+          const contextBlock = docs
+            .map((d) => `--- ${d.title} (${d.category}) ---\n${d.content}`)
+            .join('\n\n');
+
+          const stream = await ai.models.generateContentStream({
+            model: 'gemini-4-hydrogen',
+            contents:
+              `Attached Documents:\n${contextBlock || '(none)'}\n\nUser Question: ${prompt}`,
+            config: {
+              systemInstruction:
+                'You are Sphere, Mesa Analytics intelligent Arizona document analyzer. Cite exact document names and numbers concisely with plain structured paragraphs.',
+            },
+          });
+
+          let fullText = '';
+          for await (const chunk of stream) {
+            if (chunk.text) {
+              fullText += chunk.text;
+              responseAnswer.textContent = fullText;
+              orb.pulseTextToken(0.85);
+            }
+          }
+          state.lastAnswerText = fullText;
+        } else {
+          const fullText = buildDemoResponse(prompt, docs);
+          const tokens = fullText.split(/(\s+)/);
+          let built = '';
+          for (let i = 0; i < tokens.length; i++) {
+            built += tokens[i];
+            if (i % 3 === 0 || i === tokens.length - 1) {
+              responseAnswer.textContent = built;
+              orb.pulseTextToken(0.75);
+              await new Promise((r) => setTimeout(r, 18));
+            }
+          }
+          state.lastAnswerText = fullText;
+
+          if (opts.speakDemoReply && 'speechSynthesis' in window) {
+            try {
+              window.speechSynthesis.cancel();
+              const utt = new SpeechSynthesisUtterance(fullText.slice(0, 320));
+              utt.onstart = () => setOrbStatus('Demo Audio · Speaking', 'speaking');
+              utt.onend = () =>
+                setOrbStatus(state.micActive ? 'Demo Audio · Listening' : 'Idle · Ready', state.micActive ? 'listening' : 'idle');
+              window.speechSynthesis.speak(utt);
+            } catch {
+              // Ignore speechSynthesis restriction.
+            }
+          }
+        }
+      } catch (err) {
+        responseAnswer.textContent =
+          `Analysis error: ${err?.message || 'Request failed.'}\n\n` +
+          buildDemoResponse(prompt, docs);
+      } finally {
+        state.busy = false;
+        analyzeBtn.disabled = false;
+        if (!state.micActive) {
+          setOrbStatus('Idle · Ready', 'idle');
+        } else {
+          setOrbStatus('Listening · 16 kHz PCM', 'listening');
+        }
+      }
+    }
+
+    function autoSizeInput() {
+      if (!promptInput) return;
+      promptInput.style.height = 'auto';
+      promptInput.style.height = Math.min(112, promptInput.scrollHeight) + 'px';
+    }
+
+    // Event bindings
+    heroMicBtn?.addEventListener('click', toggleVoiceSession);
+    dockMicBtn?.addEventListener('click', toggleVoiceSession);
+    embedMicBtn?.addEventListener('click', toggleVoiceSession);
+
+    promptInput?.addEventListener('input', autoSizeInput);
+    promptInput?.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' && !ev.shiftKey) {
+        ev.preventDefault();
+        dockForm?.requestSubmit();
+      }
+    });
+
+    dockForm?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      runAnalysis(promptInput.value);
+    });
+
+    attachBtn?.addEventListener('click', () => fileInput?.click());
+    uploadCardTrigger?.addEventListener('click', () => fileInput?.click());
+    fileInput?.addEventListener('change', async (ev) => {
+      await handleFiles(ev.target.files);
+      fileInput.value = '';
+    });
+
+    // Drag & drop document support onto the dock & stage
+    dockForm?.addEventListener('dragover', (ev) => {
+      ev.preventDefault();
+      dockForm.classList.add('is-dragover');
+    });
+    dockForm?.addEventListener('dragleave', () => {
+      dockForm.classList.remove('is-dragover');
+    });
+    dockForm?.addEventListener('drop', async (ev) => {
+      ev.preventDefault();
+      dockForm.classList.remove('is-dragover');
+      await handleFiles(ev.dataTransfer?.files);
+    });
+
+    dockContext?.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-remove-doc]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-remove-doc');
+      if (state.activeSampleIds.has(id)) {
+        state.activeSampleIds.delete(id);
+      } else {
+        state.uploadedDocs = state.uploadedDocs.filter((d) => d.id !== id);
+      }
+      renderDocContext();
+    });
+
+    for (const btn of document.querySelectorAll('[data-doc-id]')) {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-doc-id');
+        if (state.activeSampleIds.has(id)) state.activeSampleIds.delete(id);
+        else state.activeSampleIds.add(id);
+        renderDocContext();
+      });
+    }
+
+    for (const btn of document.querySelectorAll('[data-prompt]')) {
+      btn.addEventListener('click', () => {
+        const q = btn.getAttribute('data-prompt');
+        if (promptInput) {
+          promptInput.value = q;
+          autoSizeInput();
+        }
+        runAnalysis(q);
+      });
+    }
+
+    document.getElementById('copyAnswerBtn')?.addEventListener('click', () => {
+      if (state.lastAnswerText) {
+        navigator.clipboard?.writeText(state.lastAnswerText).catch(() => {});
+      }
+    });
+    document.getElementById('clearAnswerBtn')?.addEventListener('click', () => {
+      responseStage?.classList.remove('is-open');
+      state.lastAnswerText = '';
+    });
+
+    // Modals: API Key & Embed Code
+    openKeyBtn?.addEventListener('click', () => keyDialog?.showModal());
+    openEmbedBtn?.addEventListener('click', () => embedDialog?.showModal());
+    for (const btn of document.querySelectorAll('[data-close-dialog]')) {
+      btn.addEventListener('click', () => {
+        document.getElementById(btn.getAttribute('data-close-dialog'))?.close();
+      });
+    }
+
+    saveKeyBtn?.addEventListener('click', () => {
+      const val = (apiKeyInput?.value || '').trim();
+      state.apiKey = val;
+      try {
+        if (val) sessionStorage.setItem(KEY_STORAGE, val);
+        else sessionStorage.removeItem(KEY_STORAGE);
+      } catch {}
+      updateKeyUi();
+      keyDialog?.close();
+    });
+
+    clearKeyBtn?.addEventListener('click', () => {
+      state.apiKey = '';
+      if (apiKeyInput) apiKeyInput.value = '';
+      try { sessionStorage.removeItem(KEY_STORAGE); } catch {}
+      updateKeyUi();
+    });
+
+    for (const copyBtn of document.querySelectorAll('[data-copy-target]')) {
+      copyBtn.addEventListener('click', () => {
+        const target = document.getElementById(copyBtn.getAttribute('data-copy-target'));
+        if (!target) return;
+        navigator.clipboard?.writeText(target.textContent || '').then(() => {
+          const prev = copyBtn.textContent;
+          copyBtn.textContent = 'Copied';
+          setTimeout(() => { copyBtn.textContent = prev; }, 1200);
+        }).catch(() => {});
+      });
+    }
+
+    const copyStandaloneBtn = document.getElementById('copyStandaloneBtn');
+    copyStandaloneBtn?.addEventListener('click', async () => {
+      try {
+        const res = await fetch('./sphere-standalone.html');
+        if (!res.ok) throw new Error('Failed to fetch standalone export');
+        const html = await res.text();
+        await navigator.clipboard?.writeText(html);
+        const prev = copyStandaloneBtn.textContent;
+        copyStandaloneBtn.textContent = 'Copied';
+        setTimeout(() => { copyStandaloneBtn.textContent = prev; }, 1200);
+      } catch {
+        copyStandaloneBtn.textContent = 'Use Download';
+        setTimeout(() => { copyStandaloneBtn.textContent = 'Copy Full HTML'; }, 1600);
+      }
+    });
+
+    // Inbound postMessage bridge from host MCP + proxy page (used in ?embed=1 or parent overlay)
+    window.addEventListener('message', (ev) => {
+      const msg = ev.data;
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'host:stream-chunk') {
+        setOrbStatus('Host MCP · Streaming', 'streaming');
+        orb?.pulseTextToken(0.85);
+        if (!IS_EMBED && responseAnswer && msg.text) {
+          responseStage?.classList.add('is-open');
+          responseAnswer.textContent += msg.text;
+        }
+      } else if (msg.type === 'host:audio-chunk' && msg.pcm24kBase64) {
+        setOrbStatus('Host MCP · Speaking', 'speaking');
+        orb?.pushAudio24k(msg.pcm24kBase64);
+      } else if (msg.type === 'host:interrupt') {
+        orb?.interruptAudio();
+        setOrbStatus(state.micActive ? 'Listening' : 'Idle · Ready', state.micActive ? 'listening' : 'idle');
+      } else if (msg.type === 'host:turn-complete') {
+        setOrbStatus(state.micActive ? 'Listening' : 'Idle · Ready', state.micActive ? 'listening' : 'idle');
+      } else if (msg.type === 'host:insert-text' && msg.text) {
+        insertAtCursor(promptInput, msg.text);
+        autoSizeInput();
+        orb?.pulseTextToken(0.6);
+      } else if (msg.type === 'host:set-state' && msg.state) {
+        orb?.setState(msg.state);
+      }
+    });
+
+    updateKeyUi();
+    renderDocContext();
+    postToHost({ type: 'sphere:ready', voiceMode: state.voiceMode });
+  </script>
+</body>
+</html>
