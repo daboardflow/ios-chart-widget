@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Mesa / Sphere — Dark-Mode 3D Audio-Reactive Document Analyzer & Host Overlay
+  Mesa / Sphere (Single-File Standalone Export — sphere-widget.js & Logo Inlined)
   Separate standalone HTML page preserving /index.html untouched.
   Supports:
   1. Full dark-mode Arizona Document Analyzer (Three.js 3D orb + 2-column coverage/insights + bottom prompt dock)
@@ -12,9 +12,9 @@
   <script type="importmap">
   {
     "imports": {
-      "three": "https://esm.sh/three@0.172.0",
-      "three/addons/": "https://esm.sh/three@0.172.0/examples/jsm/",
-      "@google/genai": "https://esm.sh/@google/genai@^2.31.0"
+      "three": "https://esm.sh/three@0.187.0",
+      "three/examples/jsm/": "https://esm.sh/three@0.187.0/examples/jsm/",
+      "@google/genai": "https://esm.sh/@google/genai@^2.32.0"
     }
   }
   </script>
@@ -969,7 +969,7 @@
     <div class="band-inner">
       <a class="logotype" href="./sphere.html" aria-label="Mesa / Sphere Home">
         <span class="mesa-icon-frame">
-          <img class="mesa-icon-img" src="./assets/aistudio/Logo_Mesa_b4fbd2e2.JPG" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback')">
+          <img class="mesa-icon-img" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEA8ADwAAD/4QLgRXhpZgAATU0AKgAAAAgABAE7AAIAAAAHAAABSodpAAQAAAABAAABUpydAAEAAAAOAAACyuocAAcAAAEMAAAAPgAAAAAc6gAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQW5kcmV3AAAABZADAAIAAAAUAAACoJAEAAIAAAAUAAACtJKRAAIAAAADNTIAAJKSAAIAAAADNTIAAOocAAcAAAEMAAABlAAAAAAc6gAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMjAyNjoxMjowOSAwNjowMzozOAAyMDI2OjEyOjA5IDA2OjAzOjM4AAAAQQBuAGQAcgBlAHcAAAD/4QQZaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wLwA8P3hwYWNrZXQgYmVnaW49J++7vycgaWQ9J1c1TTBNcENlaGlIenJlU3pOVGN6a2M5ZCc/Pg0KPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyI+PHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj48cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0idXVpZDpmYWY1YmRkNS1iYTNkLTExZGEtYWQzMS1kMzNkNzUxODJmMWIiIHhtbG5zOmRjPSJodHRwOi8vcHVybC5vcmcvZGMvZWxlbWVudHMvMS4xLyIvPjxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSJ1dWlkOmZhZjViZGQ1LWJhM2QtMTFkYS1hZDMxLWQzM2Q3NTE4MmYxYiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIj48eG1wOkNyZWF0ZURhdGU+MjAyNi0xMi0wOVQwNjowMzozOC41MTc8L3htcDpDcmVhdGVEYXRlPjwvcmRmOkRlc2NyaXB0aW9uPjxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSJ1dWlkOmZhZjViZGQ1LWJhM2QtMTFkYS1hZDMxLWQzM2Q3NTE4MmYxYiIgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIj48ZGM6Y3JlYXRvcj48cmRmOlNlcSB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPjxyZGY6bGk+QW5kcmV3PC9yZGY6bGk+PC9yZGY6U2VxPg0KCQkJPC9kYzpjcmVhdG9yPjwvcmRmOkRlc2NyaXB0aW9uPjwvcmRmOlJERj48L3g6eG1wbWV0YT4NCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8P3hwYWNrZXQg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" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback')">
           <span class="mesa-icon-fallback" aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><polygon points="3,19 9.5,6 16,19"/><polygon points="8,19 14.5,6 21,19"/></svg>
           </span>
@@ -1238,7 +1238,7 @@
         </div>
         <pre class="code-block" id="snippetIframe">&lt;iframe
   id="mesaSphereFrame"
-  src="./sphere.html?embed=1"
+  src="./sphere-standalone.html?embed=1"
   allow="microphone"
   allowtransparency="true"
   style="position:fixed;bottom:24px;right:24px;width:280px;height:280px;border:0;background:transparent;z-index:9999;"
@@ -1273,8 +1273,8 @@ window.addEventListener('message', async (ev) =&gt; {
         <pre class="code-block" id="snippetWidget">&lt;script type="importmap"&gt;
 {
   "imports": {
-    "three": "https://esm.sh/three@0.172.0",
-    "three/addons/": "https://esm.sh/three@0.172.0/examples/jsm/"
+    "three": "https://esm.sh/three@0.187.0",
+    "three/examples/jsm/": "https://esm.sh/three@0.187.0/examples/jsm/"
   }
 }
 &lt;/script&gt;
@@ -1290,11 +1290,1028 @@ orb.setState('streaming');
 orb.pulseTextToken(0.8);
 &lt;/script&gt;</pre>
       </div>
+
+      <div>
+        <div class="dlg-row" style="margin-bottom:6px;">
+          <strong style="font-size:12px;color:var(--ink);">3. Single-File Standalone Export (sphere-widget.js + Logo Inlined)</strong>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="ghost-btn" href="./sphere-standalone.html" download="mesa-sphere-standalone.html" style="text-decoration:none;display:inline-flex;align-items:center;">Download .html</a>
+            <button type="button" class="ghost-btn" id="copyStandaloneBtn">Copy Full HTML</button>
+            <a class="ghost-btn" href="./sphere-standalone.html" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;">Open</a>
+          </div>
+        </div>
+        <p class="dlg-note" style="margin:0;">
+          Self-contained single file at <code>./sphere-standalone.html</code> with <code>sphere-widget.js</code>, the Mesa logo mark, and an import map inlined—ready to drop onto any static web host without extra JS files.
+        </p>
+      </div>
     </div>
   </dialog>
 
   <script type="module">
-    import { mountMesaSphere, insertAtCursor } from './sphere-widget.js';
+// --- Begin Inlined sphere-widget.js ---
+import * as DEFAULT_THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+
+const _vec3A = new DEFAULT_THREE.Vector3();
+const _vec3B = new DEFAULT_THREE.Vector3();
+const _quat = new DEFAULT_THREE.Quaternion();
+const _mat4 = new DEFAULT_THREE.Matrix4();
+const _color = new DEFAULT_THREE.Color();
+
+const WORKLET_CODE = `
+class MesaPcm16kProcessor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this._carry = new Float32Array(0);
+    this._targetRate = 16000;
+    this._chunkSamples = 1600; // 100ms @ 16kHz
+    this._accum = new Int16Array(this._chunkSamples);
+    this._accumLen = 0;
+  }
+  process(inputs) {
+    const input = inputs[0];
+    if (!input || !input[0] || input[0].length === 0) return true;
+    const ch = input[0];
+    const ratio = sampleRate / this._targetRate;
+    const merged = new Float32Array(this._carry.length + ch.length);
+    merged.set(this._carry, 0);
+    merged.set(ch, this._carry.length);
+
+    let pos = 0;
+    while (pos + ratio <= merged.length) {
+      const i0 = Math.floor(pos);
+      const frac = pos - i0;
+      const s0 = merged[i0];
+      const s1 = merged[Math.min(i0 + 1, merged.length - 1)];
+      const sample = s0 + (s1 - s0) * frac;
+      const clamped = Math.max(-1, Math.min(1, sample));
+      this._accum[this._accumLen++] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
+      if (this._accumLen >= this._chunkSamples) {
+        const copy = new Int16Array(this._accum);
+        this.port.postMessage(copy.buffer, [copy.buffer]);
+        this._accumLen = 0;
+      }
+      pos += ratio;
+    }
+    const remStart = Math.floor(pos);
+    this._carry = merged.slice(remStart);
+    return true;
+  }
+}
+registerProcessor('mesa-pcm-16k-processor', MesaPcm16kProcessor);
+`;
+
+function bytesToBase64(bytes) {
+  let bin = '';
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + step));
+  }
+  return btoa(bin);
+}
+
+function base64ToUint8(b64) {
+  const bin = atob(b64);
+  const len = bin.length;
+  const out = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    out[i] = bin.charCodeAt(i);
+  }
+  return out;
+}
+
+function insertAtCursor(el, text) {
+  if (!el || !text) return;
+  const val = el.value ?? '';
+  const start = typeof el.selectionStart === 'number' ? el.selectionStart : val.length;
+  const end = typeof el.selectionEnd === 'number' ? el.selectionEnd : val.length;
+  const before = val.slice(0, start);
+  const after = val.slice(end);
+  const needsLeadingSpace = before.length > 0 && !/[\s(\["']$/.test(before) && !/^[\s.,!?;:\])"']/.test(text);
+  const inserted = (needsLeadingSpace ? ' ' : '') + text;
+  el.value = before + inserted + after;
+  const caret = before.length + inserted.length;
+  if (typeof el.setSelectionRange === 'function') {
+    try {
+      el.setSelectionRange(caret, caret);
+    } catch {
+      // Ignore non-selectable input types.
+    }
+  }
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function detectSoftwareGl() {
+  try {
+    const probe = document.createElement('canvas');
+    const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+    if (!gl) return { supported: false, isSoftware: true };
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+    const gpu = String(gl.getParameter(param) || '');
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return {
+      supported: true,
+      isSoftware: /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu),
+    };
+  } catch {
+    return { supported: false, isSoftware: true };
+  }
+}
+
+function createAudioPipeline(callbacks = {}) {
+  let micStream = null;
+  let inCtx = null;
+  let inSource = null;
+  let workletNode = null;
+  let scriptProcessor = null;
+  let micAnalyser = null;
+  let micBins = null;
+
+  let outCtx = null;
+  let outAnalyser = null;
+  let outBins = null;
+  let nextStartTime = 0;
+  const activeSources = new Set();
+
+  let workletUrl = null;
+  let micActive = false;
+
+  function ensureOutputCtx() {
+    if (!outCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      outCtx = new AC({ sampleRate: 24000 });
+      outAnalyser = outCtx.createAnalyser();
+      outAnalyser.fftSize = 256;
+      outAnalyser.smoothingTimeConstant = 0.78;
+      outAnalyser.connect(outCtx.destination);
+      outBins = new Uint8Array(outAnalyser.frequencyBinCount);
+    }
+    if (outCtx.state === 'suspended') {
+      outCtx.resume().catch(() => {});
+    }
+    return outCtx;
+  }
+
+  async function startMic() {
+    if (micActive) return true;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      callbacks.onError?.('Microphone access requires HTTPS or localhost.');
+      return false;
+    }
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      const AC = window.AudioContext || window.webkitAudioContext;
+      inCtx = new AC();
+      if (inCtx.state === 'suspended') {
+        await inCtx.resume();
+      }
+      inSource = inCtx.createMediaStreamSource(micStream);
+      micAnalyser = inCtx.createAnalyser();
+      micAnalyser.fftSize = 256;
+      micAnalyser.smoothingTimeConstant = 0.74;
+      micBins = new Uint8Array(micAnalyser.frequencyBinCount);
+      inSource.connect(micAnalyser);
+
+      const silentSink = inCtx.createGain();
+      silentSink.gain.value = 0;
+      silentSink.connect(inCtx.destination);
+
+      if (inCtx.audioWorklet) {
+        const blob = new Blob([WORKLET_CODE], { type: 'application/javascript' });
+        workletUrl = URL.createObjectURL(blob);
+        await inCtx.audioWorklet.addModule(workletUrl);
+        workletNode = new AudioWorkletNode(inCtx, 'mesa-pcm-16k-processor');
+        workletNode.port.onmessage = (ev) => {
+          const int16Bytes = new Uint8Array(ev.data);
+          callbacks.onPcm16kChunk?.(bytesToBase64(int16Bytes), int16Bytes);
+        };
+        inSource.connect(workletNode);
+        workletNode.connect(silentSink);
+      } else {
+        scriptProcessor = inCtx.createScriptProcessor(4096, 1, 1);
+        scriptProcessor.onaudioprocess = (ev) => {
+          const f32 = ev.inputBuffer.getChannelData(0);
+          const ratio = inCtx.sampleRate / 16000;
+          const outLen = Math.floor(f32.length / ratio);
+          const pcm = new Int16Array(outLen);
+          for (let i = 0; i < outLen; i++) {
+            const s = Math.max(-1, Math.min(1, f32[Math.floor(i * ratio)]));
+            pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+          }
+          const bytes = new Uint8Array(pcm.buffer);
+          callbacks.onPcm16kChunk?.(bytesToBase64(bytes), bytes);
+        };
+        inSource.connect(scriptProcessor);
+        scriptProcessor.connect(silentSink);
+      }
+
+      micActive = true;
+      return true;
+    } catch (err) {
+      stopMic();
+      callbacks.onError?.(err?.message || 'Unable to access microphone.');
+      return false;
+    }
+  }
+
+  function stopMic() {
+    micActive = false;
+    try { workletNode?.disconnect(); } catch {}
+    try { scriptProcessor?.disconnect(); } catch {}
+    try { inSource?.disconnect(); } catch {}
+    if (micStream) {
+      for (const track of micStream.getTracks()) track.stop();
+      micStream = null;
+    }
+    if (inCtx) {
+      inCtx.close().catch(() => {});
+      inCtx = null;
+    }
+    if (workletUrl) {
+      URL.revokeObjectURL(workletUrl);
+      workletUrl = null;
+    }
+    workletNode = null;
+    scriptProcessor = null;
+    micAnalyser = null;
+    micBins = null;
+  }
+
+  function pushAudio24k(base64Pcm) {
+    if (!base64Pcm) return;
+    const ctx = ensureOutputCtx();
+    const bytes = base64ToUint8(base64Pcm);
+    const sampleCount = Math.floor(bytes.byteLength / 2);
+    if (sampleCount <= 0) return;
+
+    const view = new DataView(bytes.buffer, bytes.byteOffset, sampleCount * 2);
+    const buffer = ctx.createBuffer(1, sampleCount, 24000);
+    const channel = buffer.getChannelData(0);
+    for (let i = 0; i < sampleCount; i++) {
+      channel[i] = view.getInt16(i * 2, true) / 32768;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(outAnalyser);
+
+    const now = ctx.currentTime;
+    if (nextStartTime < now + 0.01) {
+      nextStartTime = now + 0.025;
+    }
+    src.start(nextStartTime);
+    nextStartTime += buffer.duration;
+    activeSources.add(src);
+    src.onended = () => {
+      activeSources.delete(src);
+    };
+  }
+
+  function interruptOutput() {
+    for (const src of activeSources) {
+      try { src.stop(); } catch {}
+    }
+    activeSources.clear();
+    if (outCtx) {
+      nextStartTime = outCtx.currentTime;
+    }
+  }
+
+  function sampleLevels() {
+    let micLow = 0;
+    let micMid = 0;
+    let micHigh = 0;
+    if (micAnalyser && micBins && micActive) {
+      micAnalyser.getByteFrequencyData(micBins);
+      const n = micBins.length;
+      for (let i = 0; i < n; i++) {
+        const v = micBins[i] / 255;
+        if (i < n * 0.25) micLow += v;
+        else if (i < n * 0.6) micMid += v;
+        else micHigh += v;
+      }
+      micLow /= Math.max(1, Math.floor(n * 0.25));
+      micMid /= Math.max(1, Math.floor(n * 0.35));
+      micHigh /= Math.max(1, Math.ceil(n * 0.4));
+    }
+
+    let outLow = 0;
+    let outMid = 0;
+    let outHigh = 0;
+    if (outAnalyser && outBins && activeSources.size > 0) {
+      outAnalyser.getByteFrequencyData(outBins);
+      const n = outBins.length;
+      for (let i = 0; i < n; i++) {
+        const v = outBins[i] / 255;
+        if (i < n * 0.25) outLow += v;
+        else if (i < n * 0.6) outMid += v;
+        else outHigh += v;
+      }
+      outLow /= Math.max(1, Math.floor(n * 0.25));
+      outMid /= Math.max(1, Math.floor(n * 0.35));
+      outHigh /= Math.max(1, Math.ceil(n * 0.4));
+    }
+
+    return {
+      micActive,
+      outputActive: activeSources.size > 0,
+      low: Math.max(micLow, outLow),
+      mid: Math.max(micMid, outMid),
+      high: Math.max(micHigh, outHigh),
+      micLevel: Math.min(1, (micLow + micMid + micHigh) / 2.2),
+      outLevel: Math.min(1, (outLow + outMid + outHigh) / 2.2),
+    };
+  }
+
+  function destroy() {
+    stopMic();
+    interruptOutput();
+    if (outCtx) {
+      outCtx.close().catch(() => {});
+      outCtx = null;
+    }
+  }
+
+  return {
+    startMic,
+    stopMic,
+    pushAudio24k,
+    interruptOutput,
+    sampleLevels,
+    isMicActive: () => micActive,
+    isSpeaking: () => activeSources.size > 0,
+    destroy,
+  };
+}
+
+function mountMesaSphere(container, options = {}) {
+  const THREE = options.THREE || DEFAULT_THREE;
+  const glProbe = detectSoftwareGl();
+
+  const state = {
+    mode: options.state || 'idle', // 'idle' | 'listening' | 'streaming' | 'speaking'
+    voiceMode: options.voiceMode === 'live-audio' ? 'live-audio' : 'voice-to-text',
+    targetInput: options.targetInput || null,
+    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    contextLost: false,
+    destroyed: false,
+    pulseBoost: 0,
+    energy: 0,
+    low: 0,
+    mid: 0,
+    high: 0,
+    pointerX: 0,
+    pointerY: 0,
+  };
+
+  let renderer = null;
+  let scene = null;
+  let camera = null;
+  let envMap = null;
+  let orbGroup = null;
+  let coreMesh = null;
+  let coreGeo = null;
+  let coreMat = null;
+  let cageMesh = null;
+  let cageGeo = null;
+  let cageMat = null;
+  let eqRingMesh = null;
+  let eqRingGeo = null;
+  let eqRingMat = null;
+  let orbitRingMesh = null;
+  let orbitRingGeo = null;
+  let orbitRingMat = null;
+  let nodesMesh = null;
+  let nodesGeo = null;
+  let nodesMat = null;
+  let nodeSeeds = [];
+  let frameId = 0;
+  let resizeObserver = null;
+  let fallbackCanvas = null;
+  let fallbackCtx = null;
+  let using2DFallback = false;
+
+  const audio = createAudioPipeline({
+    onPcm16kChunk: (b64, bytes) => options.onPcm16kChunk?.(b64, bytes),
+    onError: (msg) => options.onError?.(msg),
+  });
+
+  function showFallbackGraphic() {
+    if (using2DFallback || !container) return;
+    using2DFallback = true;
+    container.innerHTML = '';
+    fallbackCanvas = document.createElement('canvas');
+    fallbackCanvas.setAttribute('aria-hidden', 'true');
+    fallbackCanvas.style.cssText = 'display:block;width:100%;height:100%;';
+    container.appendChild(fallbackCanvas);
+    fallbackCtx = fallbackCanvas.getContext('2d');
+  }
+
+  function render2DFallbackFrame(elapsed, dt) {
+    if (!fallbackCanvas || !fallbackCtx || !container) return;
+    const w = Math.max(120, container.clientWidth || 320);
+    const h = Math.max(120, container.clientHeight || 240);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (fallbackCanvas.width !== Math.round(w * dpr) || fallbackCanvas.height !== Math.round(h * dpr)) {
+      fallbackCanvas.width = Math.round(w * dpr);
+      fallbackCanvas.height = Math.round(h * dpr);
+    }
+
+    const levels = audio.sampleLevels();
+    let targetEnergy = 0.1;
+    let rimColor = '#5444EB';
+    let ringColor = '#818CF8';
+    if (state.mode === 'listening' || levels.micActive) {
+      targetEnergy = 0.25 + levels.micLevel * 0.95;
+      rimColor = '#10B981';
+      ringColor = '#34D399';
+    } else if (state.mode === 'streaming') {
+      targetEnergy = 0.48 + 0.26 * Math.sin(elapsed * 7.2) + state.pulseBoost * 0.5;
+      rimColor = '#6366F1';
+      ringColor = '#D2F83B';
+    } else if (state.mode === 'speaking' || levels.outputActive) {
+      targetEnergy = 0.34 + levels.outLevel * 1.05;
+      rimColor = '#38BDF8';
+      ringColor = '#10B981';
+    }
+
+    state.pulseBoost = THREE.MathUtils.damp(state.pulseBoost, 0, 5.5, dt);
+    state.energy = THREE.MathUtils.damp(state.energy, targetEnergy, 8.0, dt);
+
+    const ctx = fallbackCtx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const cx = w / 2;
+    const cy = h / 2;
+    const baseR = Math.min(w, h) * 0.28;
+    const t = state.reducedMotion ? elapsed * 0.2 : elapsed;
+
+    // Outer ambient glow
+    const halo = ctx.createRadialGradient(cx, cy, baseR * 0.4, cx, cy, baseR * 1.9);
+    halo.addColorStop(0, rimColor + '55');
+    halo.addColorStop(0.55, 'rgba(84, 68, 235, 0.14)');
+    halo.addColorStop(1, 'rgba(11, 15, 23, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, baseR * 1.9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tilted orbital rings
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(t * 0.22 - 0.32);
+    ctx.strokeStyle = ringColor;
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, baseR * (1.42 + state.energy * 0.1), baseR * 0.44, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.rotate(-t * 0.38 + 1.1);
+    ctx.strokeStyle = '#10B981';
+    ctx.globalAlpha = 0.4;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, baseR * (1.56 + state.energy * 0.08), baseR * 0.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Sculpted harmonic orb silhouette
+    ctx.save();
+    ctx.beginPath();
+    const steps = 72;
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const wave =
+        Math.sin(a * 4 + t * 2.1) * (2.2 + state.energy * 6.5) +
+        Math.cos(a * 7 - t * 3.0) * (1.1 + state.energy * 3.5);
+      const r = baseR + wave;
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    const sphereGrad = ctx.createRadialGradient(
+      cx - baseR * 0.32,
+      cy - baseR * 0.34,
+      baseR * 0.12,
+      cx,
+      cy,
+      baseR * 1.12
+    );
+    sphereGrad.addColorStop(0, '#818CF8');
+    sphereGrad.addColorStop(0.35, '#2A3362');
+    sphereGrad.addColorStop(0.78, '#141926');
+    sphereGrad.addColorStop(1, rimColor);
+    ctx.fillStyle = sphereGrad;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = ringColor;
+    ctx.stroke();
+    ctx.restore();
+
+    // Constellation dots
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + t * 0.3;
+      const rad = baseR * (1.52 + (i % 3) * 0.12 + state.energy * 0.14);
+      const nx = cx + Math.cos(a) * rad;
+      const ny = cy + Math.sin(a) * rad * 0.65;
+      ctx.fillStyle = i % 3 === 0 ? '#D2F83B' : '#CBD5E1';
+      ctx.globalAlpha = 0.55 + state.energy * 0.4;
+      ctx.beginPath();
+      ctx.arc(nx, ny, 1.8 + state.energy * 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  if (!glProbe.supported) {
+    showFallbackGraphic();
+  } else {
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !glProbe.isSoftware,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+      renderer.setPixelRatio(glProbe.isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setClearColor(0x000000, 0);
+      renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;outline:none;';
+
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      scene = new THREE.Scene();
+      const width = Math.max(120, container.clientWidth || 320);
+      const height = Math.max(120, container.clientHeight || 240);
+      camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 40);
+      camera.position.set(0, 0.08, 4.95);
+      renderer.setSize(width, height, false);
+
+      try {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        scene.environment = envMap;
+        pmrem.dispose();
+      } catch {
+        // Proceed with directional/hemisphere 3-point lighting if PMREM is unavailable.
+      }
+
+      // 3-point warm/cool lighting rig
+      const hemiLight = new THREE.HemisphereLight(0xa5b4fc, 0x0b0f17, 1.15);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.2);
+      keyLight.position.set(3.4, 3.8, 4.2);
+      scene.add(keyLight);
+
+      const rimIndigo = new THREE.DirectionalLight(0x5444eb, 2.6);
+      rimIndigo.position.set(-4.0, -1.6, -2.6);
+      scene.add(rimIndigo);
+
+      const rimEmerald = new THREE.DirectionalLight(0x10b981, 1.5);
+      rimEmerald.position.set(3.2, -2.5, -2.2);
+      scene.add(rimEmerald);
+
+      orbGroup = new THREE.Group();
+      scene.add(orbGroup);
+
+      // 1. Primary sculpted PBR + GLSL displaced core
+      coreGeo = new THREE.IcosahedronGeometry(0.96, glProbe.isSoftware ? 4 : 5);
+      coreMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#1A2138'),
+        emissive: new THREE.Color('#4338CA'),
+        emissiveIntensity: 0.42,
+        metalness: 0.42,
+        roughness: 0.22,
+        clearcoat: 0.72,
+        clearcoatRoughness: 0.18,
+      });
+
+      const shaderUniforms = {
+        uTime: { value: 0 },
+        uEnergy: { value: 0 },
+        uLow: { value: 0 },
+        uMid: { value: 0 },
+        uHigh: { value: 0 },
+        uRimColor: { value: new THREE.Color('#5444EB') },
+        uAccentColor: { value: new THREE.Color('#D2F83B') },
+      };
+
+      coreMat.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, shaderUniforms);
+        coreMat.userData.uniforms = shaderUniforms;
+
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            '#include <common>',
+            `
+            #include <common>
+            uniform float uTime;
+            uniform float uEnergy;
+            uniform float uLow;
+            uniform float uMid;
+            uniform float uHigh;
+            varying vec3 vOrbNormal;
+            varying vec3 vOrbViewDir;
+            varying float vOrbWave;
+            `
+          )
+          .replace(
+            '#include <begin_vertex>',
+            `
+            #include <begin_vertex>
+            float f1 = sin(position.x * 3.4 + uTime * 1.45) * cos(position.y * 3.1 - uTime * 1.1) * sin(position.z * 3.2 + uTime * 0.9);
+            float f2 = sin(position.y * 6.8 - uTime * 2.4) * cos(position.z * 6.2 + uTime * 1.9);
+            float amp = 0.022 + uEnergy * 0.13 + uLow * 0.085 + uMid * 0.055;
+            float disp = f1 * amp + f2 * (0.008 + uHigh * 0.045);
+            transformed += normal * disp;
+            vOrbWave = disp;
+            `
+          )
+          .replace(
+            '#include <project_vertex>',
+            `
+            #include <project_vertex>
+            vOrbNormal = normalize(normalMatrix * normal);
+            vOrbViewDir = normalize(-mvPosition.xyz);
+            `
+          );
+
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `
+            #include <common>
+            uniform vec3 uRimColor;
+            uniform vec3 uAccentColor;
+            uniform float uEnergy;
+            varying vec3 vOrbNormal;
+            varying vec3 vOrbViewDir;
+            varying float vOrbWave;
+            `
+          )
+          .replace(
+            '#include <emissivemap_fragment>',
+            `
+            #include <emissivemap_fragment>
+            float fresnel = pow(1.0 - clamp(dot(normalize(vOrbNormal), normalize(vOrbViewDir)), 0.0, 1.0), 2.35);
+            float crest = smoothstep(0.015, 0.09, abs(vOrbWave));
+            totalEmissiveRadiance += uRimColor * fresnel * (0.85 + uEnergy * 1.35);
+            totalEmissiveRadiance += uAccentColor * crest * fresnel * (0.12 + uEnergy * 0.65);
+            `
+          );
+      };
+
+      coreMesh = new THREE.Mesh(coreGeo, coreMat);
+      orbGroup.add(coreMesh);
+
+      // 2. Faceted geodesic lattice cage
+      cageGeo = new THREE.IcosahedronGeometry(1.16, 2);
+      cageMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color('#6366F1'),
+        wireframe: true,
+        transparent: true,
+        opacity: 0.16,
+      });
+      cageMesh = new THREE.Mesh(cageGeo, cageMat);
+      orbGroup.add(cageMesh);
+
+      // 3. Equatorial & tilted harmonic rings
+      eqRingGeo = new THREE.TorusGeometry(1.42, 0.011, 12, 96);
+      eqRingMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#818CF8'),
+        emissive: new THREE.Color('#5444EB'),
+        emissiveIntensity: 0.45,
+        metalness: 0.85,
+        roughness: 0.25,
+        transparent: true,
+        opacity: 0.72,
+      });
+      eqRingMesh = new THREE.Mesh(eqRingGeo, eqRingMat);
+      eqRingMesh.rotation.set(Math.PI * 0.42, 0.22, 0);
+      orbGroup.add(eqRingMesh);
+
+      orbitRingGeo = new THREE.TorusGeometry(1.58, 0.007, 10, 96);
+      orbitRingMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#10B981'),
+        emissive: new THREE.Color('#047857'),
+        emissiveIntensity: 0.4,
+        metalness: 0.8,
+        roughness: 0.3,
+        transparent: true,
+        opacity: 0.42,
+      });
+      orbitRingMesh = new THREE.Mesh(orbitRingGeo, orbitRingMat);
+      orbitRingMesh.rotation.set(-Math.PI * 0.36, -0.45, 0.3);
+      orbGroup.add(orbitRingMesh);
+
+      // 4. Instanced Fibonacci acoustic constellation nodes (42 nodes)
+      const nodeCount = 42;
+      nodesGeo = new THREE.OctahedronGeometry(0.022, 0);
+      nodesMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#E2E8F0'),
+        emissive: new THREE.Color('#D2F83B'),
+        emissiveIntensity: 0.35,
+        metalness: 0.6,
+        roughness: 0.2,
+      });
+      nodesMesh = new THREE.InstancedMesh(nodesGeo, nodesMat, nodeCount);
+      nodesMesh.frustumCulled = false;
+
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < nodeCount; i++) {
+        const y = 1 - (i / (nodeCount - 1)) * 2;
+        const r = Math.sqrt(Math.max(0, 1 - y * y));
+        const theta = goldenAngle * i;
+        const radius = 1.66 + (i % 3) * 0.14;
+        const dir = new THREE.Vector3(Math.cos(theta) * r, y, Math.sin(theta) * r).normalize();
+        nodeSeeds.push({
+          dir,
+          radius,
+          phase: i * 0.47,
+          scale: 0.65 + (i % 4) * 0.22,
+        });
+        _vec3A.copy(dir).multiplyScalar(radius);
+        _vec3B.setScalar(0.8);
+        _quat.identity();
+        _mat4.compose(_vec3A, _quat, _vec3B);
+        nodesMesh.setMatrixAt(i, _mat4);
+      }
+      nodesMesh.instanceMatrix.needsUpdate = true;
+      nodesMesh.computeBoundingSphere();
+      orbGroup.add(nodesMesh);
+
+      // Pre-warm shaders on GPU
+      if (!glProbe.isSoftware) {
+        renderer.compile(scene, camera);
+      }
+
+      renderer.domElement.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        state.contextLost = true;
+      });
+      renderer.domElement.addEventListener('webglcontextrestored', () => {
+        state.contextLost = false;
+      });
+    } catch {
+      showFallbackGraphic();
+    }
+  }
+
+  function onPointerMove(ev) {
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    state.pointerX = ((ev.clientX - rect.left) / rect.width - 0.5) * 2;
+    state.pointerY = ((ev.clientY - rect.top) / rect.height - 0.5) * 2;
+  }
+
+  function handleResize() {
+    if (!container || !renderer || !camera || state.destroyed) return;
+    const w = Math.max(120, container.clientWidth || 320);
+    const h = Math.max(120, container.clientHeight || 260);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  }
+
+  if (typeof ResizeObserver !== 'undefined' && container) {
+    resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(container);
+  }
+  window.addEventListener('resize', handleResize);
+  container?.addEventListener('pointermove', onPointerMove, { passive: true });
+
+  const clock = new THREE.Clock();
+
+  function afterDraw(cb) {
+    if (!renderer || state.destroyed) return;
+    const gl = renderer.getContext();
+    if (!gl || typeof gl.fenceSync !== 'function') {
+      frameId = window.setTimeout(cb, 80);
+      return;
+    }
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    const poll = () => {
+      if (state.destroyed) {
+        if (sync) gl.deleteSync(sync);
+        return;
+      }
+      const status = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+      if (status === gl.UNSIGNALED) {
+        frameId = window.setTimeout(poll, 5);
+      } else {
+        if (sync) gl.deleteSync(sync);
+        frameId = window.setTimeout(cb, 80);
+      }
+    };
+    frameId = window.setTimeout(poll, 5);
+  }
+
+  function tick() {
+    if (state.destroyed) return;
+    const dt = Math.min(0.05, clock.getDelta());
+    const elapsed = clock.getElapsedTime();
+
+    if (using2DFallback) {
+      render2DFallbackFrame(elapsed, dt);
+      frameId = requestAnimationFrame(tick);
+      return;
+    }
+
+    if (renderer && scene && camera && orbGroup && !state.contextLost) {
+      const levels = audio.sampleLevels();
+
+      let targetEnergy = 0.08;
+      let targetLow = levels.low;
+      let targetMid = levels.mid;
+      let targetHigh = levels.high;
+      let rimHex = '#5444EB';
+      let ringHex = '#818CF8';
+      let limeWeight = 0.14;
+
+      if (state.mode === 'listening' || levels.micActive) {
+        targetEnergy = 0.24 + levels.micLevel * 0.95;
+        rimHex = '#10B981';
+        ringHex = '#34D399';
+        limeWeight = 0.26 + levels.micLevel * 0.45;
+      }
+      if (state.mode === 'streaming') {
+        const wave = 0.42 + 0.28 * Math.sin(elapsed * 7.2) + state.pulseBoost * 0.55;
+        targetEnergy = Math.min(1.15, wave);
+        targetLow = Math.max(targetLow, 0.35 + state.pulseBoost * 0.5);
+        targetMid = Math.max(targetMid, 0.48 + 0.2 * Math.cos(elapsed * 9.0));
+        targetHigh = Math.max(targetHigh, 0.4 + state.pulseBoost * 0.4);
+        rimHex = '#6366F1';
+        ringHex = '#D2F83B';
+        limeWeight = 0.55;
+      }
+      if (state.mode === 'speaking' || levels.outputActive) {
+        targetEnergy = 0.32 + levels.outLevel * 1.05;
+        rimHex = '#38BDF8';
+        ringHex = '#10B981';
+        limeWeight = 0.45 + levels.outLevel * 0.4;
+      }
+
+      state.pulseBoost = THREE.MathUtils.damp(state.pulseBoost, 0, 5.5, dt);
+      state.energy = THREE.MathUtils.damp(state.energy, targetEnergy, 8.0, dt);
+      state.low = THREE.MathUtils.damp(state.low, targetLow, 10.0, dt);
+      state.mid = THREE.MathUtils.damp(state.mid, targetMid, 10.0, dt);
+      state.high = THREE.MathUtils.damp(state.high, targetHigh, 10.0, dt);
+
+      const u = coreMat?.userData?.uniforms;
+      if (u) {
+        u.uTime.value = state.reducedMotion ? elapsed * 0.2 : elapsed;
+        u.uEnergy.value = state.energy;
+        u.uLow.value = state.low;
+        u.uMid.value = state.mid;
+        u.uHigh.value = state.high;
+        _color.set(rimHex);
+        u.uRimColor.value.lerp(_color, 1 - Math.exp(-6 * dt));
+      }
+
+      if (cageMat) {
+        cageMat.opacity = 0.14 + state.energy * 0.22;
+        _color.set(ringHex);
+        cageMat.color.lerp(_color, 1 - Math.exp(-5 * dt));
+      }
+      if (eqRingMat) {
+        eqRingMat.emissiveIntensity = 0.35 + state.energy * 0.85;
+        _color.set(ringHex);
+        eqRingMat.emissive.lerp(_color, 1 - Math.exp(-6 * dt));
+      }
+      if (nodesMat) {
+        nodesMat.emissiveIntensity = limeWeight;
+      }
+
+      const speedMul = state.reducedMotion ? 0.15 : 1 + state.energy * 1.45;
+      orbGroup.rotation.y += dt * 0.24 * speedMul;
+      orbGroup.rotation.x = THREE.MathUtils.damp(orbGroup.rotation.x, state.pointerY * 0.14, 4.5, dt);
+      orbGroup.rotation.z = THREE.MathUtils.damp(orbGroup.rotation.z, -state.pointerX * 0.12, 4.5, dt);
+
+      if (cageMesh) {
+        const cageScale = 1 + state.energy * 0.08;
+        cageMesh.scale.setScalar(cageScale);
+        cageMesh.rotation.y -= dt * 0.16 * speedMul;
+        cageMesh.rotation.x += dt * 0.09 * speedMul;
+      }
+      if (eqRingMesh) {
+        eqRingMesh.rotation.z += dt * 0.32 * speedMul;
+        eqRingMesh.scale.setScalar(1 + state.low * 0.06);
+      }
+      if (orbitRingMesh) {
+        orbitRingMesh.rotation.z -= dt * 0.26 * speedMul;
+        orbitRingMesh.scale.setScalar(1 + state.mid * 0.05);
+      }
+      if (nodesMesh) {
+        for (let i = 0; i < nodeSeeds.length; i++) {
+          const seed = nodeSeeds[i];
+          const r = seed.radius + Math.sin(elapsed * 1.8 + seed.phase) * 0.04 + state.energy * 0.16;
+          _vec3A.copy(seed.dir).multiplyScalar(r);
+          _vec3B.setScalar(seed.scale * (0.8 + state.energy * 0.45));
+          _quat.identity();
+          _mat4.compose(_vec3A, _quat, _vec3B);
+          nodesMesh.setMatrixAt(i, _mat4);
+        }
+        nodesMesh.instanceMatrix.needsUpdate = true;
+      }
+
+      try {
+        renderer.render(scene, camera);
+      } catch {
+        showFallbackGraphic();
+      }
+    }
+
+    if (glProbe.isSoftware) {
+      afterDraw(tick);
+    } else {
+      frameId = requestAnimationFrame(tick);
+    }
+  }
+
+  frameId = requestAnimationFrame(tick);
+
+  function setState(nextState) {
+    state.mode = nextState || 'idle';
+  }
+
+  function setVoiceMode(voiceMode) {
+    state.voiceMode = voiceMode === 'live-audio' ? 'live-audio' : 'voice-to-text';
+  }
+
+  function pulseTextToken(intensity = 0.65) {
+    state.pulseBoost = Math.min(1, Math.max(state.pulseBoost, intensity));
+  }
+
+  function bindInput(inputEl) {
+    state.targetInput = inputEl || null;
+  }
+
+  function insertTranscript(text) {
+    if (state.targetInput && text) {
+      insertAtCursor(state.targetInput, text);
+    }
+  }
+
+  function destroy() {
+    state.destroyed = true;
+    cancelAnimationFrame(frameId);
+    clearTimeout(frameId);
+    resizeObserver?.disconnect();
+    window.removeEventListener('resize', handleResize);
+    container?.removeEventListener('pointermove', onPointerMove);
+    audio.destroy();
+    coreGeo?.dispose();
+    coreMat?.dispose();
+    cageGeo?.dispose();
+    cageMat?.dispose();
+    eqRingGeo?.dispose();
+    eqRingMat?.dispose();
+    orbitRingGeo?.dispose();
+    orbitRingMat?.dispose();
+    nodesGeo?.dispose();
+    nodesMat?.dispose();
+    envMap?.dispose();
+    renderer?.dispose();
+  }
+
+  return {
+    setState,
+    setVoiceMode,
+    pulseTextToken,
+    bindInput,
+    insertTranscript,
+    startMic: () => audio.startMic(),
+    stopMic: () => audio.stopMic(),
+    pushAudio24k: (b64) => audio.pushAudio24k(b64),
+    interruptAudio: () => audio.interruptOutput(),
+    getLevels: () => audio.sampleLevels(),
+    isMicActive: () => audio.isMicActive(),
+    isSpeaking: () => audio.isSpeaking(),
+    destroy,
+  };
+}
+
+if (typeof window !== 'undefined') {
+  window.MesaSphere = { mountMesaSphere, insertAtCursor, createAudioPipeline };
+}
+    // --- End Inlined sphere-widget.js ---
 
     const IS_EMBED = document.body.classList.contains('is-embed');
     const KEY_STORAGE = 'mesa.sphere.gemini_key.v1';
@@ -2068,6 +3085,22 @@ orb.pulseTextToken(0.8);
         }).catch(() => {});
       });
     }
+
+    const copyStandaloneBtn = document.getElementById('copyStandaloneBtn');
+    copyStandaloneBtn?.addEventListener('click', async () => {
+      try {
+        const res = await fetch('./sphere-standalone.html');
+        if (!res.ok) throw new Error('Failed to fetch standalone export');
+        const html = await res.text();
+        await navigator.clipboard?.writeText(html);
+        const prev = copyStandaloneBtn.textContent;
+        copyStandaloneBtn.textContent = 'Copied';
+        setTimeout(() => { copyStandaloneBtn.textContent = prev; }, 1200);
+      } catch {
+        copyStandaloneBtn.textContent = 'Use Download';
+        setTimeout(() => { copyStandaloneBtn.textContent = 'Copy Full HTML'; }, 1600);
+      }
+    });
 
     // Inbound postMessage bridge from host MCP + proxy page (used in ?embed=1 or parent overlay)
     window.addEventListener('message', (ev) => {
