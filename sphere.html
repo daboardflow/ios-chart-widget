@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<!--
+  Mesa / Sphere — Dark-Mode 3D Audio-Reactive Document Analyzer & Host Overlay
+  Separate standalone HTML page preserving /index.html untouched.
+  Supports:
+  1. Full dark-mode Arizona Document Analyzer (Three.js 3D orb + 2-column coverage/insights + bottom prompt dock)
+  2. Toggleable Voice-to-Text (16kHz AudioWorklet -> cursor-aware insertion) & Two-Way Live Audio (24kHz gapless playback + barge-in)
+  3. Transparent ?embed=1 iframe overlay mode with postMessage delegation to an existing Gemini + MCP host proxy
+-->
+<html lang="en-US">
+<head>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://esm.sh/three@0.172.0",
+      "three/addons/": "https://esm.sh/three@0.172.0/examples/jsm/",
+      "@google/genai": "https://esm.sh/@google/genai@^2.31.0"
+    }
+  }
+  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B0F17">
+  <title>Mesa / Sphere – Intelligent Arizona Document Analyzer</title>
+  <meta name="description" content="Mesa / Sphere combines an audio-reactive Three.js 3D analyzer orb, Voice-to-Text dictation, Live Audio streaming, and Arizona financial document retrieval.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0B0F17;
+      --bg-raised: #121826;
+      --bg-band: #141926;
+      --bg-hover: #182033;
+      --ink: #F8FAFC;
+      --ink-2: #CBD5E1;
+      --ink-3: #94A3B8;
+      --rule: #232D42;
+      --rule-strong: #33415C;
+      --indigo: #5444EB;
+      --indigo-hover: #6355F0;
+      --indigo-tint: rgba(84, 68, 235, 0.16);
+      --emerald: #10B981;
+      --emerald-deep: #047857;
+      --lime: #D2F83B;
+      --sky: #38BDF8;
+      --danger: #F87171;
+      --font-sans: "Geist", "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --outer-margin: clamp(16px, 4vw, 56px);
+      --container-max: 1440px;
+      --ease-std: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.55;
+      letter-spacing: 0.008em;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: clip;
+    }
+
+    /* Architectural dot-grid backdrop inspired by Smart_Analyzer layout */
+    body:not(.is-embed) {
+      background-color: var(--bg);
+      background-image: radial-gradient(circle, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Transparent overlay mode (?embed=1) */
+    html.embed-html,
+    body.is-embed {
+      background: transparent !important;
+      background-image: none !important;
+      overflow: hidden;
+      min-height: 100vh;
+    }
+
+    body.is-embed .band,
+    body.is-embed .cards-stage,
+    body.is-embed .hero-copy,
+    body.is-embed .dock-wrap,
+    body.is-embed .response-stage {
+      display: none !important;
+    }
+
+    body.is-embed .embed-stage {
+      display: flex;
+    }
+
+    .num {
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--lime);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Fixed 40px Top Band (Dark-mode match to /index.html) */
+    .band {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 40px;
+      background: var(--bg-band);
+      border-bottom: 1px solid var(--rule);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+    }
+
+    .band-inner {
+      width: 100%;
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: 0 var(--outer-margin);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      height: 100%;
+    }
+
+    .logotype {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .mesa-icon-frame {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      overflow: hidden;
+      background: #162336;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      flex-shrink: 0;
+    }
+
+    .mesa-icon-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 1.5% 50%;
+      display: block;
+      transform: scale(1.06);
+    }
+
+    .mesa-icon-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: var(--lime);
+    }
+
+    .mesa-icon-frame.is-fallback .mesa-icon-img {
+      display: none;
+    }
+
+    .mesa-icon-frame.is-fallback .mesa-icon-fallback {
+      display: flex;
+    }
+
+    .logotype-brand {
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .logotype-slash {
+      margin: 0 0.34em;
+      opacity: 0.45;
+      font-weight: 400;
+    }
+
+    .logotype-title {
+      font-weight: 400;
+      color: var(--ink-2);
+    }
+
+    .band-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .band-link,
+    .band-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 8px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+      background: transparent;
+      border: 1px solid transparent;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 140ms var(--ease-std), border-color 140ms var(--ease-std), background-color 140ms var(--ease-std);
+    }
+
+    .band-link:hover,
+    .band-btn:hover {
+      color: var(--ink);
+      border-color: var(--rule-strong);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .band-btn.is-configured {
+      color: var(--emerald);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .band-sep {
+      width: 1px;
+      height: 14px;
+      background: var(--rule);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 639px) {
+      .band-right {
+        gap: 6px;
+      }
+      .band-link, .band-btn {
+        padding: 0 6px;
+        font-size: 11px;
+      }
+      .hide-xs {
+        display: none;
+      }
+    }
+
+    /* Main Stage */
+    .stage {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 64px var(--outer-margin) 172px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Hero Orb Placement */
+    .hero-orb-zone {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-top: 4px;
+      padding-bottom: 24px;
+    }
+
+    .orb-viewport {
+      width: min(360px, 86vw);
+      height: 240px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+    }
+
+    .orb-viewport:active {
+      cursor: grabbing;
+    }
+
+    .orb-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 6px;
+      margin-bottom: 18px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-raised);
+      border: 1px solid var(--rule);
+      padding: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-3);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 140ms var(--ease-std), background-color 140ms var(--ease-std);
+    }
+
+    .seg-btn:hover {
+      color: var(--ink);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--indigo);
+      color: #FFFFFF;
+    }
+
+    .voice-trigger {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 30px;
+      padding: 0 13px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--bg-raised);
+      border: 1px solid var(--rule-strong);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 140ms var(--ease-std), background-color 140ms var(--ease-std), color 140ms var(--ease-std);
+    }
+
+    .voice-trigger:hover {
+      border-color: var(--indigo);
+      background: var(--bg-hover);
+    }
+
+    .voice-trigger[aria-pressed="true"] {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.14);
+      color: #ECFDF5;
+    }
+
+    .orb-status-text {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      white-space: nowrap;
+      padding-left: 4px;
+    }
+
+    /* Requested smaller subheadline right below orb */
+    .hero-copy {
+      max-width: 660px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sphere-title {
+      margin: 0;
+      font-size: clamp(20px, 2.4vw, 26px);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .sphere-sub {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink-3);
+      max-width: 56ch;
+      text-wrap: balance;
+    }
+
+    /* Expandable Streamed Analysis & Citations Stage */
+    .response-stage {
+      width: 100%;
+      max-width: 940px;
+      margin-bottom: 24px;
+      background: var(--bg-raised);
+      border: 1px solid var(--rule-strong);
+      display: none;
+      flex-direction: column;
+    }
+
+    .response-stage.is-open {
+      display: flex;
+    }
+
+    .response-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--rule);
+      background: var(--bg-band);
+    }
+
+    .response-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .response-meta-strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .response-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ghost-btn {
+      appearance: none;
+      background: transparent;
+      border: 1px solid var(--rule);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .ghost-btn:hover {
+      border-color: var(--rule-strong);
+      color: var(--ink);
+    }
+
+    .response-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .response-query {
+      font-size: 13px;
+      color: var(--ink-3);
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .response-query strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .response-answer {
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--ink-2);
+      white-space: pre-wrap;
+    }
+
+    .response-citations {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--emerald);
+    }
+
+    /* Symmetric Two-Column Card Grid matching Smart_Analyzer_80d7b768.JPG */
+    .cards-stage {
+      width: 100%;
+      max-width: 940px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 820px) {
+      .cards-stage {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel-card {
+      background: var(--bg-raised);
+      border: 1px solid var(--rule);
+      padding: 24px 24px 14px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-title {
+      margin: 0 0 18px;
+      font-size: 18px;
+      font-weight: 500;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .panel-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-row {
+      border-top: 1px solid var(--rule);
+    }
+
+    .panel-row-btn {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      padding: 13px 4px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      color: inherit;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease-std);
+    }
+
+    .panel-row-btn:hover {
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .panel-row-btn.is-active .row-icon {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .panel-row-static {
+      padding: 14px 2px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .row-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--rule-strong);
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .row-text {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .row-heading {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .row-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.4;
+    }
+
+    .row-action-tag {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .panel-row-btn.is-active .row-action-tag {
+      color: var(--emerald);
+    }
+
+    /* Bottom Fixed Command Dock (Zero backdrop-filter over WebGL) */
+    .dock-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 150;
+      padding: 10px var(--outer-margin) 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      pointer-events: none;
+      background: linear-gradient(to top, var(--bg) 68%, rgba(11, 15, 23, 0));
+    }
+
+    .dock-box {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 880px;
+      background: var(--bg-band);
+      border: 1px solid var(--rule-strong);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+    }
+
+    .dock-context {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      border-bottom: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .dock-context.has-items {
+      display: flex;
+    }
+
+    .doc-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ink-2);
+    }
+
+    .doc-remove {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-3);
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .doc-remove:hover {
+      color: var(--ink);
+    }
+
+    .dock-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+    }
+
+    .dock-icon-btn {
+      appearance: none;
+      height: 36px;
+      padding: 0 10px;
+      background: transparent;
+      border: 1px solid var(--rule);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease-std), color 140ms var(--ease-std), background-color 140ms var(--ease-std);
+    }
+
+    .dock-icon-btn:hover {
+      border-color: var(--rule-strong);
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .dock-icon-btn[aria-pressed="true"] {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .dock-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: 0;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.45;
+      padding: 6px 4px;
+      resize: none;
+      max-height: 112px;
+    }
+
+    .dock-input::placeholder {
+      color: var(--ink-3);
+    }
+
+    .dock-input:focus {
+      outline: none;
+    }
+
+    .analyze-btn {
+      appearance: none;
+      height: 36px;
+      padding: 0 18px;
+      background: var(--indigo);
+      border: 1px solid var(--indigo);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 140ms var(--ease-std);
+    }
+
+    .analyze-btn:hover {
+      background: var(--indigo-hover);
+    }
+
+    .analyze-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .dock-disclaimer {
+      pointer-events: auto;
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* Drag-drop highlight */
+    .dock-box.is-dragover {
+      border-color: var(--lime);
+      background: #172033;
+    }
+
+    /* Embed Floating Overlay Stage (?embed=1 only) */
+    .embed-stage {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      background: transparent;
+    }
+
+    .embed-orb-wrap {
+      width: min(260px, 88vw);
+      height: min(210px, 66vh);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .embed-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      background: rgba(14, 19, 31, 0.92);
+      border: 1px solid var(--rule-strong);
+      color: var(--ink);
+    }
+
+    .embed-mode-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-3);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .embed-mode-btn[aria-pressed="true"] {
+      background: var(--indigo);
+      color: #FFFFFF;
+    }
+
+    /* Dialog Modals (API Key + Embed Bridge Inspector) */
+    dialog.mesa-dialog {
+      background: var(--bg-raised);
+      color: var(--ink);
+      border: 1px solid var(--rule-strong);
+      padding: 0;
+      width: min(620px, calc(100vw - 32px));
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+
+    dialog.mesa-dialog::backdrop {
+      background: rgba(5, 8, 14, 0.72);
+    }
+
+    .dlg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--rule);
+      background: var(--bg-band);
+    }
+
+    .dlg-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .dlg-close {
+      appearance: none;
+      border: 1px solid var(--rule);
+      background: transparent;
+      color: var(--ink-2);
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .dlg-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .dlg-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      background: var(--bg);
+      border: 1px solid var(--rule-strong);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .code-block {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.5;
+      color: #E2E8F0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .dlg-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .dlg-btn-primary {
+      appearance: none;
+      height: 32px;
+      padding: 0 14px;
+      background: var(--indigo);
+      border: 1px solid var(--indigo);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .dlg-note {
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    if (new URLSearchParams(window.location.search).get('embed') === '1') {
+      document.documentElement.classList.add('embed-html');
+      document.body.classList.add('is-embed');
+    }
+  </script>
+
+  <!-- Fixed 40px Top Band matching Mesa / Analytics -->
+  <header class="band" role="banner">
+    <div class="band-inner">
+      <a class="logotype" href="./sphere.html" aria-label="Mesa / Sphere Home">
+        <span class="mesa-icon-frame">
+          <img class="mesa-icon-img" src="./assets/aistudio/Logo_Mesa_b4fbd2e2.JPG" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback')">
+          <span class="mesa-icon-fallback" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><polygon points="3,19 9.5,6 16,19"/><polygon points="8,19 14.5,6 21,19"/></svg>
+          </span>
+        </span>
+        <span><span class="logotype-brand">Mesa</span><span class="logotype-slash">/</span><span class="logotype-title">Sphere</span></span>
+      </a>
+
+      <nav class="band-right" aria-label="Primary navigation">
+        <a class="band-link" href="./index.html">Analytics</a>
+        <span class="band-sep" aria-hidden="true"></span>
+        <button type="button" class="band-btn" id="openEmbedBtn">Overlay &amp; Embed</button>
+        <span class="band-sep hide-xs" aria-hidden="true"></span>
+        <button type="button" class="band-btn" id="openKeyBtn">Demo Mode</button>
+        <span class="band-sep" aria-hidden="true"></span>
+        <a class="band-link" href="https://daboardflow.github.io/ios-chart-widget/wizard-view.html" target="_blank" rel="noopener noreferrer" aria-label="Open external report wizard in new tab">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9.5 1.75H4a1.25 1.25 0 0 0-1.25 1.25v10A1.25 1.25 0 0 0 4 14.25h8a1.25 1.25 0 0 0 1.25-1.25V5.5L9.5 1.75Z"/>
+            <path d="M9.5 1.75V5.5h3.75"/>
+            <line x1="5.5" y1="8.75" x2="10.5" y2="8.75"/>
+            <line x1="5.5" y1="11.25" x2="8.75" y2="11.25"/>
+          </svg>
+          <span>Wizard</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Standalone Analyzer Viewport -->
+  <main class="stage" id="mainStage">
+    <section class="hero-orb-zone" aria-label="Sphere 3D Visual Analyzer">
+      <div class="orb-viewport" id="orbViewport" aria-label="Interactive Three.js Audio-Reactive Sphere"></div>
+
+      <div class="orb-controls">
+        <div class="seg-group" role="group" aria-label="Voice interaction mode">
+          <button type="button" class="seg-btn" id="modeVoiceText" data-vmode="voice-to-text" aria-pressed="true">Voice-to-Text</button>
+          <button type="button" class="seg-btn" id="modeLiveAudio" data-vmode="live-audio" aria-pressed="false">Live Audio</button>
+        </div>
+
+        <button type="button" class="voice-trigger" id="heroMicBtn" aria-pressed="false">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="12" rx="3"/>
+            <path d="M5 10a7 7 0 0 0 14 0"/>
+            <line x1="12" y1="17" x2="12" y2="22"/>
+            <line x1="8" y1="22" x2="16" y2="22"/>
+          </svg>
+          <span id="heroMicLabel">Start Voice</span>
+        </button>
+
+        <span class="orb-status-text num" id="orbStatus">Idle · Ready</span>
+      </div>
+
+      <div class="hero-copy">
+        <h1 class="sphere-title">Sphere, your intelligent document analyzer</h1>
+        <p class="sphere-sub">Automatically indexes and synthesizes Arizona financial statements, custom reporting packs, and uploaded documents across Phoenix, Mesa, Scottsdale, and Glendale.</p>
+      </div>
+    </section>
+
+    <!-- Streamed Analysis & Citation Output -->
+    <section class="response-stage" id="responseStage" aria-live="polite" aria-label="Analysis output">
+      <div class="response-head">
+        <div class="response-meta">
+          <span class="response-meta-strong" id="responseTransport">Demo Corpus Engine</span>
+          <span aria-hidden="true">·</span>
+          <span id="responseModeTag">Text Synthesis</span>
+          <span aria-hidden="true">·</span>
+          <span class="num" id="responseDocCount">2 docs</span>
+        </div>
+        <div class="response-actions">
+          <button type="button" class="ghost-btn" id="copyAnswerBtn">Copy</button>
+          <button type="button" class="ghost-btn" id="clearAnswerBtn">Clear</button>
+        </div>
+      </div>
+      <div class="response-body">
+        <div class="response-query" id="responseQuery"></div>
+        <div class="response-answer" id="responseAnswer"></div>
+        <div class="response-citations" id="responseCitations"></div>
+      </div>
+    </section>
+
+    <!-- Two-Column Coverage & Insights Layout (Smart_Analyzer_80d7b768.JPG geometry) -->
+    <section class="cards-stage" aria-label="Arizona document coverage and intelligence">
+      <div class="panel-card">
+        <h2 class="panel-title">Comprehensive Arizona document coverage.</h2>
+        <ul class="panel-list" id="coverageList">
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn is-active" data-doc-id="az-phoenix-budget">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">Phoenix &amp; East Valley Financials</span>
+                <span class="row-sub">Municipal capital budgets, Mesa &amp; Tempe revenue ledgers</span>
+              </span>
+              <span class="row-action-tag" data-doc-tag="az-phoenix-budget">Attached</span>
+            </button>
+          </li>
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn is-active" data-doc-id="az-custom-reporting">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">Custom Reporting &amp; Variance Packs</span>
+                <span class="row-sub">Quarterly board briefs across 412 Arizona workflows</span>
+              </span>
+              <span class="row-action-tag" data-doc-tag="az-custom-reporting">Attached</span>
+            </button>
+          </li>
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn" data-doc-id="az-ai-retrieval">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">AI Document Retrieval Corpora</span>
+                <span class="row-sub">Scottsdale &amp; Chandler procurement filings and audit memos</span>
+              </span>
+              <span class="row-action-tag" data-doc-tag="az-ai-retrieval">Attach</span>
+            </button>
+          </li>
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn" id="uploadCardTrigger">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">Uploaded Files &amp; Transcripts</span>
+                <span class="row-sub">Attach local .txt, .csv, .md, .json, or .pdf reports</span>
+              </span>
+              <span class="row-action-tag" id="uploadCardCount">Upload</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <div class="panel-card">
+        <h2 class="panel-title">Deep insights pulled directly from the source.</h2>
+        <ul class="panel-list">
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn" data-prompt="Identify key budget variances and operational risks across Phoenix, Mesa, and Glendale in the attached reports.">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">Identify key variances and operational risks</span>
+                <span class="row-sub">Run cross-city variance audit across Arizona hubs</span>
+              </span>
+            </button>
+          </li>
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn" data-prompt="Extract executive financial commentary and baseline ROI metrics for Custom Reporting and Interactive Visualization.">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">Extract executive &amp; financial commentary</span>
+                <span class="row-sub">Surface modeled volume and reporting cycle savings</span>
+              </span>
+            </button>
+          </li>
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn" data-prompt="Synthesize all attached Arizona documents into a single executive briefing with source citations.">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">Synthesize multiple filings into one report</span>
+                <span class="row-sub">Combine custom reporting, retrieval SLA &amp; city tables</span>
+              </span>
+            </button>
+          </li>
+          <li class="panel-row">
+            <button type="button" class="panel-row-btn" data-prompt="Compare AI Document Retrieval adoption and time-to-insight latency across Scottsdale, Tempe, Mesa, and Phoenix.">
+              <span class="row-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span class="row-text">
+                <span class="row-heading">Voice-to-Text or two-way Live Audio Q&amp;A</span>
+                <span class="row-sub">Dictate into the dock or speak hands-free with Sphere</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Docked Command Bar -->
+  <div class="dock-wrap">
+    <form class="dock-box" id="dockForm">
+      <div class="dock-context" id="dockContext"></div>
+      <div class="dock-row">
+        <input type="file" id="fileInput" multiple accept=".txt,.csv,.md,.json,.pdf,text/plain,text/csv,application/json,application/pdf" hidden>
+        <button type="button" class="dock-icon-btn" id="attachBtn" title="Attach local file (.txt, .csv, .md, .json, .pdf)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          <span>Attach</span>
+        </button>
+
+        <textarea class="dock-input" id="promptInput" rows="1" placeholder="Ask Sphere about Phoenix, Mesa, Scottsdale budgets or attach a report..."></textarea>
+
+        <button type="button" class="dock-icon-btn" id="dockMicBtn" aria-pressed="false" title="Toggle microphone dictation or live audio">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="12" rx="3"/>
+            <path d="M5 10a7 7 0 0 0 14 0"/>
+            <line x1="12" y1="17" x2="12" y2="22"/>
+          </svg>
+        </button>
+
+        <button type="submit" class="analyze-btn" id="analyzeBtn">Analyze</button>
+      </div>
+    </form>
+    <p class="dock-disclaimer">Sphere analysis is informational—verify financial metrics against primary Mesa / Analytics source filings.</p>
+  </div>
+
+  <!-- Transparent ?embed=1 Overlay Viewport -->
+  <div class="embed-stage" id="embedStage">
+    <div class="embed-orb-wrap" id="embedOrbViewport"></div>
+    <div class="embed-bar">
+      <button type="button" class="embed-mode-btn" id="embedModeVoiceText" aria-pressed="true">Voice-to-Text</button>
+      <button type="button" class="embed-mode-btn" id="embedModeLiveAudio" aria-pressed="false">Live Audio</button>
+      <button type="button" class="voice-trigger" id="embedMicBtn" aria-pressed="false" style="height:24px;padding:0 10px;font-size:11px;">
+        <span id="embedMicLabel">Start Voice</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Session API Key Modal (Stage 1) -->
+  <dialog class="mesa-dialog" id="keyDialog" aria-labelledby="keyDialogTitle">
+    <div class="dlg-head">
+      <h2 class="dlg-title" id="keyDialogTitle">Gemini Session Connection (Stage 1)</h2>
+      <button type="button" class="dlg-close" data-close-dialog="keyDialog">Close</button>
+    </div>
+    <div class="dlg-body">
+      <p class="dlg-note" style="margin:0;">
+        Right now Sphere runs either in zero-key <strong>Demo Mode</strong> (using your real microphone audio for the 3D orb plus built-in Arizona reports and local uploads) or live with a Gemini API key stored only in browser <code>sessionStorage</code>. Moving to your backend proxy later requires only swapping the transport adapter.
+      </p>
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink);">
+        <span>Gemini API Key (optional · cleared when tab closes)</span>
+        <input type="password" class="dlg-input" id="apiKeyInput" placeholder="AIza..." autocomplete="off">
+      </label>
+      <div class="dlg-row">
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="dlg-btn-primary" id="saveKeyBtn">Save Session Key</button>
+          <button type="button" class="dlg-close" id="clearKeyBtn">Clear Key</button>
+        </div>
+        <span class="num" id="keyStatusMsg" style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);">Active: Demo Mode</span>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Overlay & Embed Integration Modal -->
+  <dialog class="mesa-dialog" id="embedDialog" aria-labelledby="embedDialogTitle">
+    <div class="dlg-head">
+      <h2 class="dlg-title" id="embedDialogTitle">Overlay on Existing MCP + Proxy Page</h2>
+      <button type="button" class="dlg-close" data-close-dialog="embedDialog">Close</button>
+    </div>
+    <div class="dlg-body">
+      <p class="dlg-note" style="margin:0;">
+        Because your host page already owns its backend proxy and Gemini MCP session, use either the transparent <code>?embed=1</code> iframe overlay (delegating via <code>postMessage</code>) or mount the reusable ES widget directly inside a host container.
+      </p>
+
+      <div>
+        <div class="dlg-row" style="margin-bottom:6px;">
+          <strong style="font-size:12px;color:var(--ink);">1. Transparent Iframe Overlay + MCP postMessage Bridge</strong>
+          <button type="button" class="ghost-btn" data-copy-target="snippetIframe">Copy</button>
+        </div>
+        <pre class="code-block" id="snippetIframe">&lt;iframe
+  id="mesaSphereFrame"
+  src="./sphere.html?embed=1"
+  allow="microphone"
+  allowtransparency="true"
+  style="position:fixed;bottom:24px;right:24px;width:280px;height:280px;border:0;background:transparent;z-index:9999;"
+&gt;&lt;/iframe&gt;
+
+&lt;script&gt;
+const frame = document.getElementById('mesaSphereFrame');
+window.addEventListener('message', async (ev) =&gt; {
+  if (ev.source !== frame.contentWindow) return;
+  const msg = ev.data || {};
+  if (msg.type === 'sphere:transcript' || msg.type === 'sphere:query') {
+    // Forward directly to your existing backend proxy + Gemini MCP endpoint
+    const res = await fetch('/api/mcp-gemini', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: msg.text || msg.prompt, mode: msg.mode })
+    });
+    const { reply, pcm24kBase64 } = await res.json();
+    if (reply) frame.contentWindow.postMessage({ type: 'host:stream-chunk', text: reply }, '*');
+    if (pcm24kBase64) frame.contentWindow.postMessage({ type: 'host:audio-chunk', pcm24kBase64 }, '*');
+    frame.contentWindow.postMessage({ type: 'host:turn-complete' }, '*');
+  }
+});
+&lt;/script&gt;</pre>
+      </div>
+
+      <div>
+        <div class="dlg-row" style="margin-bottom:6px;">
+          <strong style="font-size:12px;color:var(--ink);">2. Direct Scoped ES Widget (No Iframe, Cursor-Aware Input)</strong>
+          <button type="button" class="ghost-btn" data-copy-target="snippetWidget">Copy</button>
+        </div>
+        <pre class="code-block" id="snippetWidget">&lt;script type="importmap"&gt;
+{
+  "imports": {
+    "three": "https://esm.sh/three@0.172.0",
+    "three/addons/": "https://esm.sh/three@0.172.0/examples/jsm/"
+  }
+}
+&lt;/script&gt;
+&lt;script type="module"&gt;
+import { mountMesaSphere } from './sphere-widget.js';
+
+const orb = mountMesaSphere(document.getElementById('orbSlot'), {
+  targetInput: document.getElementById('yourExistingPromptInput'),
+  onPcm16kChunk: (base64Pcm) =&gt; yourWebSocket.send(base64Pcm),
+});
+// Drive the orb as your MCP / Gemini backend streams tokens back:
+orb.setState('streaming');
+orb.pulseTextToken(0.8);
+&lt;/script&gt;</pre>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module">
+    import { mountMesaSphere, insertAtCursor } from './sphere-widget.js';
+
+    const IS_EMBED = document.body.classList.contains('is-embed');
+    const KEY_STORAGE = 'mesa.sphere.gemini_key.v1';
+
+    // Arizona Document Corpus (aligned with /index.html regions & four service pillars)
+    const SAMPLE_DOCS = [
+      {
+        id: 'az-phoenix-budget',
+        title: 'Phoenix & East Valley FY26 Financial Brief.txt',
+        category: 'Financial Analysis',
+        region: 'Phoenix Metro & East Valley',
+        sizeLabel: '4.2 KB',
+        content:
+          'Phoenix Metro & East Valley Municipal Capital Review (FY2025–2026): ' +
+          'Total modeled financial volume across Phoenix ($742M), Mesa ($418M), Scottsdale ($365M), and Glendale ($315M) reached $1.84bn across 412 active analytics workflows. ' +
+          'Mesa operating variance improved by +4.8% after replacing manual spreadsheet reconciliations with automated weekly ledger checks. ' +
+          'Key risk flagged: East Valley infrastructure water-reserve allocation carries a $14.2M Q3 contingency variance requiring pre-close review.'
+      },
+      {
+        id: 'az-custom-reporting',
+        title: 'Arizona Custom Reporting & Visualization Benchmark.csv',
+        category: 'Custom Reporting',
+        region: 'Phoenix, Mesa, Tempe, Chandler',
+        sizeLabel: '3.6 KB',
+        content:
+          'Custom Reporting Pillar (34% of Mesa / Analytics practice) & Interactive Visualization (21%): ' +
+          'Across 16 Arizona municipalities, executive reporting cycle latency dropped from 9.4 business days (2022 baseline) to 1.8 days in 2026. ' +
+          'Phoenix Metro holds 138 deployments (avg dashboard adoption 86%), East Valley holds 124 deployments across Mesa, Scottsdale, Tempe, Chandler, and Gilbert (adoption 82%), ' +
+          'West Valley holds 86 deployments led by Glendale and Peoria, and Greater Arizona holds 64 deployments across Tucson and Flagstaff.'
+      },
+      {
+        id: 'az-ai-retrieval',
+        title: 'Scottsdale & Chandler AI Document Retrieval Audit.md',
+        category: 'AI Document Retrieval',
+        region: 'Scottsdale & Chandler',
+        sizeLabel: '3.9 KB',
+        content:
+          'AI Document Retrieval SLA & Accuracy Audit: ' +
+          'Active client share using citation-verified document retrieval rose +19.2 percentage points from 49.2% baseline to 68.4% in 2026. ' +
+          'Scottsdale procurement contract indexing cut RFP compliance review from 11.2 hours per packet to 38 minutes with 97.4% clause recall. ' +
+          'Mesa technician & operations audit memos require strict primary-source page citations before board sign-off.'
+      }
+    ];
+
+    const state = {
+      voiceMode: 'voice-to-text',
+      activeSampleIds: new Set(['az-phoenix-budget', 'az-custom-reporting']),
+      uploadedDocs: [],
+      apiKey: '',
+      micActive: false,
+      busy: false,
+      liveSession: null,
+      liveModeKind: null,
+      speechRec: null,
+      lastAnswerText: '',
+    };
+
+    try {
+      state.apiKey = sessionStorage.getItem(KEY_STORAGE) || '';
+    } catch {
+      state.apiKey = '';
+    }
+
+    const orbEl = document.getElementById(IS_EMBED ? 'embedOrbViewport' : 'orbViewport');
+    const promptInput = document.getElementById('promptInput');
+    const dockContext = document.getElementById('dockContext');
+    const dockForm = document.getElementById('dockForm');
+    const dockMicBtn = document.getElementById('dockMicBtn');
+    const heroMicBtn = document.getElementById('heroMicBtn');
+    const heroMicLabel = document.getElementById('heroMicLabel');
+    const orbStatus = document.getElementById('orbStatus');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const fileInput = document.getElementById('fileInput');
+    const attachBtn = document.getElementById('attachBtn');
+    const uploadCardTrigger = document.getElementById('uploadCardTrigger');
+    const uploadCardCount = document.getElementById('uploadCardCount');
+
+    const responseStage = document.getElementById('responseStage');
+    const responseTransport = document.getElementById('responseTransport');
+    const responseModeTag = document.getElementById('responseModeTag');
+    const responseDocCount = document.getElementById('responseDocCount');
+    const responseQuery = document.getElementById('responseQuery');
+    const responseAnswer = document.getElementById('responseAnswer');
+    const responseCitations = document.getElementById('responseCitations');
+
+    const openKeyBtn = document.getElementById('openKeyBtn');
+    const keyDialog = document.getElementById('keyDialog');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const keyStatusMsg = document.getElementById('keyStatusMsg');
+    const saveKeyBtn = document.getElementById('saveKeyBtn');
+    const clearKeyBtn = document.getElementById('clearKeyBtn');
+
+    const openEmbedBtn = document.getElementById('openEmbedBtn');
+    const embedDialog = document.getElementById('embedDialog');
+
+    const embedMicBtn = document.getElementById('embedMicBtn');
+    const embedMicLabel = document.getElementById('embedMicLabel');
+
+    let orb = null;
+
+    function postToHost(payload) {
+      if (IS_EMBED && window.parent && window.parent !== window) {
+        window.parent.postMessage(payload, '*');
+      }
+    }
+
+    function setOrbStatus(label, orbState) {
+      if (orbStatus) orbStatus.textContent = label;
+      orb?.setState(orbState);
+    }
+
+    function updateKeyUi() {
+      const hasKey = Boolean(state.apiKey && state.apiKey.trim());
+      if (openKeyBtn) {
+        openKeyBtn.textContent = hasKey ? 'Live Key Active' : 'Demo Mode';
+        openKeyBtn.classList.toggle('is-configured', hasKey);
+      }
+      if (keyStatusMsg) {
+        keyStatusMsg.textContent = hasKey ? 'Active: Gemini Session Key' : 'Active: Demo Mode (Zero Key)';
+      }
+      if (apiKeyInput && hasKey && !apiKeyInput.value) {
+        apiKeyInput.value = state.apiKey;
+      }
+    }
+
+    function getActiveDocs() {
+      const selectedSamples = SAMPLE_DOCS.filter((d) => state.activeSampleIds.has(d.id));
+      return [...selectedSamples, ...state.uploadedDocs];
+    }
+
+    function renderDocContext() {
+      const docs = getActiveDocs();
+      if (dockContext) {
+        dockContext.innerHTML = '';
+        if (docs.length > 0) {
+          dockContext.classList.add('has-items');
+          for (const d of docs) {
+            const item = document.createElement('span');
+            item.className = 'doc-item';
+            item.innerHTML =
+              `<span>${escapeHtml(d.title)}</span>` +
+              `<button type="button" class="doc-remove" data-remove-doc="${escapeHtml(d.id)}" aria-label="Remove ${escapeHtml(d.title)}">×</button>`;
+            dockContext.appendChild(item);
+          }
+        } else {
+          dockContext.classList.remove('has-items');
+        }
+      }
+
+      for (const btn of document.querySelectorAll('[data-doc-id]')) {
+        const id = btn.getAttribute('data-doc-id');
+        const active = state.activeSampleIds.has(id);
+        btn.classList.toggle('is-active', active);
+        const tag = btn.querySelector('[data-doc-tag]');
+        if (tag) tag.textContent = active ? 'Attached' : 'Attach';
+      }
+
+      if (uploadCardCount) {
+        uploadCardCount.textContent =
+          state.uploadedDocs.length > 0 ? `${state.uploadedDocs.length} loaded` : 'Upload';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      }[ch]));
+    }
+
+    // Extract text from plain files or simple PDF text operators client-side
+    async function extractFileText(file) {
+      if (file.name.toLowerCase().endsWith('.pdf')) {
+        const buf = await file.arrayBuffer();
+        const raw = new TextDecoder('latin1').decode(buf);
+        const chunks = [];
+        const tjRegex = /\(([^()\\]{2,200})\)\s*Tj/g;
+        let m;
+        while ((m = tjRegex.exec(raw)) !== null && chunks.length < 300) {
+          const clean = m[1].replace(/[^\x20-\x7E]/g, ' ').trim();
+          if (clean.length > 2) chunks.push(clean);
+        }
+        if (chunks.length > 0) {
+          return chunks.join(' ').slice(0, 6500);
+        }
+        return `Uploaded PDF (${file.name}, ${(file.size / 1024).toFixed(1)} KB). Binary text stream detected—provide key figures or paste a brief excerpt if compressed.`;
+      }
+      const txt = await file.text();
+      return txt.slice(0, 6500);
+    }
+
+    async function handleFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      for (const file of fileList) {
+        const excerpt = await extractFileText(file);
+        state.uploadedDocs.push({
+          id: 'upload-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          title: file.name,
+          category: 'Uploaded File',
+          region: 'User Document',
+          sizeLabel: `${Math.max(0.1, file.size / 1024).toFixed(1)} KB`,
+          content: excerpt,
+        });
+      }
+      renderDocContext();
+    }
+
+    // Initialize shared Three.js 3D Orb
+    orb = mountMesaSphere(orbEl, {
+      targetInput: promptInput,
+      voiceMode: state.voiceMode,
+      onPcm16kChunk: (base64Pcm) => {
+        if (state.liveSession && state.micActive) {
+          try {
+            state.liveSession.sendRealtimeInput({
+              audio: { data: base64Pcm, mimeType: 'audio/pcm;rate=16000' },
+            });
+          } catch {
+            // Session closing or closed.
+          }
+        }
+      },
+      onError: (msg) => {
+        setOrbStatus(msg.slice(0, 42), 'idle');
+      },
+    });
+
+    function setVoiceMode(nextMode) {
+      const normalized = nextMode === 'live-audio' ? 'live-audio' : 'voice-to-text';
+      if (state.micActive && state.voiceMode !== normalized) {
+        stopVoiceSession();
+      }
+      state.voiceMode = normalized;
+      orb?.setVoiceMode(normalized);
+
+      document.getElementById('modeVoiceText')?.setAttribute('aria-pressed', String(normalized === 'voice-to-text'));
+      document.getElementById('modeLiveAudio')?.setAttribute('aria-pressed', String(normalized === 'live-audio'));
+      document.getElementById('embedModeVoiceText')?.setAttribute('aria-pressed', String(normalized === 'voice-to-text'));
+      document.getElementById('embedModeLiveAudio')?.setAttribute('aria-pressed', String(normalized === 'live-audio'));
+    }
+
+    document.getElementById('modeVoiceText')?.addEventListener('click', () => setVoiceMode('voice-to-text'));
+    document.getElementById('modeLiveAudio')?.addEventListener('click', () => setVoiceMode('live-audio'));
+    document.getElementById('embedModeVoiceText')?.addEventListener('click', () => setVoiceMode('voice-to-text'));
+    document.getElementById('embedModeLiveAudio')?.addEventListener('click', () => setVoiceMode('live-audio'));
+
+    // Start / Stop Voice Session (supports Host Bridge, Gemini Live v1beta, and Local Demo Web Speech)
+    async function toggleVoiceSession() {
+      if (state.micActive) {
+        await stopVoiceSession();
+      } else {
+        await startVoiceSession();
+      }
+    }
+
+    async function startVoiceSession() {
+      const ok = await orb.startMic();
+      if (!ok) return;
+
+      state.micActive = true;
+      heroMicBtn?.setAttribute('aria-pressed', 'true');
+      dockMicBtn?.setAttribute('aria-pressed', 'true');
+      embedMicBtn?.setAttribute('aria-pressed', 'true');
+      if (heroMicLabel) heroMicLabel.textContent = 'Stop Voice';
+      if (embedMicLabel) embedMicLabel.textContent = 'Stop Voice';
+
+      postToHost({ type: 'sphere:mic-state', active: true, mode: state.voiceMode });
+
+      if (IS_EMBED) {
+        setOrbStatus(
+          state.voiceMode === 'live-audio' ? 'Host Audio · Listening' : 'Host Dictation · Active',
+          'listening'
+        );
+        startBrowserSpeechBridge();
+        return;
+      }
+
+      if (state.apiKey.trim()) {
+        await connectGeminiLive();
+      } else {
+        setOrbStatus(
+          state.voiceMode === 'live-audio' ? 'Demo Audio · Listening' : 'Demo Dictation · Listening',
+          'listening'
+        );
+        startBrowserSpeechBridge();
+      }
+    }
+
+    async function stopVoiceSession() {
+      state.micActive = false;
+      orb.stopMic();
+      orb.interruptAudio();
+
+      if (state.speechRec) {
+        try { state.speechRec.stop(); } catch {}
+        state.speechRec = null;
+      }
+      if (state.liveSession) {
+        try { state.liveSession.close(); } catch {}
+        state.liveSession = null;
+      }
+
+      heroMicBtn?.setAttribute('aria-pressed', 'false');
+      dockMicBtn?.setAttribute('aria-pressed', 'false');
+      embedMicBtn?.setAttribute('aria-pressed', 'false');
+      if (heroMicLabel) heroMicLabel.textContent = 'Start Voice';
+      if (embedMicLabel) embedMicLabel.textContent = 'Start Voice';
+      setOrbStatus('Idle · Ready', 'idle');
+      postToHost({ type: 'sphere:mic-state', active: false, mode: state.voiceMode });
+    }
+
+    function startBrowserSpeechBridge() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return;
+      try {
+        const rec = new SR();
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.lang = 'en-US';
+        rec.onresult = (ev) => {
+          let finalSeg = '';
+          let interimSeg = '';
+          for (let i = ev.resultIndex; i < ev.results.length; i++) {
+            const tr = ev.results[i][0].transcript;
+            if (ev.results[i].isFinal) finalSeg += tr;
+            else interimSeg += tr;
+          }
+          if (finalSeg) {
+            const clean = finalSeg.trim();
+            if (IS_EMBED) {
+              postToHost({
+                type: 'sphere:transcript',
+                text: clean,
+                isFinal: true,
+                mode: state.voiceMode,
+              });
+            } else {
+              insertAtCursor(promptInput, clean);
+              autoSizeInput();
+              if (state.voiceMode === 'live-audio' && clean.length > 3) {
+                runAnalysis(clean, { speakDemoReply: true });
+              }
+            }
+            orb.pulseTextToken(0.75);
+          } else if (interimSeg && IS_EMBED) {
+            postToHost({
+              type: 'sphere:transcript',
+              text: interimSeg.trim(),
+              isFinal: false,
+              mode: state.voiceMode,
+            });
+          }
+        };
+        rec.onend = () => {
+          if (state.micActive && state.speechRec === rec) {
+            try { rec.start(); } catch {}
+          }
+        };
+        rec.start();
+        state.speechRec = rec;
+      } catch {
+        // Fallback silently to Web Audio orb visualization only.
+      }
+    }
+
+    async function connectGeminiLive() {
+      const docsSummary = getActiveDocs()
+        .map((d) => `[${d.title}]: ${d.content.slice(0, 1200)}`)
+        .join('\n\n');
+
+      try {
+        setOrbStatus('Connecting Gemini Live...', 'streaming');
+        const { GoogleGenAI, Modality } = await import('@google/genai');
+        const liveAi = new GoogleGenAI({
+          apiKey: state.apiKey.trim(),
+          apiVersion: 'v1beta',
+        });
+
+        const isTranscribe = state.voiceMode === 'voice-to-text';
+        const model = isTranscribe ? 'gemini-3.5-transcribe-live' : 'gemini-4-live';
+        const config = isTranscribe
+          ? {
+              responseModalities: [Modality.TEXT],
+              inputAudioTranscription: {},
+            }
+          : {
+              responseModalities: [Modality.AUDIO],
+              inputAudioTranscription: {},
+              outputAudioTranscription: {},
+              speechConfig: {
+                voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' } },
+              },
+              systemInstruction:
+                'You are Sphere, Mesa Analytics intelligent Arizona document analyzer. Answer concisely with exact metrics from these attached Arizona documents when relevant:\n\n' +
+                docsSummary,
+            };
+
+        let liveReplyBuffer = '';
+        state.liveSession = await liveAi.live.connect({
+          model,
+          config,
+          callbacks: {
+            onopen: () => {
+              setOrbStatus(
+                isTranscribe ? 'Gemini Dictation · 16 kHz' : 'Gemini Live Audio · Ready',
+                'listening'
+              );
+            },
+            onmessage: (msg) => {
+              const sc = msg.serverContent;
+              if (!sc) return;
+
+              if (sc.interrupted) {
+                orb.interruptAudio();
+                setOrbStatus('Listening · Interrupted', 'listening');
+              }
+
+              if (sc.inputTranscription?.text) {
+                const txt = sc.inputTranscription.text.trim();
+                if (txt) {
+                  if (isTranscribe) {
+                    insertAtCursor(promptInput, txt);
+                    autoSizeInput();
+                    orb.pulseTextToken(0.7);
+                  } else {
+                    openResponseFrame(txt, 'Gemini Live Audio', 'Two-Way Voice');
+                  }
+                }
+              }
+
+              if (sc.outputTranscription?.text) {
+                liveReplyBuffer += sc.outputTranscription.text;
+                if (responseAnswer) responseAnswer.textContent = liveReplyBuffer;
+              }
+
+              for (const part of sc.modelTurn?.parts || []) {
+                if (part.inlineData?.data) {
+                  setOrbStatus('Speaking · 24 kHz PCM', 'speaking');
+                  orb.pushAudio24k(part.inlineData.data);
+                }
+                if (part.text) {
+                  if (isTranscribe) {
+                    insertAtCursor(promptInput, part.text.trim());
+                    autoSizeInput();
+                  } else {
+                    liveReplyBuffer += part.text;
+                    if (responseAnswer) responseAnswer.textContent = liveReplyBuffer;
+                  }
+                  orb.pulseTextToken(0.7);
+                }
+              }
+
+              if (sc.turnComplete) {
+                if (liveReplyBuffer) state.lastAnswerText = liveReplyBuffer;
+                liveReplyBuffer = '';
+                if (state.micActive) {
+                  setOrbStatus(
+                    isTranscribe ? 'Gemini Dictation · 16 kHz' : 'Listening · 16 kHz PCM',
+                    'listening'
+                  );
+                }
+              }
+            },
+            onerror: (err) => {
+              setOrbStatus('Live error · Using Demo fallback', 'idle');
+              if (responseStage) {
+                openResponseFrame('Live connection notice', 'Gemini Live', 'Error');
+                responseAnswer.textContent =
+                  (err?.message || 'Could not establish Live WebSocket session.') +
+                  ' Falling back to browser speech & Demo Mode.';
+              }
+              startBrowserSpeechBridge();
+            },
+            onclose: () => {
+              if (state.micActive) {
+                setOrbStatus('Session closed', 'idle');
+              }
+            },
+          },
+        });
+      } catch (err) {
+        setOrbStatus('Live unavailable · Demo Mic', 'listening');
+        startBrowserSpeechBridge();
+        if (err?.message) {
+          openResponseFrame('Live connection notice', 'Connection', 'Fallback');
+          responseAnswer.textContent = err.message;
+        }
+      }
+    }
+
+    function openResponseFrame(queryText, transportLabel, modeLabel) {
+      const docs = getActiveDocs();
+      responseStage.classList.add('is-open');
+      responseTransport.textContent = transportLabel;
+      responseModeTag.textContent = modeLabel;
+      responseDocCount.textContent = `${docs.length} ${docs.length === 1 ? 'doc' : 'docs'}`;
+      responseQuery.innerHTML = `<strong>Query:</strong> ${escapeHtml(queryText)}`;
+      responseAnswer.textContent = '';
+      responseCitations.innerHTML = docs
+        .map((d) => `<span>Source: ${escapeHtml(d.title)}</span>`)
+        .join('');
+    }
+
+    // Synthesize high-signal Demo Corpus response anchored to active Arizona docs & uploads
+    function buildDemoResponse(prompt, docs) {
+      if (docs.length === 0) {
+        return (
+          'No Arizona sample documents or local files are currently attached. Click any document row in the left card or use + Attach in the bottom dock to ground Sphere before querying.'
+        );
+      }
+
+      const terms = prompt
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length > 2);
+
+      const scoredSections = [];
+      for (const doc of docs) {
+        const sentences = doc.content.split(/(?<=[.!?])\s+/);
+        for (const s of sentences) {
+          const lower = s.toLowerCase();
+          let score = 0;
+          for (const t of terms) {
+            if (lower.includes(t)) score += 2;
+          }
+          if (/\d|%|\$/.test(s)) score += 1;
+          scoredSections.push({ doc: doc.title, text: s.trim(), score });
+        }
+      }
+
+      scoredSections.sort((a, b) => b.score - a.score);
+      const top = scoredSections.slice(0, 4);
+
+      const intro =
+        docs.length === 1
+          ? `Synthesizing ${docs[0].title}:\n\n`
+          : `Synthesizing across ${docs.length} attached sources (${docs.map((d) => d.title).join(', ')}):\n\n`;
+
+      const bullets = top
+        .map((item, idx) => `${idx + 1}. [${item.doc}] ${item.text}`)
+        .join('\n\n');
+
+      return (
+        intro +
+        bullets +
+        '\n\nRecommendation: Cross-check regional variance figures in Mesa / Analytics (Analytics link in top bar) or add a Gemini session key in the top bar for open-ended multimodal synthesis.'
+      );
+    }
+
+    async function runAnalysis(rawPrompt, opts = {}) {
+      const prompt = (rawPrompt || '').trim();
+      if (!prompt || state.busy) return;
+
+      if (IS_EMBED) {
+        postToHost({
+          type: 'sphere:query',
+          prompt,
+          mode: state.voiceMode,
+          attachments: getActiveDocs().map((d) => ({ title: d.title, content: d.content })),
+        });
+        return;
+      }
+
+      state.busy = true;
+      analyzeBtn.disabled = true;
+      const docs = getActiveDocs();
+      const useGemini = Boolean(state.apiKey.trim());
+
+      openResponseFrame(
+        prompt,
+        useGemini ? 'Gemini 4 Hydrogen' : 'Demo Corpus Engine',
+        state.voiceMode === 'live-audio' ? 'Voice Query' : 'Document Analysis'
+      );
+      setOrbStatus('Streaming analysis...', 'streaming');
+
+      try {
+        if (useGemini) {
+          const { GoogleGenAI } = await import('@google/genai');
+          const ai = new GoogleGenAI({ apiKey: state.apiKey.trim() });
+          const contextBlock = docs
+            .map((d) => `--- ${d.title} (${d.category}) ---\n${d.content}`)
+            .join('\n\n');
+
+          const stream = await ai.models.generateContentStream({
+            model: 'gemini-4-hydrogen',
+            contents:
+              `Attached Documents:\n${contextBlock || '(none)'}\n\nUser Question: ${prompt}`,
+            config: {
+              systemInstruction:
+                'You are Sphere, Mesa Analytics intelligent Arizona document analyzer. Cite exact document names and numbers concisely with plain structured paragraphs.',
+            },
+          });
+
+          let fullText = '';
+          for await (const chunk of stream) {
+            if (chunk.text) {
+              fullText += chunk.text;
+              responseAnswer.textContent = fullText;
+              orb.pulseTextToken(0.85);
+            }
+          }
+          state.lastAnswerText = fullText;
+        } else {
+          const fullText = buildDemoResponse(prompt, docs);
+          const tokens = fullText.split(/(\s+)/);
+          let built = '';
+          for (let i = 0; i < tokens.length; i++) {
+            built += tokens[i];
+            if (i % 3 === 0 || i === tokens.length - 1) {
+              responseAnswer.textContent = built;
+              orb.pulseTextToken(0.75);
+              await new Promise((r) => setTimeout(r, 18));
+            }
+          }
+          state.lastAnswerText = fullText;
+
+          if (opts.speakDemoReply && 'speechSynthesis' in window) {
+            try {
+              window.speechSynthesis.cancel();
+              const utt = new SpeechSynthesisUtterance(fullText.slice(0, 320));
+              utt.onstart = () => setOrbStatus('Demo Audio · Speaking', 'speaking');
+              utt.onend = () =>
+                setOrbStatus(state.micActive ? 'Demo Audio · Listening' : 'Idle · Ready', state.micActive ? 'listening' : 'idle');
+              window.speechSynthesis.speak(utt);
+            } catch {
+              // Ignore speechSynthesis restriction.
+            }
+          }
+        }
+      } catch (err) {
+        responseAnswer.textContent =
+          `Analysis error: ${err?.message || 'Request failed.'}\n\n` +
+          buildDemoResponse(prompt, docs);
+      } finally {
+        state.busy = false;
+        analyzeBtn.disabled = false;
+        if (!state.micActive) {
+          setOrbStatus('Idle · Ready', 'idle');
+        } else {
+          setOrbStatus('Listening · 16 kHz PCM', 'listening');
+        }
+      }
+    }
+
+    function autoSizeInput() {
+      if (!promptInput) return;
+      promptInput.style.height = 'auto';
+      promptInput.style.height = Math.min(112, promptInput.scrollHeight) + 'px';
+    }
+
+    // Event bindings
+    heroMicBtn?.addEventListener('click', toggleVoiceSession);
+    dockMicBtn?.addEventListener('click', toggleVoiceSession);
+    embedMicBtn?.addEventListener('click', toggleVoiceSession);
+
+    promptInput?.addEventListener('input', autoSizeInput);
+    promptInput?.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' && !ev.shiftKey) {
+        ev.preventDefault();
+        dockForm?.requestSubmit();
+      }
+    });
+
+    dockForm?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      runAnalysis(promptInput.value);
+    });
+
+    attachBtn?.addEventListener('click', () => fileInput?.click());
+    uploadCardTrigger?.addEventListener('click', () => fileInput?.click());
+    fileInput?.addEventListener('change', async (ev) => {
+      await handleFiles(ev.target.files);
+      fileInput.value = '';
+    });
+
+    // Drag & drop document support onto the dock & stage
+    dockForm?.addEventListener('dragover', (ev) => {
+      ev.preventDefault();
+      dockForm.classList.add('is-dragover');
+    });
+    dockForm?.addEventListener('dragleave', () => {
+      dockForm.classList.remove('is-dragover');
+    });
+    dockForm?.addEventListener('drop', async (ev) => {
+      ev.preventDefault();
+      dockForm.classList.remove('is-dragover');
+      await handleFiles(ev.dataTransfer?.files);
+    });
+
+    dockContext?.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-remove-doc]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-remove-doc');
+      if (state.activeSampleIds.has(id)) {
+        state.activeSampleIds.delete(id);
+      } else {
+        state.uploadedDocs = state.uploadedDocs.filter((d) => d.id !== id);
+      }
+      renderDocContext();
+    });
+
+    for (const btn of document.querySelectorAll('[data-doc-id]')) {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-doc-id');
+        if (state.activeSampleIds.has(id)) state.activeSampleIds.delete(id);
+        else state.activeSampleIds.add(id);
+        renderDocContext();
+      });
+    }
+
+    for (const btn of document.querySelectorAll('[data-prompt]')) {
+      btn.addEventListener('click', () => {
+        const q = btn.getAttribute('data-prompt');
+        if (promptInput) {
+          promptInput.value = q;
+          autoSizeInput();
+        }
+        runAnalysis(q);
+      });
+    }
+
+    document.getElementById('copyAnswerBtn')?.addEventListener('click', () => {
+      if (state.lastAnswerText) {
+        navigator.clipboard?.writeText(state.lastAnswerText).catch(() => {});
+      }
+    });
+    document.getElementById('clearAnswerBtn')?.addEventListener('click', () => {
+      responseStage?.classList.remove('is-open');
+      state.lastAnswerText = '';
+    });
+
+    // Modals: API Key & Embed Code
+    openKeyBtn?.addEventListener('click', () => keyDialog?.showModal());
+    openEmbedBtn?.addEventListener('click', () => embedDialog?.showModal());
+    for (const btn of document.querySelectorAll('[data-close-dialog]')) {
+      btn.addEventListener('click', () => {
+        document.getElementById(btn.getAttribute('data-close-dialog'))?.close();
+      });
+    }
+
+    saveKeyBtn?.addEventListener('click', () => {
+      const val = (apiKeyInput?.value || '').trim();
+      state.apiKey = val;
+      try {
+        if (val) sessionStorage.setItem(KEY_STORAGE, val);
+        else sessionStorage.removeItem(KEY_STORAGE);
+      } catch {}
+      updateKeyUi();
+      keyDialog?.close();
+    });
+
+    clearKeyBtn?.addEventListener('click', () => {
+      state.apiKey = '';
+      if (apiKeyInput) apiKeyInput.value = '';
+      try { sessionStorage.removeItem(KEY_STORAGE); } catch {}
+      updateKeyUi();
+    });
+
+    for (const copyBtn of document.querySelectorAll('[data-copy-target]')) {
+      copyBtn.addEventListener('click', () => {
+        const target = document.getElementById(copyBtn.getAttribute('data-copy-target'));
+        if (!target) return;
+        navigator.clipboard?.writeText(target.textContent || '').then(() => {
+          const prev = copyBtn.textContent;
+          copyBtn.textContent = 'Copied';
+          setTimeout(() => { copyBtn.textContent = prev; }, 1200);
+        }).catch(() => {});
+      });
+    }
+
+    // Inbound postMessage bridge from host MCP + proxy page (used in ?embed=1 or parent overlay)
+    window.addEventListener('message', (ev) => {
+      const msg = ev.data;
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'host:stream-chunk') {
+        setOrbStatus('Host MCP · Streaming', 'streaming');
+        orb?.pulseTextToken(0.85);
+        if (!IS_EMBED && responseAnswer && msg.text) {
+          responseStage?.classList.add('is-open');
+          responseAnswer.textContent += msg.text;
+        }
+      } else if (msg.type === 'host:audio-chunk' && msg.pcm24kBase64) {
+        setOrbStatus('Host MCP · Speaking', 'speaking');
+        orb?.pushAudio24k(msg.pcm24kBase64);
+      } else if (msg.type === 'host:interrupt') {
+        orb?.interruptAudio();
+        setOrbStatus(state.micActive ? 'Listening' : 'Idle · Ready', state.micActive ? 'listening' : 'idle');
+      } else if (msg.type === 'host:turn-complete') {
+        setOrbStatus(state.micActive ? 'Listening' : 'Idle · Ready', state.micActive ? 'listening' : 'idle');
+      } else if (msg.type === 'host:insert-text' && msg.text) {
+        insertAtCursor(promptInput, msg.text);
+        autoSizeInput();
+        orb?.pulseTextToken(0.6);
+      } else if (msg.type === 'host:set-state' && msg.state) {
+        orb?.setState(msg.state);
+      }
+    });
+
+    updateKeyUi();
+    renderDocContext();
+    postToHost({ type: 'sphere:ready', voiceMode: state.voiceMode });
+  </script>
+</body>
+</html>
