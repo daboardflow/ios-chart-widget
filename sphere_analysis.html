@@ -360,15 +360,25 @@
       cursor: grabbing;
     }
 
-    /* Smaller Sharp-Edged Orb Controls with Neon Yellow Highlight */
+    /* Compact 4-Button Sharp-Edged Orb Controls (Mobile Single Row) */
     .orb-controls {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 6px;
       margin-top: 4px;
       margin-bottom: 12px;
+      width: 100%;
+    }
+
+    .orb-btn-row {
+      display: inline-flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      max-width: 100%;
     }
 
     .seg-group {
@@ -376,20 +386,25 @@
       background: var(--bg-raised);
       border: 1px solid var(--rule);
       padding: 2px;
+      gap: 2px;
       border-radius: 0;
     }
 
     .seg-btn {
       appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
       border: 0;
       border-radius: 0;
       background: transparent;
       color: var(--ink-3);
       font-family: var(--font-sans);
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 500;
-      height: 20px;
-      padding: 0 8px;
+      height: 22px;
+      padding: 0 7px;
       cursor: pointer;
       white-space: nowrap;
       transition: color 140ms var(--ease-std), background-color 140ms var(--ease-std);
@@ -410,12 +425,13 @@
       appearance: none;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      height: 24px;
-      padding: 0 9px;
+      justify-content: center;
+      gap: 4px;
+      height: 26px;
+      padding: 0 8px;
       border-radius: 0;
       font-family: var(--font-sans);
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 500;
       color: var(--ink);
       background: var(--bg-raised);
@@ -423,6 +439,81 @@
       cursor: pointer;
       white-space: nowrap;
       transition: border-color 140ms var(--ease-std), background-color 140ms var(--ease-std), color 140ms var(--ease-std);
+    }
+
+    @media (max-width: 420px) {
+      .seg-btn {
+        padding: 0 6px;
+        font-size: 9.5px;
+      }
+      .voice-trigger {
+        padding: 0 7px;
+        font-size: 9.5px;
+      }
+    }
+
+    /* Visual Thinking Generated Crop/Annotation Rail */
+    .visual-rail-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--rule);
+    }
+
+    .visual-rail-wrap.has-visual {
+      display: flex;
+    }
+
+    .visual-rail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .visual-rail {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .visual-thumb {
+      width: 108px;
+      height: 108px;
+      object-fit: cover;
+      border: 1px solid var(--rule-strong);
+      border-radius: 0;
+      background: #060910;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 140ms var(--ease-std);
+    }
+
+    .visual-thumb:hover {
+      border-color: var(--yellow);
+    }
+
+    .visual-steps-box {
+      display: none;
+      margin: 0;
+      padding: 10px;
+      background: var(--bg);
+      border: 1px solid var(--rule);
+      border-radius: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      max-height: 220px;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
 
     .voice-trigger:hover {
@@ -1236,20 +1327,40 @@
       <div class="orb-viewport" id="orbViewport" aria-label="Interactive Three.js Audio-Reactive Sphere"></div>
 
       <div class="orb-controls">
-        <div class="seg-group" role="group" aria-label="Voice interaction mode">
-          <button type="button" class="seg-btn" id="modeVoiceText" data-vmode="voice-to-text" aria-pressed="true">Voice-to-Text</button>
-          <button type="button" class="seg-btn" id="modeLiveAudio" data-vmode="live-audio" aria-pressed="false">Live Audio</button>
-        </div>
+        <div class="orb-btn-row">
+          <div class="seg-group" role="group" aria-label="Sphere interaction mode">
+            <button type="button" class="seg-btn" id="modeVoiceText" data-vmode="voice-to-text" aria-pressed="true" title="Voice-to-Text">VTT</button>
+            <button type="button" class="seg-btn" id="modeLiveAudio" data-vmode="live-audio" aria-pressed="false" title="Gemini Live Audio">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="2" width="6" height="12" rx="3"/>
+                <path d="M5 10a7 7 0 0 0 14 0"/>
+                <line x1="12" y1="17" x2="12" y2="22"/>
+                <line x1="8" y1="22" x2="16" y2="22"/>
+              </svg>
+              <span>Live</span>
+            </button>
+            <button type="button" class="seg-btn" id="modeScan" data-vmode="scan" aria-pressed="false" title="Visual Thinking Image Scan">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 8V4h4"/>
+                <path d="M20 8V4h-4"/>
+                <path d="M4 16v4h4"/>
+                <path d="M20 16v4h-4"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <span>Scan</span>
+            </button>
+          </div>
 
-        <button type="button" class="voice-trigger" id="heroMicBtn" aria-pressed="false">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="9" y="2" width="6" height="12" rx="3"/>
-            <path d="M5 10a7 7 0 0 0 14 0"/>
-            <line x1="12" y1="17" x2="12" y2="22"/>
-            <line x1="8" y1="22" x2="16" y2="22"/>
-          </svg>
-          <span id="heroMicLabel">Start Voice</span>
-        </button>
+          <button type="button" class="voice-trigger" id="heroMicBtn" aria-pressed="false">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="2" width="6" height="12" rx="3"/>
+              <path d="M5 10a7 7 0 0 0 14 0"/>
+              <line x1="12" y1="17" x2="12" y2="22"/>
+              <line x1="8" y1="22" x2="16" y2="22"/>
+            </svg>
+            <span id="heroMicLabel">Start</span>
+          </button>
+        </div>
 
         <span class="orb-status-text num" id="orbStatus">Idle · Ready</span>
       </div>
@@ -1279,6 +1390,7 @@
           <span class="num" id="responseDocCount">2 docs</span>
         </div>
         <div class="response-actions">
+          <button type="button" class="ghost-btn" id="handoffBtn" title="Save transcript and files for Gemini app voice handoff">Send to Gemini</button>
           <button type="button" class="ghost-btn" id="copyAnswerBtn">Copy</button>
           <button type="button" class="ghost-btn" id="clearAnswerBtn">Clear</button>
         </div>
@@ -1286,6 +1398,14 @@
       <div class="response-body">
         <div class="response-query" id="responseQuery"></div>
         <div class="response-answer" id="responseAnswer"></div>
+        <div class="visual-rail-wrap" id="visualRailWrap">
+          <div class="visual-rail-head">
+            <span>Visual Thinking Crops &amp; Annotations</span>
+            <button type="button" class="ghost-btn" id="toggleVisualStepsBtn">Show Python Steps</button>
+          </div>
+          <div class="visual-rail" id="visualRail"></div>
+          <pre class="visual-steps-box" id="visualStepsBox"></pre>
+        </div>
         <div class="response-citations" id="responseCitations"></div>
       </div>
     </section>
@@ -1404,6 +1524,7 @@
       <div class="dock-context" id="dockContext"></div>
       <div class="dock-row">
         <input type="file" id="fileInput" multiple accept=".txt,.csv,.md,.json,.pdf,image/png,image/jpeg,image/webp,text/plain,text/csv,application/json,application/pdf" hidden>
+        <input type="file" id="scanImageInput" accept="image/*" hidden>
         <button type="button" class="dock-icon-btn" id="attachBtn" title="Attach local file">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
           <span>Attach</span>
@@ -1455,10 +1576,25 @@
         <span>Mesa browser token</span>
         <input id="mesaSecret" class="dlg-input" type="password" autocomplete="off" spellcheck="false" required>
       </label>
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink);">
+        <span>Gemini Live voice</span>
+        <select id="mesaVoiceSelect" class="dlg-input">
+          <option value="Zephyr">Zephyr</option>
+          <option value="Kore">Kore</option>
+          <option value="Puck">Puck</option>
+          <option value="Charon">Charon</option>
+          <option value="Fenrir">Fenrir</option>
+          <option value="Aoede">Aoede</option>
+          <option value="Leda">Leda</option>
+          <option value="Orus">Orus</option>
+          <option value="Gacrux">Gacrux</option>
+        </select>
+      </label>
       <p id="mesaLoginError" class="dlg-error" role="alert"></p>
       <div class="dlg-row">
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="dlg-close" id="mesaUseDemoBtn">Use demo</button>
+          <button type="button" class="dlg-close" id="mesaTestHandoffBtn">Test handoff</button>
           <button type="button" class="dlg-close" data-close-dialog="mesaLoginDialog">Cancel</button>
         </div>
         <button type="submit" class="dlg-btn-primary">Save &amp; connect</button>
@@ -2491,6 +2627,7 @@ const KEY_STORAGE = 'mesa.sphere.gemini_key.v1';
 // Shared Mesa Tailscale storage keys (synced with wizard-view.html on daboardflow.github.io)
 const MESA_URL_KEY = 'mesa.service.url.v1';
 const MESA_SESSION_KEY = 'mesa.browser.connection';
+const MESA_VOICE_KEY = 'mesa.sphere.voice.v1';
 
 // Generic fallback documents
 const SAMPLE_DOCS = [
@@ -2557,10 +2694,16 @@ const state = {
   busy: false,
   liveSession: null,
   speechRec: null,
+  lastTranscript: '',
   lastAnswerText: '',
+  voiceName: 'Zephyr',
   viewerItem: null,
   viewerObjectUrl: null,
 };
+try {
+  const savedVoice = localStorage.getItem(MESA_VOICE_KEY);
+  if (savedVoice && savedVoice.trim()) state.voiceName = savedVoice.trim();
+} catch {}
 
 const thumbCache = new Map();
 
@@ -2609,6 +2752,14 @@ const responseDocCount = document.getElementById('responseDocCount');
 const responseQuery = document.getElementById('responseQuery');
 const responseAnswer = document.getElementById('responseAnswer');
 const responseCitations = document.getElementById('responseCitations');
+const handoffBtn = document.getElementById('handoffBtn');
+const visualRailWrap = document.getElementById('visualRailWrap');
+const visualRail = document.getElementById('visualRail');
+const visualStepsBox = document.getElementById('visualStepsBox');
+const toggleVisualStepsBtn = document.getElementById('toggleVisualStepsBtn');
+const scanImageInput = document.getElementById('scanImageInput');
+const mesaVoiceSelect = document.getElementById('mesaVoiceSelect');
+const mesaTestHandoffBtn = document.getElementById('mesaTestHandoffBtn');
 
 const openLoginBtn = document.getElementById('openLoginBtn');
 const loginBtnLabel = document.getElementById('loginBtnLabel');
@@ -2711,6 +2862,174 @@ async function mesaApi(route, params, signal) {
     throw Error((await r.json().catch(() => ({}))).error || 'Mesa returned HTTP ' + r.status);
   }
   return r;
+}
+
+async function mesaPost(route, payload = {}, signal) {
+  if (!state.mesaBase || !state.mesaToken) {
+    throw Error('Connect to your Mesa server in Login first.');
+  }
+  const u = new URL(route, state.mesaBase);
+  const r = await fetch(u, {
+    method: 'POST',
+    headers: {
+      'X-Mesa-Token': state.mesaToken,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+    signal,
+    cache: 'no-store',
+    redirect: 'error',
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (r.status === 401) {
+      updateMesaLoginUi('Check token', false);
+      throw Error('Check the Mesa browser token in Login.');
+    }
+    throw Error(data.error || 'Mesa returned HTTP ' + r.status);
+  }
+  return data;
+}
+
+async function pushSphereHandoff(customInstruction = '', silent = true) {
+  if (!state.mesaBase || !state.mesaToken) {
+    if (!silent) {
+      mesaLoginDialog?.showModal();
+    }
+    return null;
+  }
+  const files = getGalleryItems()
+    .filter((f) => f && (f.mesaId || f.localFile))
+    .map((f) => ({
+      file_id: f.mesaId || f.id,
+      filename: f.title,
+      folder: f.folder || '',
+      extension: f.extension || '',
+    }));
+  try {
+    const res = await mesaPost('api/handoff', {
+      source: 'sphere_analysis',
+      transcript: (state.lastTranscript || promptInput?.value || '').trim(),
+      last_answer: (state.lastAnswerText || '').trim(),
+      instruction:
+        customInstruction ||
+        'Inspect the referenced Mesa files and continue helping the user.',
+      files,
+    });
+    if (!silent) {
+      if (handoffBtn) {
+        handoffBtn.textContent = 'Sent to Gemini';
+        setTimeout(() => { handoffBtn.textContent = 'Send to Gemini'; }, 1800);
+      }
+      setOrbStatus('Handoff saved · Say "Pull my Sphere handoff"', state.micActive ? 'listening' : 'idle');
+    }
+    return res;
+  } catch (err) {
+    if (!silent) {
+      setOrbStatus('Handoff error · ' + (err?.message || 'failed').slice(0, 28), 'idle');
+    }
+    return null;
+  }
+}
+
+function renderVisualOutputs(images = [], steps = []) {
+  if (!visualRailWrap || !visualRail || !visualStepsBox) return;
+  visualRail.replaceChildren();
+  visualStepsBox.textContent = '';
+  visualStepsBox.style.display = 'none';
+  if (toggleVisualStepsBtn) toggleVisualStepsBtn.textContent = 'Show Python Steps';
+
+  if (!images.length && !steps.length) {
+    visualRailWrap.classList.remove('has-visual');
+    return;
+  }
+
+  visualRailWrap.classList.add('has-visual');
+  images.forEach((img, idx) => {
+    const src = `data:${img.mime_type || 'image/png'};base64,${img.data}`;
+    const el = document.createElement('img');
+    el.src = src;
+    el.className = 'visual-thumb';
+    el.alt = `Visual crop ${idx + 1}`;
+    el.addEventListener('click', () => {
+      if (!viewerDialog) return;
+      viewerTitle.textContent = `Visual Thinking Crop ${idx + 1}`;
+      viewerNote.textContent = 'Generated by Sphere Visual Thinking';
+      viewerOriginalLink.href = src;
+      viewerOriginalLink.download = `visual-step-${idx + 1}.png`;
+      viewerOriginalLink.textContent = 'Download image';
+      viewerOriginalLink.hidden = false;
+      const fullImg = document.createElement('img');
+      fullImg.src = src;
+      fullImg.alt = `Visual crop ${idx + 1}`;
+      viewerBody.replaceChildren(fullImg);
+      viewerDialog.showModal();
+    });
+    visualRail.appendChild(el);
+  });
+
+  if (steps.length) {
+    if (toggleVisualStepsBtn) toggleVisualStepsBtn.hidden = false;
+    visualStepsBox.textContent = steps
+      .map((s, i) => `[Step ${i + 1} · ${(s.type || 'step').toUpperCase()}]\n${s.content || ''}`)
+      .join('\n\n');
+  } else if (toggleVisualStepsBtn) {
+    toggleVisualStepsBtn.hidden = true;
+  }
+}
+
+function downscaleImageFile(file, maxDim = 1600, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      const scale = Math.min(1, maxDim / Math.max(width, height));
+      width = Math.max(1, Math.round(width * scale));
+      height = Math.max(1, Math.round(height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      resolve({ dataUrl, mime: 'image/jpeg' });
+    };
+    img.onerror = (err) => {
+      URL.revokeObjectURL(url);
+      reject(err);
+    };
+    img.src = url;
+  });
+}
+
+async function handleScanImageFile(file) {
+  if (!file) return;
+  setOrbStatus('Preparing scan image…', 'streaming');
+  try {
+    const { dataUrl, mime } = await downscaleImageFile(file);
+    const id = 'scan-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+    state.uploadedDocs.unshift({
+      id,
+      title: file.name || 'Scanned_Image.jpg',
+      category: 'Diagrams',
+      folder: 'Device Scan',
+      extension: 'jpg',
+      mime,
+      localFile: file,
+      localUrl: dataUrl,
+      imageBase64: dataUrl,
+      isScan: true,
+      content: `Device scan image (${file.name || 'Scanned_Image.jpg'}) ready for Visual Thinking.`,
+    });
+    state.selectedPreviewId = id;
+    renderPreviewGallery();
+    renderDocContext();
+    setOrbStatus('Scan ready · Tap Analyze', 'idle');
+  } catch (err) {
+    setOrbStatus('Scan load failed', 'idle');
+  }
 }
 
 function updateMesaLoginUi(statusOverride, isLiveOverride) {
@@ -3026,25 +3345,38 @@ orb = mountMesaSphere(orbEl, {
 });
 
 function setVoiceMode(nextMode) {
-  const normalized = nextMode === 'live-audio' ? 'live-audio' : 'voice-to-text';
+  const normalized =
+    nextMode === 'live-audio' ? 'live-audio' : nextMode === 'scan' ? 'scan' : 'voice-to-text';
   if (state.micActive && state.voiceMode !== normalized) {
     stopVoiceSession();
   }
   state.voiceMode = normalized;
-  orb?.setVoiceMode(normalized);
+  orb?.setVoiceMode(normalized === 'live-audio' ? 'live-audio' : 'voice-to-text');
 
   document.getElementById('modeVoiceText')?.setAttribute('aria-pressed', String(normalized === 'voice-to-text'));
   document.getElementById('modeLiveAudio')?.setAttribute('aria-pressed', String(normalized === 'live-audio'));
+  document.getElementById('modeScan')?.setAttribute('aria-pressed', String(normalized === 'scan'));
   document.getElementById('embedModeVoiceText')?.setAttribute('aria-pressed', String(normalized === 'voice-to-text'));
   document.getElementById('embedModeLiveAudio')?.setAttribute('aria-pressed', String(normalized === 'live-audio'));
+
+  if (!state.micActive) {
+    if (normalized === 'scan') setOrbStatus('Scan · Tap Start to upload image', 'idle');
+    else if (normalized === 'live-audio') setOrbStatus('Live · Tap Start for voice + Mesa', 'idle');
+    else setOrbStatus('Idle · Ready', 'idle');
+  }
 }
 
 document.getElementById('modeVoiceText')?.addEventListener('click', () => setVoiceMode('voice-to-text'));
 document.getElementById('modeLiveAudio')?.addEventListener('click', () => setVoiceMode('live-audio'));
+document.getElementById('modeScan')?.addEventListener('click', () => setVoiceMode('scan'));
 document.getElementById('embedModeVoiceText')?.addEventListener('click', () => setVoiceMode('voice-to-text'));
 document.getElementById('embedModeLiveAudio')?.addEventListener('click', () => setVoiceMode('live-audio'));
 
 async function toggleVoiceSession() {
+  if (state.voiceMode === 'scan') {
+    scanImageInput?.click();
+    return;
+  }
   if (state.micActive) await stopVoiceSession();
   else await startVoiceSession();
 }
@@ -3057,8 +3389,8 @@ async function startVoiceSession() {
   heroMicBtn?.setAttribute('aria-pressed', 'true');
   dockMicBtn?.setAttribute('aria-pressed', 'true');
   embedMicBtn?.setAttribute('aria-pressed', 'true');
-  if (heroMicLabel) heroMicLabel.textContent = 'Stop Voice';
-  if (embedMicLabel) embedMicLabel.textContent = 'Stop Voice';
+  if (heroMicLabel) heroMicLabel.textContent = 'Stop';
+  if (embedMicLabel) embedMicLabel.textContent = 'Stop';
 
   postToHost({ type: 'sphere:mic-state', active: true, mode: state.voiceMode });
 
@@ -3068,7 +3400,8 @@ async function startVoiceSession() {
     return;
   }
 
-  if (state.apiKey.trim()) {
+  const canUseEphemeral = Boolean(state.mesaBase && state.mesaToken);
+  if (canUseEphemeral || state.apiKey.trim()) {
     await connectGeminiLive();
   } else {
     setOrbStatus(state.voiceMode === 'live-audio' ? 'Demo Audio · Listening' : 'Dictation · Listening', 'listening');
@@ -3093,8 +3426,8 @@ async function stopVoiceSession() {
   heroMicBtn?.setAttribute('aria-pressed', 'false');
   dockMicBtn?.setAttribute('aria-pressed', 'false');
   embedMicBtn?.setAttribute('aria-pressed', 'false');
-  if (heroMicLabel) heroMicLabel.textContent = 'Start Voice';
-  if (embedMicLabel) embedMicLabel.textContent = 'Start Voice';
+  if (heroMicLabel) heroMicLabel.textContent = 'Start';
+  if (embedMicLabel) embedMicLabel.textContent = 'Start';
   setOrbStatus('Idle · Ready', 'idle');
   postToHost({ type: 'sphere:mic-state', active: false, mode: state.voiceMode });
 }
@@ -3120,8 +3453,10 @@ function startBrowserSpeechBridge() {
         if (IS_EMBED) {
           postToHost({ type: 'sphere:transcript', text: clean, isFinal: true, mode: state.voiceMode });
         } else {
+          state.lastTranscript = clean;
           insertAtCursor(promptInput, clean);
           autoSizeInput();
+          pushSphereHandoff('Captured via VTT dictation.', true);
           if (state.voiceMode === 'live-audio' && clean.length > 3) {
             runAnalysis(clean, { speakDemoReply: true });
           }
@@ -3141,21 +3476,120 @@ function startBrowserSpeechBridge() {
   } catch {}
 }
 
+const LIVE_MCP_TOOLS = [
+  {
+    functionDeclarations: [
+      {
+        name: 'search_mesa',
+        description: 'Search local Mesa documents and return matching filenames, folders, and file IDs.',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            query: { type: 'STRING', description: 'Search terms to find local Mesa documents' },
+            limit: { type: 'INTEGER', description: 'Max number of matches (default 10)' },
+          },
+          required: ['query'],
+        },
+      },
+      {
+        name: 'read_mesa_text',
+        description: 'Read plain-text content for a Mesa file ID.',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            file_id: { type: 'STRING', description: 'Mesa file ID returned by search_mesa' },
+          },
+          required: ['file_id'],
+        },
+      },
+      {
+        name: 'read_mesa_image',
+        description: 'Read indexed OCR text and visual diagram details for a Mesa image file ID.',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            file_id: { type: 'STRING', description: 'Mesa file ID returned by search_mesa' },
+            filename: { type: 'STRING', description: 'Filename returned by search_mesa' },
+            question: { type: 'STRING', description: 'Specific connection, label, or value to read from the diagram' },
+          },
+          required: ['file_id'],
+        },
+      },
+    ],
+  },
+];
+
+async function handleLiveMcpToolCall(toolCall) {
+  const calls = toolCall?.functionCalls || [];
+  const responses = [];
+  for (const call of calls) {
+    setOrbStatus(`Mesa MCP · ${call.name}…`, 'streaming');
+    try {
+      const res = await mesaPost('api/mcp-tool', {
+        name: call.name,
+        args: call.args || {},
+      });
+      if (call.name === 'search_mesa' && res.result) {
+        const list = res.result.results || res.result.items || [];
+        if (Array.isArray(list) && list.length > 0) {
+          state.mesaResults = list.map((f, idx) => {
+            const fname = f.filename || f.name || f.label || `File_${idx + 1}`;
+            const fid = f.file_id || f.id || '';
+            return {
+              id: 'mesa-' + (fid || idx),
+              mesaId: fid,
+              title: fname,
+              folder: f.folder || '',
+              extension: (f.extension || fname.split('.').pop() || '').replace(/^\./, ''),
+              mime: f.mime || '',
+              size: f.size || 0,
+              category: groupOf(fname),
+              attached: idx === 0,
+              content: `Mesa file "${fname}"${f.folder ? ` in "${f.folder}"` : ''}.`,
+            };
+          });
+          state.selectedPreviewId = state.mesaResults[0].id;
+          renderPreviewGallery();
+          renderDocContext();
+        }
+      }
+      responses.push({ id: call.id, name: call.name, response: { result: res.result } });
+    } catch (err) {
+      responses.push({ id: call.id, name: call.name, response: { error: err?.message || 'MCP tool failed' } });
+    }
+  }
+  if (state.liveSession && responses.length) {
+    state.liveSession.sendToolResponse({ functionResponses: responses });
+  }
+}
+
 async function connectGeminiLive() {
   const docsSummary = getActiveDocs()
     .map((d) => `[${d.title}]: ${d.content.slice(0, 1200)}`)
     .join('\n\n');
+  const isMesaConnected = Boolean(state.mesaBase && state.mesaToken);
 
   try {
+    let liveToken = state.apiKey.trim();
+    let liveApiVersion = 'v1beta';
+
+    if (isMesaConnected) {
+      setOrbStatus('Minting Live token…', 'streaming');
+      const tokRes = await mesaPost('api/live-token', {});
+      liveToken = tokRes.token;
+      liveApiVersion = tokRes.apiVersion || 'v1beta';
+    }
+
     setOrbStatus('Connecting Gemini Live...', 'streaming');
     const { GoogleGenAI, Modality } = await import('@google/genai');
     const liveAi = new GoogleGenAI({
-      apiKey: state.apiKey.trim(),
-      apiVersion: 'v1beta',
+      apiKey: liveToken,
+      httpOptions: { apiVersion: liveApiVersion },
     });
 
     const isTranscribe = state.voiceMode === 'voice-to-text';
-    const model = isTranscribe ? 'gemini-3.5-transcribe-live' : 'gemini-4-live';
+    const model = 'gemini-2.5-flash-native-audio-preview-12-2025';
+
     const config = isTranscribe
       ? {
           responseModalities: [Modality.TEXT],
@@ -3166,10 +3600,15 @@ async function connectGeminiLive() {
           inputAudioTranscription: {},
           outputAudioTranscription: {},
           speechConfig: {
-            voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Gacrux' } },
+            voiceConfig: { prebuiltVoiceConfig: { voiceName: state.voiceName || 'Zephyr' } },
           },
+          ...(isMesaConnected ? { tools: LIVE_MCP_TOOLS } : {}),
           systemInstruction:
-            'You are Sphere, an intelligent document analyzer. Answer concisely with exact figures and citations from these attached documents when relevant:\n\n' +
+            "You are Sphere, an intelligent document analyzer. " +
+            (isMesaConnected
+              ? "You have direct access to the user's local Mesa files via search_mesa, read_mesa_text, and read_mesa_image. Always call those tools when asked about local documents, manuals, or wiring diagrams. "
+              : "") +
+            "Answer concisely with exact figures and citations:\n\n" +
             docsSummary,
         };
 
@@ -3179,9 +3618,13 @@ async function connectGeminiLive() {
       config,
       callbacks: {
         onopen: () => {
-          setOrbStatus(isTranscribe ? 'Dictation · 16 kHz' : 'Live Audio · Ready', 'listening');
+          setOrbStatus(isTranscribe ? 'Dictation · 16 kHz' : `Live (${state.voiceName}) · Ready`, 'listening');
         },
-        onmessage: (msg) => {
+        onmessage: async (msg) => {
+          if (msg.toolCall && isMesaConnected) {
+            await handleLiveMcpToolCall(msg.toolCall);
+          }
+
           const sc = msg.serverContent;
           if (!sc) return;
 
@@ -3193,12 +3636,13 @@ async function connectGeminiLive() {
           if (sc.inputTranscription?.text) {
             const txt = sc.inputTranscription.text.trim();
             if (txt) {
+              state.lastTranscript = txt;
               if (isTranscribe) {
                 insertAtCursor(promptInput, txt);
                 autoSizeInput();
                 orb.pulseTextToken(0.7);
               } else {
-                openResponseFrame(txt, 'Gemini Live Audio', 'Two-Way Voice');
+                openResponseFrame(txt, isMesaConnected ? 'Mesa + Gemini Live' : 'Gemini Live Audio', 'Two-Way Voice');
               }
             }
           }
@@ -3227,6 +3671,7 @@ async function connectGeminiLive() {
 
           if (sc.turnComplete) {
             if (liveReplyBuffer) state.lastAnswerText = liveReplyBuffer;
+            pushSphereHandoff('Live voice turn completed.', true);
             liveReplyBuffer = '';
             if (state.micActive) {
               setOrbStatus(isTranscribe ? 'Dictation · 16 kHz' : 'Listening · 16 kHz PCM', 'listening');
@@ -3348,7 +3793,12 @@ async function queryMesaIfLoggedIn(prompt) {
 
 async function runAnalysis(rawPrompt, opts = {}) {
   const prompt = (rawPrompt || '').trim();
-  if (!prompt || state.busy) return;
+  const selectedItem = getGalleryItems().find((it) => it.id === state.selectedPreviewId) || state.uploadedDocs[0] || null;
+  const isScanTarget =
+    state.voiceMode === 'scan' ||
+    Boolean(selectedItem && selectedItem.isScan);
+
+  if ((!prompt && !isScanTarget) || state.busy) return;
 
   if (IS_EMBED) {
     postToHost({
@@ -3362,12 +3812,59 @@ async function runAnalysis(rawPrompt, opts = {}) {
 
   state.busy = true;
   analyzeBtn.disabled = true;
+  renderVisualOutputs([], []);
   const useGemini = Boolean(state.apiKey.trim());
   const isMesaConnected = Boolean(state.mesaBase && state.mesaToken);
 
+  // Route through Agentic Vision (/api/visual-think) in Scan mode
+  if (isScanTarget && isMesaConnected) {
+    const imgTarget =
+      (selectedItem && (selectedItem.imageBase64 || (selectedItem.mesaId && /^image\//i.test(selectedItem.mime || ''))))
+        ? selectedItem
+        : state.uploadedDocs.find((d) => d.imageBase64);
+
+    if (!imgTarget) {
+      state.busy = false;
+      analyzeBtn.disabled = false;
+      setOrbStatus('Scan · Tap Start to upload image first', 'idle');
+      return;
+    }
+
+    const scanPrompt =
+      prompt || 'Inspect this image closely, zoom into key labels or details, and summarize what you see.';
+    state.lastTranscript = scanPrompt;
+    openResponseFrame(scanPrompt, 'Sphere Visual Thinking', 'Agentic Vision');
+    setOrbStatus('Visual Thinking · Cropping & inspecting…', 'streaming');
+    responseAnswer.textContent = 'Running Visual Thinking (zooming and inspecting details)…';
+
+    try {
+      const payload = { prompt: scanPrompt };
+      if (imgTarget.imageBase64) {
+        payload.image_base64 = imgTarget.imageBase64;
+        payload.mime_type = imgTarget.mime || 'image/jpeg';
+      } else if (imgTarget.mesaId) {
+        payload.mesa_file_id = imgTarget.mesaId;
+      }
+      const res = await mesaPost('api/visual-think', payload);
+      state.lastAnswerText = res.answer || '(No text returned)';
+      responseAnswer.textContent = state.lastAnswerText;
+      renderVisualOutputs(res.images || [], res.steps || []);
+      orb.pulseTextToken(0.9);
+      pushSphereHandoff('Visual Thinking analysis completed.', true);
+    } catch (err) {
+      responseAnswer.textContent = `Visual Thinking notice: ${err?.message || 'Request failed.'}`;
+    } finally {
+      state.busy = false;
+      analyzeBtn.disabled = false;
+      setOrbStatus(state.micActive ? 'Listening · 16 kHz PCM' : 'Idle · Ready', state.micActive ? 'listening' : 'idle');
+    }
+    return;
+  }
+
+  state.lastTranscript = prompt;
   openResponseFrame(
     prompt,
-    isMesaConnected ? (useGemini ? 'Mesa + Gemini' : 'Mesa Service') : (useGemini ? 'Gemini Live Key' : 'Demo Corpus Engine'),
+    isMesaConnected ? 'Mesa + Gemini' : (useGemini ? 'Gemini Live Key' : 'Demo Corpus Engine'),
     state.voiceMode === 'live-audio' ? 'Voice Query' : 'Document Analysis'
   );
   setOrbStatus(isMesaConnected ? 'Searching Mesa...' : 'Streaming analysis...', 'streaming');
@@ -3409,9 +3906,16 @@ async function runAnalysis(rawPrompt, opts = {}) {
         }
       }
       state.lastAnswerText = fullText;
-    } else {
+    } else if (isMesaConnected) {
       let fullText = '';
-      if (mesaHits) {
+      try {
+        const res = await mesaPost('api/analyze', {
+          prompt,
+          docs: docs.map((d) => ({ title: d.title, content: d.content })),
+        });
+        fullText = res.answer || '';
+      } catch {}
+      if (!fullText && mesaHits) {
         if (mesaHits.length === 0) {
           fullText = `No matching files found in Mesa for "${prompt}".\n\n` + buildDemoResponse(prompt, docs);
         } else {
@@ -3422,11 +3926,16 @@ async function runAnalysis(rawPrompt, opts = {}) {
           fullText =
             `Found ${mesaHits.length} matching ${mesaHits.length === 1 ? 'file' : 'files'} in Mesa for "${prompt}":\n\n` +
             hitLines +
-            '\n\nSelect any preview card above to open the file, or add a Gemini session key in the top bar for multi-document synthesis.';
+            '\n\nSelect any preview card above to open the file.';
         }
-      } else {
-        fullText = buildDemoResponse(prompt, docs);
       }
+      if (!fullText) fullText = buildDemoResponse(prompt, docs);
+      state.lastAnswerText = fullText;
+      responseAnswer.textContent = fullText;
+      orb.pulseTextToken(0.85);
+      pushSphereHandoff('Document analysis completed.', true);
+    } else {
+      let fullText = buildDemoResponse(prompt, docs);
 
       const tokens = fullText.split(/(\s+)/);
       let built = '';
@@ -3479,6 +3988,7 @@ openLoginBtn?.addEventListener('click', () => {
     if (!state.mesaBase) mesaEndpoint.value = localStorage.getItem(MESA_URL_KEY) || '';
   } catch {}
   mesaSecret.value = state.mesaToken;
+  if (mesaVoiceSelect) mesaVoiceSelect.value = state.voiceName || 'Zephyr';
   mesaLoginError.textContent = '';
   mesaLoginDialog?.showModal();
 });
@@ -3520,10 +4030,60 @@ mesaLoginForm?.addEventListener('submit', (ev) => {
     mesaLoginError.textContent = 'Enter the Mesa browser token.';
     return;
   }
+  if (mesaVoiceSelect && mesaVoiceSelect.value) {
+    state.voiceName = mesaVoiceSelect.value;
+    try { localStorage.setItem(MESA_VOICE_KEY, state.voiceName); } catch {}
+  }
   applyMesaConnection(url, value);
 });
 
 mesaUseDemoBtn?.addEventListener('click', () => applyMesaConnection('', ''));
+
+mesaTestHandoffBtn?.addEventListener('click', async () => {
+  mesaLoginError.textContent = '';
+  let url;
+  try {
+    url = normalizeMesaURL(mesaEndpoint.value);
+  } catch {
+    mesaLoginError.textContent = 'Enter a valid HTTPS service URL first.';
+    return;
+  }
+  const value = mesaSecret.value.trim();
+  if (!value) {
+    mesaLoginError.textContent = 'Enter the Mesa browser token first.';
+    return;
+  }
+  state.mesaBase = url;
+  state.mesaToken = value;
+  try {
+    const res = await mesaPost('api/handoff', {
+      source: 'sphere_analysis',
+      transcript: 'Connection test from Sphere',
+      instruction: 'Verify handoff connectivity',
+      files: [],
+    });
+    mesaLoginError.style.color = 'var(--emerald)';
+    mesaLoginError.textContent = `Handoff OK (${res.saved_at || 'saved'})`;
+  } catch (err) {
+    mesaLoginError.style.color = 'var(--danger)';
+    mesaLoginError.textContent = err?.message || 'Handoff test failed.';
+  }
+});
+
+handoffBtn?.addEventListener('click', () => pushSphereHandoff('', false));
+
+scanImageInput?.addEventListener('change', async (ev) => {
+  const f = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  await handleScanImageFile(f);
+});
+
+toggleVisualStepsBtn?.addEventListener('click', () => {
+  if (!visualStepsBox) return;
+  const open = visualStepsBox.style.display === 'block';
+  visualStepsBox.style.display = open ? 'none' : 'block';
+  toggleVisualStepsBtn.textContent = open ? 'Show Python Steps' : 'Hide Python Steps';
+});
 
 viewerCopyBtn?.addEventListener('click', () => {
   const item = state.viewerItem;
@@ -3624,6 +4184,7 @@ document.getElementById('clearAnswerBtn')?.addEventListener('click', () => {
   responseStage?.classList.remove('is-open');
   if (responseStage) responseStage.hidden = true;
   state.lastAnswerText = '';
+  renderVisualOutputs([], []);
 });
 
 openKeyBtn?.addEventListener('click', () => keyDialog?.showModal());
