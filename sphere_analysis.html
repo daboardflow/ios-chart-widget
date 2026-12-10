@@ -1,11 +1,8 @@
 <!DOCTYPE html>
 <!--
-  Mesa / Sphere (Single-File Standalone Export — sphere-widget.js & Logo Inlined)
-  Separate standalone HTML page preserving /index.html untouched.
-  Supports:
-  1. Full dark-mode Arizona Document Analyzer (Three.js 3D orb + 2-column coverage/insights + bottom prompt dock)
-  2. Toggleable Voice-to-Text (16kHz AudioWorklet -> cursor-aware insertion) & Two-Way Live Audio (24kHz gapless playback + barge-in)
-  3. Transparent ?embed=1 iframe overlay mode with postMessage delegation to an existing Gemini + MCP host proxy
+  Mesa / Sphere (Single-File Standalone Export)
+  Combines the EXR + UnrealBloomPass Sphere 3D audio-reactive engine with Mesa Tailscale backend login & retrieval.
+  Shares localStorage keys (`mesa.service.url.v1`, `mesa.browser.connection`) with wizard-view.html on the same origin.
 -->
 <html lang="en-US">
 <head>
@@ -19,10 +16,10 @@
   }
   </script>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0B0F17">
-  <title>Mesa / Sphere – Intelligent Arizona Document Analyzer</title>
-  <meta name="description" content="Mesa / Sphere combines an audio-reactive Three.js 3D analyzer orb, Voice-to-Text dictation, Live Audio streaming, and Arizona financial document retrieval.">
+  <title>Mesa / Sphere – Intelligent Document Analyzer</title>
+  <meta name="description" content="Mesa / Sphere combines an audio-reactive Three.js 3D analyzer orb, Voice-to-Text dictation, Live Audio streaming, and Mesa document retrieval.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -43,12 +40,14 @@
       --indigo-tint: rgba(84, 68, 235, 0.16);
       --emerald: #10B981;
       --emerald-deep: #047857;
+      --yellow: #eaff54;
+      --yellow-ink: #171d0a;
       --lime: #D2F83B;
       --sky: #38BDF8;
       --danger: #F87171;
       --font-sans: "Geist", "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
       --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      --outer-margin: clamp(16px, 4vw, 56px);
+      --outer-margin: clamp(12px, 3.5vw, 56px);
       --container-max: 1440px;
       --ease-std: cubic-bezier(0.2, 0, 0, 1);
     }
@@ -72,7 +71,7 @@
       overflow-x: clip;
     }
 
-    /* Architectural dot-grid backdrop inspired by Smart_Analyzer layout */
+    /* Architectural dot-grid backdrop */
     body:not(.is-embed) {
       background-color: var(--bg);
       background-image: radial-gradient(circle, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
@@ -89,6 +88,7 @@
     }
 
     body.is-embed .band,
+    body.is-embed .gallery-stage,
     body.is-embed .cards-stage,
     body.is-embed .hero-copy,
     body.is-embed .dock-wrap,
@@ -107,12 +107,16 @@
       display: none !important;
     }
 
+    [hidden] {
+      display: none !important;
+    }
+
     .num {
       font-variant-numeric: lining-nums tabular-nums;
     }
 
     :focus-visible {
-      outline: 2px solid var(--lime);
+      outline: 2px solid var(--yellow);
       outline-offset: 2px;
     }
 
@@ -128,7 +132,7 @@
       border: 0;
     }
 
-    /* Fixed 40px Top Band (Dark-mode match to /index.html) */
+    /* Fixed 40px Top Band */
     .band {
       position: fixed;
       top: 0;
@@ -150,20 +154,23 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 24px;
+      gap: 12px;
       height: 100%;
+      min-width: 0;
     }
 
     .logotype {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       white-space: nowrap;
       text-decoration: none;
       color: var(--ink);
       font-size: 13px;
       line-height: 1;
-      flex-shrink: 0;
+      min-width: 0;
+      flex-shrink: 1;
+      overflow: hidden;
     }
 
     .mesa-icon-frame {
@@ -171,9 +178,9 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 24px;
-      height: 24px;
-      border-radius: 5px;
+      width: 22px;
+      height: 22px;
+      border-radius: 0;
       overflow: hidden;
       background: #162336;
       border: 1px solid rgba(255, 255, 255, 0.16);
@@ -195,7 +202,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      color: var(--lime);
+      color: var(--yellow);
     }
 
     .mesa-icon-frame.is-fallback .mesa-icon-img {
@@ -206,13 +213,19 @@
       display: flex;
     }
 
+    .logotype-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .logotype-brand {
       font-weight: 700;
       letter-spacing: -0.025em;
     }
 
     .logotype-slash {
-      margin: 0 0.34em;
+      margin: 0 0.3em;
       opacity: 0.45;
       font-weight: 400;
     }
@@ -225,7 +238,7 @@
     .band-right {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 8px;
       flex-shrink: 0;
     }
 
@@ -233,11 +246,12 @@
     .band-btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      height: 26px;
+      gap: 5px;
+      height: 24px;
       padding: 0 8px;
+      border-radius: 0;
       font-family: var(--font-sans);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 500;
       color: var(--ink-2);
       background: transparent;
@@ -257,8 +271,21 @@
     }
 
     .band-btn.is-configured {
-      color: var(--emerald);
-      border-color: rgba(16, 185, 129, 0.35);
+      color: var(--yellow);
+      border-color: rgba(234, 255, 84, 0.38);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 0;
+      background: #64748B;
+      flex-shrink: 0;
+    }
+
+    .status-dot.is-live {
+      background: var(--yellow);
+      box-shadow: 0 0 8px rgba(234, 255, 84, 0.75);
     }
 
     .band-sep {
@@ -269,12 +296,25 @@
     }
 
     @media (max-width: 639px) {
-      .band-right {
+      .band-inner {
+        padding: 0 12px;
         gap: 6px;
       }
+      .logotype {
+        font-size: 12px;
+        gap: 6px;
+      }
+      .mesa-icon-frame {
+        width: 20px;
+        height: 20px;
+      }
+      .band-right {
+        gap: 4px;
+      }
       .band-link, .band-btn {
-        padding: 0 6px;
-        font-size: 11px;
+        padding: 0 5px;
+        font-size: 10.5px;
+        height: 22px;
       }
       .hide-xs {
         display: none;
@@ -286,7 +326,7 @@
       width: 100%;
       max-width: 1080px;
       margin: 0 auto;
-      padding: 64px var(--outer-margin) 172px;
+      padding: 54px var(--outer-margin) 156px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -299,13 +339,13 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding-top: 4px;
-      padding-bottom: 24px;
+      padding-top: 2px;
+      padding-bottom: 16px;
     }
 
     .orb-viewport {
       width: min(360px, 86vw);
-      height: 240px;
+      height: 230px;
       position: relative;
       display: flex;
       align-items: center;
@@ -320,14 +360,15 @@
       cursor: grabbing;
     }
 
+    /* Smaller Sharp-Edged Orb Controls with Neon Yellow Highlight */
     .orb-controls {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      margin-top: 6px;
-      margin-bottom: 18px;
+      gap: 6px;
+      margin-top: 4px;
+      margin-bottom: 12px;
     }
 
     .seg-group {
@@ -335,17 +376,20 @@
       background: var(--bg-raised);
       border: 1px solid var(--rule);
       padding: 2px;
+      border-radius: 0;
     }
 
     .seg-btn {
       appearance: none;
       border: 0;
+      border-radius: 0;
       background: transparent;
       color: var(--ink-3);
       font-family: var(--font-sans);
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 500;
-      padding: 5px 12px;
+      height: 20px;
+      padding: 0 8px;
       cursor: pointer;
       white-space: nowrap;
       transition: color 140ms var(--ease-std), background-color 140ms var(--ease-std);
@@ -356,19 +400,22 @@
     }
 
     .seg-btn[aria-pressed="true"] {
-      background: var(--indigo);
-      color: #FFFFFF;
+      background: var(--yellow);
+      color: var(--yellow-ink);
+      font-weight: 650;
+      box-shadow: 0 0 10px rgba(234, 255, 84, 0.28);
     }
 
     .voice-trigger {
       appearance: none;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      height: 30px;
-      padding: 0 13px;
+      gap: 5px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 0;
       font-family: var(--font-sans);
-      font-size: 12px;
+      font-size: 10.5px;
       font-weight: 500;
       color: var(--ink);
       background: var(--bg-raised);
@@ -379,36 +426,37 @@
     }
 
     .voice-trigger:hover {
-      border-color: var(--indigo);
+      border-color: var(--yellow);
       background: var(--bg-hover);
     }
 
     .voice-trigger[aria-pressed="true"] {
-      border-color: var(--emerald);
-      background: rgba(16, 185, 129, 0.14);
-      color: #ECFDF5;
+      border-color: var(--yellow);
+      background: var(--yellow);
+      color: var(--yellow-ink);
+      font-weight: 650;
+      box-shadow: 0 0 12px rgba(234, 255, 84, 0.32);
     }
 
     .orb-status-text {
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--ink-3);
       white-space: nowrap;
-      padding-left: 4px;
+      padding-left: 2px;
     }
 
-    /* Requested smaller subheadline right below orb */
     .hero-copy {
       max-width: 660px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
     }
 
     .sphere-title {
       margin: 0;
-      font-size: clamp(20px, 2.4vw, 26px);
+      font-family: var(--font-sans);
+      font-size: clamp(18px, 2.3vw, 25px);
       font-weight: 500;
       letter-spacing: -0.02em;
       line-height: 1.25;
@@ -416,22 +464,129 @@
       text-wrap: balance;
     }
 
-    .sphere-sub {
-      margin: 0;
-      font-size: 14px;
-      line-height: 1.5;
+    /* Static 5-Slot Equal-Size Portrait/Square Visual Gallery (Centered, 0px sharp corners) */
+    .gallery-stage {
+      width: 100%;
+      max-width: 396px;
+      margin: 0 auto 20px;
+    }
+
+    .gallery-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .gallery-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
       color: var(--ink-3);
-      max-width: 56ch;
-      text-wrap: balance;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .gallery-count {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--yellow);
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (max-width: 480px) {
+      .preview-grid {
+        gap: 6px;
+      }
+    }
+
+    .preview-card {
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 4.6;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--rule);
+      border-radius: 0;
+      overflow: hidden;
+      background: var(--bg-raised);
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 140ms var(--ease-std), transform 140ms var(--ease-std);
+    }
+
+    .preview-card:hover {
+      border-color: var(--rule-strong);
+      transform: translateY(-1px);
+    }
+
+    .preview-card.is-selected {
+      border-color: var(--yellow);
+      box-shadow: inset 0 0 0 1px rgba(234, 255, 84, 0.35);
+    }
+
+    .preview-art {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 50% 45%, #1d2d44, #0d1421 84%);
+    }
+
+    .preview-art svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .preview-art img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    .preview-badge {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      z-index: 2;
+      height: 14px;
+      padding: 0 4px;
+      border-radius: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(11, 15, 23, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: var(--yellow);
+      font-family: var(--font-mono);
+      font-size: 8px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
     }
 
     /* Expandable Streamed Analysis & Citations Stage */
     .response-stage {
       width: 100%;
       max-width: 940px;
-      margin-bottom: 24px;
+      margin-bottom: 18px;
       background: var(--bg-raised);
       border: 1px solid var(--rule-strong);
+      border-radius: 0;
       display: none;
       flex-direction: column;
     }
@@ -446,7 +601,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 18px;
+      padding: 10px 16px;
       border-bottom: 1px solid var(--rule);
       background: var(--bg-band);
     }
@@ -468,18 +623,19 @@
     .response-actions {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .ghost-btn {
       appearance: none;
       background: transparent;
       border: 1px solid var(--rule);
+      border-radius: 0;
       color: var(--ink-2);
       font-family: var(--font-sans);
       font-size: 11px;
       font-weight: 500;
-      padding: 4px 10px;
+      padding: 4px 9px;
       cursor: pointer;
       white-space: nowrap;
     }
@@ -490,10 +646,10 @@
     }
 
     .response-body {
-      padding: 18px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     .response-query {
@@ -526,13 +682,13 @@
       color: var(--emerald);
     }
 
-    /* Symmetric Two-Column Card Grid matching Smart_Analyzer_80d7b768.JPG */
+    /* Symmetric Two-Column Card Grid */
     .cards-stage {
       width: 100%;
       max-width: 940px;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 20px;
+      gap: 18px;
       align-items: stretch;
     }
 
@@ -545,14 +701,16 @@
     .panel-card {
       background: var(--bg-raised);
       border: 1px solid var(--rule);
-      padding: 24px 24px 14px;
+      border-radius: 0;
+      padding: 20px 20px 10px;
       display: flex;
       flex-direction: column;
     }
 
     .panel-title {
-      margin: 0 0 18px;
-      font-size: 18px;
+      margin: 0 0 14px;
+      font-family: var(--font-sans);
+      font-size: 17px;
       font-weight: 500;
       line-height: 1.3;
       letter-spacing: -0.015em;
@@ -576,13 +734,14 @@
       width: 100%;
       background: transparent;
       border: 0;
-      padding: 13px 4px;
+      border-radius: 0;
+      padding: 11px 4px;
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       text-align: left;
       color: inherit;
-      font-family: inherit;
+      font-family: var(--font-sans);
       cursor: pointer;
       transition: background-color 140ms var(--ease-std);
     }
@@ -592,22 +751,15 @@
     }
 
     .panel-row-btn.is-active .row-icon {
-      border-color: var(--emerald);
-      color: var(--emerald);
-      background: rgba(16, 185, 129, 0.12);
-    }
-
-    .panel-row-static {
-      padding: 14px 2px;
-      display: flex;
-      align-items: center;
-      gap: 14px;
+      border-color: var(--yellow);
+      color: var(--yellow);
+      background: rgba(234, 255, 84, 0.1);
     }
 
     .row-icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      border-radius: 0;
       border: 1px solid var(--rule-strong);
       background: rgba(255, 255, 255, 0.02);
       color: var(--ink-2);
@@ -629,12 +781,18 @@
       font-weight: 500;
       color: var(--ink);
       line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .row-sub {
       font-size: 12px;
       color: var(--ink-3);
       line-height: 1.4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .row-action-tag {
@@ -647,21 +805,21 @@
     }
 
     .panel-row-btn.is-active .row-action-tag {
-      color: var(--emerald);
+      color: var(--yellow);
     }
 
-    /* Bottom Fixed Command Dock (Zero backdrop-filter over WebGL) */
+    /* Bottom Fixed Command Dock (~50px input bar height) */
     .dock-wrap {
       position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
       z-index: 150;
-      padding: 10px var(--outer-margin) 12px;
+      padding: 8px var(--outer-margin) 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       pointer-events: none;
       background: linear-gradient(to top, var(--bg) 68%, rgba(11, 15, 23, 0));
     }
@@ -672,6 +830,7 @@
       max-width: 880px;
       background: var(--bg-band);
       border: 1px solid var(--rule-strong);
+      border-radius: 0;
       display: flex;
       flex-direction: column;
       box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
@@ -682,7 +841,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 10px;
-      padding: 7px 14px;
+      padding: 6px 12px;
       border-bottom: 1px solid var(--rule);
       font-family: var(--font-mono);
       font-size: 11px;
@@ -703,6 +862,7 @@
     .doc-remove {
       appearance: none;
       border: 0;
+      border-radius: 0;
       background: transparent;
       color: var(--ink-3);
       cursor: pointer;
@@ -719,15 +879,17 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 10px;
+      min-height: 50px;
+      padding: 7px 10px;
     }
 
     .dock-icon-btn {
       appearance: none;
-      height: 36px;
+      height: 34px;
       padding: 0 10px;
       background: transparent;
       border: 1px solid var(--rule);
+      border-radius: 0;
       color: var(--ink-2);
       font-family: var(--font-sans);
       font-size: 12px;
@@ -748,9 +910,9 @@
     }
 
     .dock-icon-btn[aria-pressed="true"] {
-      border-color: var(--emerald);
-      color: var(--emerald);
-      background: rgba(16, 185, 129, 0.12);
+      border-color: var(--yellow);
+      color: var(--yellow);
+      background: rgba(234, 255, 84, 0.12);
     }
 
     .dock-input {
@@ -758,17 +920,20 @@
       min-width: 0;
       background: transparent;
       border: 0;
+      border-radius: 0;
       color: var(--ink);
+      caret-color: var(--yellow);
       font-family: var(--font-sans);
-      font-size: 13.5px;
-      line-height: 1.45;
-      padding: 6px 4px;
+      font-size: 14px;
+      line-height: 1.4;
+      padding: 5px 4px;
       resize: none;
       max-height: 112px;
     }
 
     .dock-input::placeholder {
       color: var(--ink-3);
+      letter-spacing: 0.12em;
     }
 
     .dock-input:focus {
@@ -777,13 +942,14 @@
 
     .analyze-btn {
       appearance: none;
-      height: 36px;
-      padding: 0 18px;
+      height: 34px;
+      padding: 0 16px;
       background: var(--indigo);
       border: 1px solid var(--indigo);
+      border-radius: 0;
       color: #FFFFFF;
       font-family: var(--font-sans);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
@@ -804,15 +970,15 @@
       pointer-events: auto;
       margin: 0;
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--ink-3);
       text-align: center;
-      line-height: 1.4;
+      line-height: 1.35;
     }
 
     /* Drag-drop highlight */
     .dock-box.is-dragover {
-      border-color: var(--lime);
+      border-color: var(--yellow);
       background: #172033;
     }
 
@@ -840,73 +1006,92 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 8px;
+      padding: 4px 7px;
       background: rgba(14, 19, 31, 0.92);
       border: 1px solid var(--rule-strong);
+      border-radius: 0;
       color: var(--ink);
     }
 
     .embed-mode-btn {
       appearance: none;
       border: 0;
+      border-radius: 0;
       background: transparent;
       color: var(--ink-3);
       font-family: var(--font-sans);
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 500;
-      padding: 4px 8px;
+      padding: 3px 7px;
       cursor: pointer;
       white-space: nowrap;
     }
 
     .embed-mode-btn[aria-pressed="true"] {
-      background: var(--indigo);
-      color: #FFFFFF;
+      background: var(--yellow);
+      color: var(--yellow-ink);
+      font-weight: 650;
     }
 
-    /* Dialog Modals (API Key + Embed Bridge Inspector) */
+    /* Dialog Modals (Mesa Login, Gemini Key, Embed, File Viewer) */
     dialog.mesa-dialog {
       background: var(--bg-raised);
       color: var(--ink);
       border: 1px solid var(--rule-strong);
+      border-radius: 0;
       padding: 0;
-      width: min(620px, calc(100vw - 32px));
-      max-height: 85vh;
+      width: min(520px, calc(100vw - 24px));
+      max-height: 88dvh;
       overflow-y: auto;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+    }
+
+    dialog.mesa-dialog.viewer-dialog {
+      width: min(860px, calc(100vw - 24px));
     }
 
     dialog.mesa-dialog::backdrop {
-      background: rgba(5, 8, 14, 0.72);
+      background: rgba(5, 8, 14, 0.76);
     }
 
     .dlg-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 18px;
+      gap: 10px;
+      padding: 13px 16px;
       border-bottom: 1px solid var(--rule);
       background: var(--bg-band);
     }
 
     .dlg-title {
       margin: 0;
-      font-size: 15px;
+      font-family: var(--font-sans);
+      font-size: 14.5px;
       font-weight: 600;
+      overflow-wrap: anywhere;
     }
 
     .dlg-close {
       appearance: none;
       border: 1px solid var(--rule);
+      border-radius: 0;
       background: transparent;
       color: var(--ink-2);
       padding: 4px 10px;
+      font-family: var(--font-sans);
       font-size: 12px;
       cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .dlg-close:hover {
+      border-color: var(--rule-strong);
+      color: var(--ink);
     }
 
     .dlg-body {
-      padding: 18px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -920,9 +1105,10 @@
       padding: 0 10px;
       background: var(--bg);
       border: 1px solid var(--rule-strong);
+      border-radius: 0;
       color: var(--ink);
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 13px;
     }
 
     .code-block {
@@ -930,6 +1116,7 @@
       padding: 12px;
       background: var(--bg);
       border: 1px solid var(--rule);
+      border-radius: 0;
       font-family: var(--font-mono);
       font-size: 11px;
       line-height: 1.5;
@@ -950,12 +1137,13 @@
       appearance: none;
       height: 32px;
       padding: 0 14px;
-      background: var(--indigo);
-      border: 1px solid var(--indigo);
-      color: #FFFFFF;
+      background: var(--yellow);
+      border: 1px solid #c9df7b;
+      border-radius: 0;
+      color: var(--yellow-ink);
       font-family: var(--font-sans);
       font-size: 12px;
-      font-weight: 500;
+      font-weight: 650;
       cursor: pointer;
     }
 
@@ -963,6 +1151,42 @@
       font-size: 12px;
       color: var(--ink-3);
       line-height: 1.45;
+    }
+
+    .dlg-error {
+      margin: 0;
+      font-size: 12px;
+      color: var(--danger);
+    }
+
+    .dlg-error:empty {
+      display: none;
+    }
+
+    #viewerBody img, #viewerBody video, #viewerBody audio {
+      max-width: 100%;
+      max-height: 66dvh;
+      display: block;
+      margin: auto;
+    }
+
+    #viewerBody iframe {
+      width: 100%;
+      height: 68dvh;
+      border: 0;
+      background: #ffffff;
+    }
+
+    #viewerBody pre {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--rule);
+      border-radius: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
   </style>
 </head>
@@ -978,17 +1202,17 @@
     }
   </script>
 
-  <!-- Fixed 40px Top Band matching Mesa / Analytics -->
+  <!-- Fixed 40px Top Band -->
   <header class="band" role="banner">
     <div class="band-inner">
       <a class="logotype" href="./sphere.html" aria-label="Mesa / Sphere Home">
         <span class="mesa-icon-frame">
           <img class="mesa-icon-img" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEA8ADwAAD/4QLgRXhpZgAATU0AKgAAAAgABAE7AAIAAAAHAAABSodpAAQAAAABAAABUpydAAEAAAAOAAACyuocAAcAAAEMAAAAPgAAAAAc6gAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQW5kcmV3AAAABZADAAIAAAAUAAACoJAEAAIAAAAUAAACtJKRAAIAAAADNTIAAJKSAAIAAAADNTIAAOocAAcAAAEMAAABlAAAAAAc6gAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMjAyNjoxMjowOSAwNjowMzozOAAyMDI2OjEyOjA5IDA2OjAzOjM4AAAAQQBuAGQAcgBlAHcAAAD/4QQZaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wLwA8P3hwYWNrZXQgYmVnaW49J++7vycgaWQ9J1c1TTBNcENlaGlIenJlU3pOVGN6a2M5ZCc/Pg0KPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyI+PHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj48cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0idXVpZDpmYWY1YmRkNS1iYTNkLTExZGEtYWQzMS1kMzNkNzUxODJmMWIiIHhtbG5zOmRjPSJodHRwOi8vcHVybC5vcmcvZGMvZWxlbWVudHMvMS4xLyIvPjxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSJ1dWlkOmZhZjViZGQ1LWJhM2QtMTFkYS1hZDMxLWQzM2Q3NTE4MmYxYiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIj48eG1wOkNyZWF0ZURhdGU+MjAyNi0xMi0wOVQwNjowMzozOC41MTc8L3htcDpDcmVhdGVEYXRlPjwvcmRmOkRlc2NyaXB0aW9uPjxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSJ1dWlkOmZhZjViZGQ1LWJhM2QtMTFkYS1hZDMxLWQzM2Q3NTE4MmYxYiIgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIj48ZGM6Y3JlYXRvcj48cmRmOlNlcSB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPjxyZGY6bGk+QW5kcmV3PC9yZGY6bGk+PC9yZGY6U2VxPg0KCQkJPC9kYzpjcmVhdG9yPjwvcmRmOkRlc2NyaXB0aW9uPjwvcmRmOlJERj48L3g6eG1wbWV0YT4NCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8P3hwYWNrZXQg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" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('is-fallback')">
           <span class="mesa-icon-fallback" aria-hidden="true">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><polygon points="3,19 9.5,6 16,19"/><polygon points="8,19 14.5,6 21,19"/></svg>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><polygon points="3,19 9.5,6 16,19"/><polygon points="8,19 14.5,6 21,19"/></svg>
           </span>
         </span>
-        <span><span class="logotype-brand">Mesa</span><span class="logotype-slash">/</span><span class="logotype-title">Sphere</span></span>
+        <span class="logotype-text"><span class="logotype-brand">Mesa</span><span class="logotype-slash">/</span><span class="logotype-title">Sphere</span></span>
       </a>
 
       <nav class="band-right" aria-label="Primary navigation">
@@ -998,15 +1222,10 @@
         <span class="band-sep hide-xs" aria-hidden="true"></span>
         <button type="button" class="band-btn" id="openKeyBtn">Demo Mode</button>
         <span class="band-sep" aria-hidden="true"></span>
-        <a class="band-link" href="https://daboardflow.github.io/ios-chart-widget/wizard-view.html" target="_blank" rel="noopener noreferrer" aria-label="Open external report wizard in new tab">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9.5 1.75H4a1.25 1.25 0 0 0-1.25 1.25v10A1.25 1.25 0 0 0 4 14.25h8a1.25 1.25 0 0 0 1.25-1.25V5.5L9.5 1.75Z"/>
-            <path d="M9.5 1.75V5.5h3.75"/>
-            <line x1="5.5" y1="8.75" x2="10.5" y2="8.75"/>
-            <line x1="5.5" y1="11.25" x2="8.75" y2="11.25"/>
-          </svg>
-          <span>Wizard</span>
-        </a>
+        <button type="button" class="band-btn" id="openLoginBtn" aria-label="Log in to Mesa service">
+          <span class="status-dot" id="mesaStatusDot" aria-hidden="true"></span>
+          <span id="loginBtnLabel">Login</span>
+        </button>
       </nav>
     </div>
   </header>
@@ -1023,7 +1242,7 @@
         </div>
 
         <button type="button" class="voice-trigger" id="heroMicBtn" aria-pressed="false">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="9" y="2" width="6" height="12" rx="3"/>
             <path d="M5 10a7 7 0 0 0 14 0"/>
             <line x1="12" y1="17" x2="12" y2="22"/>
@@ -1037,12 +1256,20 @@
 
       <div class="hero-copy">
         <h1 class="sphere-title">Sphere, your intelligent document analyzer</h1>
-        <p class="sphere-sub">Automatically indexes and synthesizes Arizona financial statements, custom reporting packs, and uploaded documents across Phoenix, Mesa, Scottsdale, and Glendale.</p>
       </div>
     </section>
 
-    <!-- Streamed Analysis & Citation Output -->
-    <section class="response-stage" id="responseStage" aria-live="polite" aria-label="Analysis output">
+    <!-- Static 5-Slot Compact Visual Preview Row -->
+    <section class="gallery-stage" aria-label="Document visual preview">
+      <div class="gallery-head">
+        <span class="gallery-label" id="galleryLabel">Document previews</span>
+        <span class="gallery-count num" id="galleryCount">5 files</span>
+      </div>
+      <div class="preview-grid" id="previewGrid"></div>
+    </section>
+
+    <!-- Streamed Analysis & Citation Output (Hidden until query runs) -->
+    <section class="response-stage" id="responseStage" aria-live="polite" aria-label="Analysis output" hidden>
       <div class="response-head">
         <div class="response-meta">
           <span class="response-meta-strong" id="responseTransport">Demo Corpus Engine</span>
@@ -1063,45 +1290,45 @@
       </div>
     </section>
 
-    <!-- Two-Column Coverage & Insights Layout (Smart_Analyzer_80d7b768.JPG geometry) -->
-    <section class="cards-stage" aria-label="Arizona document coverage and intelligence">
+    <!-- Two-Column Coverage & Insights Layout -->
+    <section class="cards-stage" aria-label="Document coverage and intelligence">
       <div class="panel-card">
-        <h2 class="panel-title">Comprehensive Arizona document coverage.</h2>
+        <h2 class="panel-title">Comprehensive document coverage.</h2>
         <ul class="panel-list" id="coverageList">
           <li class="panel-row">
-            <button type="button" class="panel-row-btn is-active" data-doc-id="az-phoenix-budget">
+            <button type="button" class="panel-row-btn is-active" data-doc-id="doc-project-brief">
               <span class="row-icon" aria-hidden="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
               </span>
               <span class="row-text">
-                <span class="row-heading">Phoenix &amp; East Valley Financials</span>
-                <span class="row-sub">Municipal capital budgets, Mesa &amp; Tempe revenue ledgers</span>
+                <span class="row-heading">Technical Diagrams &amp; Schematics</span>
+                <span class="row-sub">Visual layouts, component drawings, and reference sheets</span>
               </span>
-              <span class="row-action-tag" data-doc-tag="az-phoenix-budget">Attached</span>
+              <span class="row-action-tag" data-doc-tag="doc-project-brief">Attached</span>
             </button>
           </li>
           <li class="panel-row">
-            <button type="button" class="panel-row-btn is-active" data-doc-id="az-custom-reporting">
+            <button type="button" class="panel-row-btn is-active" data-doc-id="doc-operations-manual">
               <span class="row-icon" aria-hidden="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
               </span>
               <span class="row-text">
-                <span class="row-heading">Custom Reporting &amp; Variance Packs</span>
-                <span class="row-sub">Quarterly board briefs across 412 Arizona workflows</span>
+                <span class="row-heading">Reference Manuals &amp; Guides</span>
+                <span class="row-sub">Operating procedures, tolerances, and diagnostic notes</span>
               </span>
-              <span class="row-action-tag" data-doc-tag="az-custom-reporting">Attached</span>
+              <span class="row-action-tag" data-doc-tag="doc-operations-manual">Attached</span>
             </button>
           </li>
           <li class="panel-row">
-            <button type="button" class="panel-row-btn" data-doc-id="az-ai-retrieval">
+            <button type="button" class="panel-row-btn" data-doc-id="doc-data-schema">
               <span class="row-icon" aria-hidden="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
               </span>
               <span class="row-text">
-                <span class="row-heading">AI Document Retrieval Corpora</span>
-                <span class="row-sub">Scottsdale &amp; Chandler procurement filings and audit memos</span>
+                <span class="row-heading">Structured Tables &amp; Schemas</span>
+                <span class="row-sub">CSV datasets, SQL definitions, and configuration maps</span>
               </span>
-              <span class="row-action-tag" data-doc-tag="az-ai-retrieval">Attach</span>
+              <span class="row-action-tag" data-doc-tag="doc-data-schema">Attach</span>
             </button>
           </li>
           <li class="panel-row">
@@ -1111,7 +1338,7 @@
               </span>
               <span class="row-text">
                 <span class="row-heading">Uploaded Files &amp; Transcripts</span>
-                <span class="row-sub">Attach local .txt, .csv, .md, .json, or .pdf reports</span>
+                <span class="row-sub">Attach local .txt, .csv, .md, .json, or .pdf documents</span>
               </span>
               <span class="row-action-tag" id="uploadCardCount">Upload</span>
             </button>
@@ -1123,40 +1350,40 @@
         <h2 class="panel-title">Deep insights pulled directly from the source.</h2>
         <ul class="panel-list">
           <li class="panel-row">
-            <button type="button" class="panel-row-btn" data-prompt="Identify key budget variances and operational risks across Phoenix, Mesa, and Glendale in the attached reports.">
+            <button type="button" class="panel-row-btn" data-prompt="Identify key specifications, operating limits, and potential risks across the attached documents.">
               <span class="row-icon" aria-hidden="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
               </span>
               <span class="row-text">
-                <span class="row-heading">Identify key variances and operational risks</span>
-                <span class="row-sub">Run cross-city variance audit across Arizona hubs</span>
+                <span class="row-heading">Identify key specifications and operational risks</span>
+                <span class="row-sub">Surface critical ratings, tolerances, and exception conditions</span>
               </span>
             </button>
           </li>
           <li class="panel-row">
-            <button type="button" class="panel-row-btn" data-prompt="Extract executive financial commentary and baseline ROI metrics for Custom Reporting and Interactive Visualization.">
+            <button type="button" class="panel-row-btn" data-prompt="Extract primary technical commentary, labels, and baseline metrics from the attached files.">
               <span class="row-icon" aria-hidden="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
               </span>
               <span class="row-text">
-                <span class="row-heading">Extract executive &amp; financial commentary</span>
-                <span class="row-sub">Surface modeled volume and reporting cycle savings</span>
+                <span class="row-heading">Extract technical &amp; operational commentary</span>
+                <span class="row-sub">Pull structured parameters directly from source text</span>
               </span>
             </button>
           </li>
           <li class="panel-row">
-            <button type="button" class="panel-row-btn" data-prompt="Synthesize all attached Arizona documents into a single executive briefing with source citations.">
+            <button type="button" class="panel-row-btn" data-prompt="Synthesize all attached documents into a single concise summary with source citations.">
               <span class="row-icon" aria-hidden="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
               </span>
               <span class="row-text">
-                <span class="row-heading">Synthesize multiple filings into one report</span>
-                <span class="row-sub">Combine custom reporting, retrieval SLA &amp; city tables</span>
+                <span class="row-heading">Synthesize multiple documents into one brief</span>
+                <span class="row-sub">Combine diagrams, manuals, and data tables in one pass</span>
               </span>
             </button>
           </li>
           <li class="panel-row">
-            <button type="button" class="panel-row-btn" data-prompt="Compare AI Document Retrieval adoption and time-to-insight latency across Scottsdale, Tempe, Mesa, and Phoenix.">
+            <button type="button" class="panel-row-btn" data-prompt="Compare key values and thresholds across the attached documents.">
               <span class="row-icon" aria-hidden="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
               </span>
@@ -1176,13 +1403,13 @@
     <form class="dock-box" id="dockForm">
       <div class="dock-context" id="dockContext"></div>
       <div class="dock-row">
-        <input type="file" id="fileInput" multiple accept=".txt,.csv,.md,.json,.pdf,text/plain,text/csv,application/json,application/pdf" hidden>
-        <button type="button" class="dock-icon-btn" id="attachBtn" title="Attach local file (.txt, .csv, .md, .json, .pdf)">
+        <input type="file" id="fileInput" multiple accept=".txt,.csv,.md,.json,.pdf,image/png,image/jpeg,image/webp,text/plain,text/csv,application/json,application/pdf" hidden>
+        <button type="button" class="dock-icon-btn" id="attachBtn" title="Attach local file">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
           <span>Attach</span>
         </button>
 
-        <textarea class="dock-input" id="promptInput" rows="1" placeholder="Ask Sphere about Phoenix, Mesa, Scottsdale budgets or attach a report..."></textarea>
+        <textarea class="dock-input" id="promptInput" rows="1" placeholder="..." aria-label="Search or ask Sphere" autofocus></textarea>
 
         <button type="button" class="dock-icon-btn" id="dockMicBtn" aria-pressed="false" title="Toggle microphone dictation or live audio">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1195,7 +1422,7 @@
         <button type="submit" class="analyze-btn" id="analyzeBtn">Analyze</button>
       </div>
     </form>
-    <p class="dock-disclaimer">Sphere analysis is informational—verify financial metrics against primary Mesa / Analytics source filings.</p>
+    <p class="dock-disclaimer">Sphere analysis is informational—verify critical metrics against primary source documents.</p>
   </div>
 
   <!-- Transparent ?embed=1 Overlay Viewport -->
@@ -1204,21 +1431,66 @@
     <div class="embed-bar">
       <button type="button" class="embed-mode-btn" id="embedModeVoiceText" aria-pressed="true">Voice-to-Text</button>
       <button type="button" class="embed-mode-btn" id="embedModeLiveAudio" aria-pressed="false">Live Audio</button>
-      <button type="button" class="voice-trigger" id="embedMicBtn" aria-pressed="false" style="height:24px;padding:0 10px;font-size:11px;">
+      <button type="button" class="voice-trigger" id="embedMicBtn" aria-pressed="false" style="height:22px;padding:0 8px;font-size:10.5px;">
         <span id="embedMicLabel">Start Voice</span>
       </button>
     </div>
   </div>
 
-  <!-- Session API Key Modal (Stage 1) -->
+  <!-- Mesa Connection Login Modal (Shared localStorage with wizard-view.html) -->
+  <dialog class="mesa-dialog" id="mesaLoginDialog" aria-labelledby="mesaLoginTitle">
+    <form class="dlg-body" id="mesaLoginForm">
+      <div class="dlg-head" style="margin:-16px -16px 2px;">
+        <h2 class="dlg-title" id="mesaLoginTitle">Mesa connection</h2>
+        <button type="button" class="dlg-close" data-close-dialog="mesaLoginDialog">Close</button>
+      </div>
+      <p class="dlg-note" style="margin:0;">
+        Use the HTTPS address of the Mesa search service on your PC. Your device must be able to reach it over Tailscale. Saved credentials stay synced across Mesa pages on this origin.
+      </p>
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink);">
+        <span>Mesa service URL</span>
+        <input id="mesaEndpoint" class="dlg-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://mesa.example.ts.net">
+      </label>
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink);">
+        <span>Mesa browser token</span>
+        <input id="mesaSecret" class="dlg-input" type="password" autocomplete="off" spellcheck="false" required>
+      </label>
+      <p id="mesaLoginError" class="dlg-error" role="alert"></p>
+      <div class="dlg-row">
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="dlg-close" id="mesaUseDemoBtn">Use demo</button>
+          <button type="button" class="dlg-close" data-close-dialog="mesaLoginDialog">Cancel</button>
+        </div>
+        <button type="submit" class="dlg-btn-primary">Save &amp; connect</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Document Preview Modal -->
+  <dialog class="mesa-dialog viewer-dialog" id="viewerDialog" aria-labelledby="viewerTitle">
+    <div class="dlg-head">
+      <h2 class="dlg-title" id="viewerTitle"></h2>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="ghost-btn" id="viewerCopyBtn">Copy for Gemini</button>
+        <a class="ghost-btn" id="viewerOriginalLink" target="_blank" rel="noopener noreferrer" style="text-decoration:none;" hidden>Open original</a>
+        <button type="button" class="dlg-close" data-close-dialog="viewerDialog">Close</button>
+      </div>
+    </div>
+    <div class="dlg-body">
+      <p class="dlg-note" id="viewerNote" role="status" style="margin:0;"></p>
+      <div id="viewerBody"></div>
+    </div>
+  </dialog>
+
+  <!-- Session API Key Modal -->
   <dialog class="mesa-dialog" id="keyDialog" aria-labelledby="keyDialogTitle">
     <div class="dlg-head">
-      <h2 class="dlg-title" id="keyDialogTitle">Gemini Session Connection (Stage 1)</h2>
+      <h2 class="dlg-title" id="keyDialogTitle">Gemini Session Connection</h2>
       <button type="button" class="dlg-close" data-close-dialog="keyDialog">Close</button>
     </div>
     <div class="dlg-body">
       <p class="dlg-note" style="margin:0;">
-        Right now Sphere runs either in zero-key <strong>Demo Mode</strong> (using your real microphone audio for the 3D orb plus built-in Arizona reports and local uploads) or live with a Gemini API key stored only in browser <code>sessionStorage</code>. Moving to your backend proxy later requires only swapping the transport adapter.
+        Sphere runs in zero-key <strong>Demo Mode</strong> by default (using your real microphone audio for the 3D orb plus local and Mesa documents) or live with a Gemini API key stored only in browser <code>sessionStorage</code>.
       </p>
       <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink);">
         <span>Gemini API Key (optional · cleared when tab closes)</span>
@@ -1237,92 +1509,42 @@
   <!-- Overlay & Embed Integration Modal -->
   <dialog class="mesa-dialog" id="embedDialog" aria-labelledby="embedDialogTitle">
     <div class="dlg-head">
-      <h2 class="dlg-title" id="embedDialogTitle">Overlay on Existing MCP + Proxy Page</h2>
+      <h2 class="dlg-title" id="embedDialogTitle">Overlay &amp; Embed</h2>
       <button type="button" class="dlg-close" data-close-dialog="embedDialog">Close</button>
     </div>
     <div class="dlg-body">
       <p class="dlg-note" style="margin:0;">
-        Because your host page already owns its backend proxy and Gemini MCP session, use either the transparent <code>?embed=1</code> iframe overlay (delegating via <code>postMessage</code>) or mount the reusable ES widget directly inside a host container.
+        Embed Sphere as a transparent <code>?embed=1</code> iframe overlay delegating queries via <code>postMessage</code>, or mount the scoped ES widget inside an existing host container.
       </p>
 
       <div>
         <div class="dlg-row" style="margin-bottom:6px;">
-          <strong style="font-size:12px;color:var(--ink);">1. Transparent Iframe Overlay + MCP postMessage Bridge</strong>
+          <strong style="font-size:12px;color:var(--ink);">1. Transparent Iframe Overlay + postMessage Bridge</strong>
           <button type="button" class="ghost-btn" data-copy-target="snippetIframe">Copy</button>
         </div>
         <pre class="code-block" id="snippetIframe">&lt;iframe
   id="mesaSphereFrame"
-  src="./sphere-standalone.html?embed=1"
+  src="./sphere.html?embed=1"
   allow="microphone"
   allowtransparency="true"
   style="position:fixed;bottom:24px;right:24px;width:280px;height:280px;border:0;background:transparent;z-index:9999;"
-&gt;&lt;/iframe&gt;
-
-&lt;script&gt;
-const frame = document.getElementById('mesaSphereFrame');
-window.addEventListener('message', async (ev) =&gt; {
-  if (ev.source !== frame.contentWindow) return;
-  const msg = ev.data || {};
-  if (msg.type === 'sphere:transcript' || msg.type === 'sphere:query') {
-    // Forward directly to your existing backend proxy + Gemini MCP endpoint
-    const res = await fetch('/api/mcp-gemini', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: msg.text || msg.prompt, mode: msg.mode })
-    });
-    const { reply, pcm24kBase64 } = await res.json();
-    if (reply) frame.contentWindow.postMessage({ type: 'host:stream-chunk', text: reply }, '*');
-    if (pcm24kBase64) frame.contentWindow.postMessage({ type: 'host:audio-chunk', pcm24kBase64 }, '*');
-    frame.contentWindow.postMessage({ type: 'host:turn-complete' }, '*');
-  }
-});
-&lt;/script&gt;</pre>
+&gt;&lt;/iframe&gt;</pre>
       </div>
 
       <div>
         <div class="dlg-row" style="margin-bottom:6px;">
-          <strong style="font-size:12px;color:var(--ink);">2. Direct Scoped ES Widget (No Iframe, Cursor-Aware Input)</strong>
-          <button type="button" class="ghost-btn" data-copy-target="snippetWidget">Copy</button>
-        </div>
-        <pre class="code-block" id="snippetWidget">&lt;script type="importmap"&gt;
-{
-  "imports": {
-    "three": "https://esm.sh/three@0.187.0",
-    "three/examples/jsm/": "https://esm.sh/three@0.187.0/examples/jsm/"
-  }
-}
-&lt;/script&gt;
-&lt;script type="module"&gt;
-import { mountMesaSphere } from './sphere-widget.js';
-
-const orb = mountMesaSphere(document.getElementById('orbSlot'), {
-  targetInput: document.getElementById('yourExistingPromptInput'),
-  onPcm16kChunk: (base64Pcm) =&gt; yourWebSocket.send(base64Pcm),
-});
-// Drive the orb as your MCP / Gemini backend streams tokens back:
-orb.setState('streaming');
-orb.pulseTextToken(0.8);
-&lt;/script&gt;</pre>
-      </div>
-
-      <div>
-        <div class="dlg-row" style="margin-bottom:6px;">
-          <strong style="font-size:12px;color:var(--ink);">3. Single-File Standalone Export (sphere-widget.js + Logo Inlined)</strong>
+          <strong style="font-size:12px;color:var(--ink);">2. Self-Contained Page Export</strong>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <a class="ghost-btn" href="./sphere-standalone.html" download="mesa-sphere-standalone.html" style="text-decoration:none;display:inline-flex;align-items:center;">Download .html</a>
+            <a class="ghost-btn" href="./sphere.html" download="sphere.html" style="text-decoration:none;display:inline-flex;align-items:center;">Download .html</a>
             <button type="button" class="ghost-btn" id="copyStandaloneBtn">Copy Full HTML</button>
-            <a class="ghost-btn" href="./sphere-standalone.html" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;">Open</a>
           </div>
         </div>
-        <p class="dlg-note" style="margin:0;">
-          Self-contained single file at <code>./sphere-standalone.html</code> with <code>sphere-widget.js</code>, the Mesa logo mark, and an import map inlined—ready to drop onto any static web host without extra JS files.
-        </p>
       </div>
     </div>
   </dialog>
 
   <script type="module">
-// --- Begin Inlined sphere-widget.js ---
+// --- Begin Inlined sphere-widget.js (EXR + UnrealBloomPass Engine) ---
 import * as DEFAULT_THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
@@ -1419,7 +1641,7 @@ class MesaPcm16kProcessor extends AudioWorkletProcessor {
     super();
     this._carry = new Float32Array(0);
     this._targetRate = 16000;
-    this._chunkSamples = 1600; // 100ms @ 16kHz
+    this._chunkSamples = 1600;
     this._accum = new Int16Array(this._chunkSamples);
     this._accumLen = 0;
   }
@@ -1487,11 +1709,7 @@ function insertAtCursor(el, text) {
   el.value = before + inserted + after;
   const caret = before.length + inserted.length;
   if (typeof el.setSelectionRange === 'function') {
-    try {
-      el.setSelectionRange(caret, caret);
-    } catch {
-      // Ignore non-selectable input types.
-    }
+    try { el.setSelectionRange(caret, caret); } catch {}
   }
   el.dispatchEvent(new Event('input', { bubbles: true }));
   el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1682,9 +1900,7 @@ function createAudioPipeline(callbacks = {}) {
   }
 
   function sampleLevels() {
-    let micLow = 0;
-    let micMid = 0;
-    let micHigh = 0;
+    let micLow = 0, micMid = 0, micHigh = 0;
     if (micAnalyser && micBins && micActive) {
       micAnalyser.getByteFrequencyData(micBins);
       const n = micBins.length;
@@ -1699,9 +1915,7 @@ function createAudioPipeline(callbacks = {}) {
       micHigh /= Math.max(1, Math.ceil(n * 0.4));
     }
 
-    let outLow = 0;
-    let outMid = 0;
-    let outHigh = 0;
+    let outLow = 0, outMid = 0, outHigh = 0;
     if (outAnalyser && outBins && activeSources.size > 0) {
       outAnalyser.getByteFrequencyData(outBins);
       const n = outBins.length;
@@ -1777,7 +1991,7 @@ function mountMesaSphere(container, options = {}) {
   const isTransparent = Boolean(options.transparent);
 
   const state = {
-    mode: options.state || 'idle', // 'idle' | 'listening' | 'streaming' | 'speaking'
+    mode: options.state || 'idle',
     voiceMode: options.voiceMode === 'live-audio' ? 'live-audio' : 'voice-to-text',
     targetInput: options.targetInput || null,
     reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -1790,27 +2004,13 @@ function mountMesaSphere(container, options = {}) {
     rotation: new THREE.Vector3(0, 0, 0),
   };
 
-  let renderer = null;
-  let scene = null;
-  let camera = null;
-  let composer = null;
-  let bloomPass = null;
-  let backdrop = null;
-  let backdropGeo = null;
-  let backdropMat = null;
-  let sphere = null;
-  let sphereGeo = null;
-  let sphereMaterial = null;
-  let haloSprite = null;
-  let haloMat = null;
-  let haloTex = null;
-  let envMap = null;
-  let exrEnvMap = null;
-  let frameId = 0;
-  let resizeObserver = null;
-  let fallbackCanvas = null;
-  let fallbackCtx = null;
-  let using2DFallback = false;
+  let renderer = null, scene = null, camera = null, composer = null, bloomPass = null;
+  let backdrop = null, backdropGeo = null, backdropMat = null;
+  let sphere = null, sphereGeo = null, sphereMaterial = null;
+  let haloSprite = null, haloMat = null, haloTex = null;
+  let envMap = null, exrEnvMap = null;
+  let frameId = 0, resizeObserver = null;
+  let fallbackCanvas = null, fallbackCtx = null, using2DFallback = false;
 
   const audio = createAudioPipeline({
     onPcm16kChunk: (b64, bytes) => options.onPcm16kChunk?.(b64, bytes),
@@ -1831,7 +2031,7 @@ function mountMesaSphere(container, options = {}) {
   function render2DFallbackFrame(elapsed, dt) {
     if (!fallbackCanvas || !fallbackCtx || !container) return;
     const w = Math.max(120, container.clientWidth || 320);
-    const h = Math.max(120, container.clientHeight || 240);
+    const h = Math.max(120, container.clientHeight || 230);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (fallbackCanvas.width !== Math.round(w * dpr) || fallbackCanvas.height !== Math.round(h * dpr)) {
       fallbackCanvas.width = Math.round(w * dpr);
@@ -1923,7 +2123,7 @@ function mountMesaSphere(container, options = {}) {
         powerPreference: 'high-performance',
       });
       const width = Math.max(120, container.clientWidth || 320);
-      const height = Math.max(120, container.clientHeight || 240);
+      const height = Math.max(120, container.clientHeight || 230);
       const dpr = glProbe.isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, 2);
 
       renderer.setPixelRatio(dpr);
@@ -1960,7 +2160,6 @@ function mountMesaSphere(container, options = {}) {
       camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 1000);
       camera.position.set(1.6, -1.6, 4.0);
 
-      // Immediate RoomEnvironment reflections, upgraded once EXR loads
       const pmremGenerator = new THREE.PMREMGenerator(renderer);
       pmremGenerator.compileEquirectangularShader();
       try {
@@ -2020,7 +2219,6 @@ function mountMesaSphere(container, options = {}) {
       );
 
       if (isTransparent) {
-        // Subtle glow halo + lighting rig so transparent ?embed=1 retains luminous depth without opaque bloom alpha
         const hemiLight = new THREE.HemisphereLight(0xc7d2fe, 0x050510, 1.35);
         scene.add(hemiLight);
 
@@ -2085,7 +2283,7 @@ function mountMesaSphere(container, options = {}) {
   function handleResize() {
     if (!container || !renderer || !camera || state.destroyed) return;
     const w = Math.max(120, container.clientWidth || 320);
-    const h = Math.max(120, container.clientHeight || 240);
+    const h = Math.max(120, container.clientHeight || 230);
     const dpr = renderer.getPixelRatio();
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -2156,7 +2354,6 @@ function mountMesaSphere(container, options = {}) {
 
       state.pulseBoost = THREE.MathUtils.damp(state.pulseBoost, 0, 5.5, dt);
 
-      // Combine live audio bands with subtle idle shimmer and streaming text ripple pulses
       const idleBreath = state.reducedMotion ? 0.08 : 0.14 + 0.06 * Math.sin(elapsed * 1.4);
       const idleHigh = state.reducedMotion ? 0.18 : 0.24 + 0.05 * Math.cos(elapsed * 0.9);
 
@@ -2248,54 +2445,12 @@ function mountMesaSphere(container, options = {}) {
 
   frameId = requestAnimationFrame(tick);
 
-  function setState(nextState) {
-    state.mode = nextState || 'idle';
-  }
-
-  function setVoiceMode(voiceMode) {
-    state.voiceMode = voiceMode === 'live-audio' ? 'live-audio' : 'voice-to-text';
-  }
-
-  function pulseTextToken(intensity = 0.65) {
-    state.pulseBoost = Math.min(1, Math.max(state.pulseBoost, intensity));
-  }
-
-  function bindInput(inputEl) {
-    state.targetInput = inputEl || null;
-  }
-
-  function insertTranscript(text) {
-    if (state.targetInput && text) {
-      insertAtCursor(state.targetInput, text);
-    }
-  }
-
-  function destroy() {
-    state.destroyed = true;
-    cancelAnimationFrame(frameId);
-    clearTimeout(frameId);
-    resizeObserver?.disconnect();
-    window.removeEventListener('resize', handleResize);
-    container?.removeEventListener('pointermove', onPointerMove);
-    audio.destroy();
-    backdropGeo?.dispose();
-    backdropMat?.dispose();
-    sphereGeo?.dispose();
-    sphereMaterial?.dispose();
-    haloMat?.dispose();
-    haloTex?.dispose();
-    envMap?.dispose();
-    exrEnvMap?.dispose();
-    composer?.dispose();
-    renderer?.dispose();
-  }
-
   return {
-    setState,
-    setVoiceMode,
-    pulseTextToken,
-    bindInput,
-    insertTranscript,
+    setState: (nextState) => { state.mode = nextState || 'idle'; },
+    setVoiceMode: (vm) => { state.voiceMode = vm === 'live-audio' ? 'live-audio' : 'voice-to-text'; },
+    pulseTextToken: (intensity = 0.65) => { state.pulseBoost = Math.min(1, Math.max(state.pulseBoost, intensity)); },
+    bindInput: (inputEl) => { state.targetInput = inputEl || null; },
+    insertTranscript: (text) => { if (state.targetInput && text) insertAtCursor(state.targetInput, text); },
     startMic: () => audio.startMic(),
     stopMic: () => audio.stopMic(),
     pushAudio24k: (b64) => audio.pushAudio24k(b64),
@@ -2303,839 +2458,1261 @@ function mountMesaSphere(container, options = {}) {
     getLevels: () => audio.sampleLevels(),
     isMicActive: () => audio.isMicActive(),
     isSpeaking: () => audio.isSpeaking(),
-    destroy,
+    destroy: () => {
+      state.destroyed = true;
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', handleResize);
+      container?.removeEventListener('pointermove', onPointerMove);
+      audio.destroy();
+      backdropGeo?.dispose();
+      backdropMat?.dispose();
+      sphereGeo?.dispose();
+      sphereMaterial?.dispose();
+      haloMat?.dispose();
+      haloTex?.dispose();
+      envMap?.dispose();
+      exrEnvMap?.dispose();
+      composer?.dispose();
+      renderer?.dispose();
+    },
   };
 }
 
 if (typeof window !== 'undefined') {
   window.MesaSphere = { mountMesaSphere, insertAtCursor, createAudioPipeline };
 }
-    // --- End Inlined sphere-widget.js ---
+// --- End Inlined sphere-widget.js ---
 
-    const IS_EMBED = document.body.classList.contains('is-embed');
-    const KEY_STORAGE = 'mesa.sphere.gemini_key.v1';
+const IS_EMBED = document.body.classList.contains('is-embed');
+const KEY_STORAGE = 'mesa.sphere.gemini_key.v1';
 
-    // Arizona Document Corpus (aligned with /index.html regions & four service pillars)
-    const SAMPLE_DOCS = [
-      {
-        id: 'az-phoenix-budget',
-        title: 'Phoenix & East Valley FY26 Financial Brief.txt',
-        category: 'Financial Analysis',
-        region: 'Phoenix Metro & East Valley',
-        sizeLabel: '4.2 KB',
-        content:
-          'Phoenix Metro & East Valley Municipal Capital Review (FY2025–2026): ' +
-          'Total modeled financial volume across Phoenix ($742M), Mesa ($418M), Scottsdale ($365M), and Glendale ($315M) reached $1.84bn across 412 active analytics workflows. ' +
-          'Mesa operating variance improved by +4.8% after replacing manual spreadsheet reconciliations with automated weekly ledger checks. ' +
-          'Key risk flagged: East Valley infrastructure water-reserve allocation carries a $14.2M Q3 contingency variance requiring pre-close review.'
-      },
-      {
-        id: 'az-custom-reporting',
-        title: 'Arizona Custom Reporting & Visualization Benchmark.csv',
-        category: 'Custom Reporting',
-        region: 'Phoenix, Mesa, Tempe, Chandler',
-        sizeLabel: '3.6 KB',
-        content:
-          'Custom Reporting Pillar (34% of Mesa / Analytics practice) & Interactive Visualization (21%): ' +
-          'Across 16 Arizona municipalities, executive reporting cycle latency dropped from 9.4 business days (2022 baseline) to 1.8 days in 2026. ' +
-          'Phoenix Metro holds 138 deployments (avg dashboard adoption 86%), East Valley holds 124 deployments across Mesa, Scottsdale, Tempe, Chandler, and Gilbert (adoption 82%), ' +
-          'West Valley holds 86 deployments led by Glendale and Peoria, and Greater Arizona holds 64 deployments across Tucson and Flagstaff.'
-      },
-      {
-        id: 'az-ai-retrieval',
-        title: 'Scottsdale & Chandler AI Document Retrieval Audit.md',
-        category: 'AI Document Retrieval',
-        region: 'Scottsdale & Chandler',
-        sizeLabel: '3.9 KB',
-        content:
-          'AI Document Retrieval SLA & Accuracy Audit: ' +
-          'Active client share using citation-verified document retrieval rose +19.2 percentage points from 49.2% baseline to 68.4% in 2026. ' +
-          'Scottsdale procurement contract indexing cut RFP compliance review from 11.2 hours per packet to 38 minutes with 97.4% clause recall. ' +
-          'Mesa technician & operations audit memos require strict primary-source page citations before board sign-off.'
-      }
-    ];
+// Shared Mesa Tailscale storage keys (synced with wizard-view.html on daboardflow.github.io)
+const MESA_URL_KEY = 'mesa.service.url.v1';
+const MESA_SESSION_KEY = 'mesa.browser.connection';
 
-    const state = {
-      voiceMode: 'voice-to-text',
-      activeSampleIds: new Set(['az-phoenix-budget', 'az-custom-reporting']),
-      uploadedDocs: [],
-      apiKey: '',
-      micActive: false,
-      busy: false,
-      liveSession: null,
-      liveModeKind: null,
-      speechRec: null,
-      lastAnswerText: '',
-    };
+// Generic fallback documents
+const SAMPLE_DOCS = [
+  {
+    id: 'doc-project-brief',
+    title: 'Project_Overview.pdf',
+    category: 'Diagrams',
+    folder: 'Documents',
+    extension: 'pdf',
+    content:
+      'Document: Project Overview. Summary of primary architecture, interface layout, and baseline operating parameters. ' +
+      'Verify key metrics and reference thresholds against the primary source filing.'
+  },
+  {
+    id: 'doc-operations-manual',
+    title: 'Reference_Manual.pdf',
+    category: 'Manuals',
+    folder: 'Documents',
+    extension: 'pdf',
+    content:
+      'Document: Reference Manual. Standard operating procedures, calibration checkpoints, and routine review guidelines. ' +
+      'All measured values should remain within documented nominal ranges.'
+  },
+  {
+    id: 'doc-data-schema',
+    title: 'Data_Table.csv',
+    category: 'Schemas',
+    folder: 'Tables',
+    extension: 'csv',
+    content:
+      'Field,Type,Unit,Range\nPrimary_Input,Numeric,Units,0 to 100\n' +
+      'Status_Flag,Boolean,State,Inactive/Active\nOutput_Level,Numeric,%,0 to 100'
+  },
+  {
+    id: 'doc-diagnostic-matrix',
+    title: 'Status_Codes.pdf',
+    category: 'Diagrams',
+    folder: 'Reference',
+    extension: 'pdf',
+    content:
+      'Document: Status Codes. Lists condition identifiers, threshold triggers, and step-by-step verification checks.'
+  },
+  {
+    id: 'doc-verification-notes',
+    title: 'Review_Checklist.txt',
+    category: 'Other files',
+    folder: 'Notes',
+    extension: 'txt',
+    content:
+      'Document: Review Checklist. Confirms baseline data validation, link integrity, and final summary notes.'
+  }
+];
 
-    try {
-      state.apiKey = sessionStorage.getItem(KEY_STORAGE) || '';
-    } catch {
-      state.apiKey = '';
+const state = {
+  voiceMode: 'voice-to-text',
+  activeSampleIds: new Set(['doc-project-brief', 'doc-operations-manual']),
+  uploadedDocs: [],
+  mesaBase: '',
+  mesaToken: '',
+  mesaResults: [],
+  selectedPreviewId: 'doc-project-brief',
+  apiKey: '',
+  micActive: false,
+  busy: false,
+  liveSession: null,
+  speechRec: null,
+  lastAnswerText: '',
+  viewerItem: null,
+  viewerObjectUrl: null,
+};
+
+const thumbCache = new Map();
+
+function normalizeMesaURL(value) {
+  const u = new URL(String(value || '').trim());
+  if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash) throw Error();
+  u.pathname = u.pathname.replace(/\/+$/, '/');
+  return u.href;
+}
+
+try {
+  const savedConn = JSON.parse(sessionStorage.getItem(MESA_SESSION_KEY) || localStorage.getItem(MESA_SESSION_KEY));
+  if (savedConn && savedConn.token && savedConn.url === localStorage.getItem(MESA_URL_KEY)) {
+    state.mesaBase = normalizeMesaURL(savedConn.url);
+    state.mesaToken = savedConn.token;
+  }
+} catch {}
+
+try {
+  state.apiKey = sessionStorage.getItem(KEY_STORAGE) || '';
+} catch {
+  state.apiKey = '';
+}
+
+const orbEl = document.getElementById(IS_EMBED ? 'embedOrbViewport' : 'orbViewport');
+const promptInput = document.getElementById('promptInput');
+const dockContext = document.getElementById('dockContext');
+const dockForm = document.getElementById('dockForm');
+const dockMicBtn = document.getElementById('dockMicBtn');
+const heroMicBtn = document.getElementById('heroMicBtn');
+const heroMicLabel = document.getElementById('heroMicLabel');
+const orbStatus = document.getElementById('orbStatus');
+const analyzeBtn = document.getElementById('analyzeBtn');
+const fileInput = document.getElementById('fileInput');
+const attachBtn = document.getElementById('attachBtn');
+const uploadCardTrigger = document.getElementById('uploadCardTrigger');
+const uploadCardCount = document.getElementById('uploadCardCount');
+const previewGrid = document.getElementById('previewGrid');
+const galleryLabel = document.getElementById('galleryLabel');
+const galleryCount = document.getElementById('galleryCount');
+
+const responseStage = document.getElementById('responseStage');
+const responseTransport = document.getElementById('responseTransport');
+const responseModeTag = document.getElementById('responseModeTag');
+const responseDocCount = document.getElementById('responseDocCount');
+const responseQuery = document.getElementById('responseQuery');
+const responseAnswer = document.getElementById('responseAnswer');
+const responseCitations = document.getElementById('responseCitations');
+
+const openLoginBtn = document.getElementById('openLoginBtn');
+const loginBtnLabel = document.getElementById('loginBtnLabel');
+const mesaStatusDot = document.getElementById('mesaStatusDot');
+const mesaLoginDialog = document.getElementById('mesaLoginDialog');
+const mesaLoginForm = document.getElementById('mesaLoginForm');
+const mesaEndpoint = document.getElementById('mesaEndpoint');
+const mesaSecret = document.getElementById('mesaSecret');
+const mesaLoginError = document.getElementById('mesaLoginError');
+const mesaUseDemoBtn = document.getElementById('mesaUseDemoBtn');
+
+const viewerDialog = document.getElementById('viewerDialog');
+const viewerTitle = document.getElementById('viewerTitle');
+const viewerNote = document.getElementById('viewerNote');
+const viewerBody = document.getElementById('viewerBody');
+const viewerCopyBtn = document.getElementById('viewerCopyBtn');
+const viewerOriginalLink = document.getElementById('viewerOriginalLink');
+
+const openKeyBtn = document.getElementById('openKeyBtn');
+const keyDialog = document.getElementById('keyDialog');
+const apiKeyInput = document.getElementById('apiKeyInput');
+const keyStatusMsg = document.getElementById('keyStatusMsg');
+const saveKeyBtn = document.getElementById('saveKeyBtn');
+const clearKeyBtn = document.getElementById('clearKeyBtn');
+
+const openEmbedBtn = document.getElementById('openEmbedBtn');
+const embedDialog = document.getElementById('embedDialog');
+const embedMicBtn = document.getElementById('embedMicBtn');
+const embedMicLabel = document.getElementById('embedMicLabel');
+
+let orb = null;
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[ch]));
+}
+
+function groupOf(name) {
+  if (/schema|point[- _]?map|table|\.(sql|csv)$/i.test(name)) return 'Schemas';
+  if (/diagram|wiring|schematic/i.test(name)) return 'Diagrams';
+  if (/manual|handbook|guide/i.test(name)) return 'Manuals';
+  return 'Other files';
+}
+
+/* Blueprint / Document Vector Placeholders from wizard-view.html */
+function blueprintSVG(grp, seed) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(ns, 'svg');
+  s.setAttribute('viewBox', '0 0 120 138');
+  s.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  const g = document.createElementNS(ns, 'g');
+  g.setAttribute('fill', 'none');
+  const grid = document.createElementNS(ns, 'path');
+  grid.setAttribute('d', 'M0 34h120M0 69h120M0 104h120M30 0v138M60 0v138M90 0v138');
+  grid.setAttribute('stroke', 'rgba(148, 163, 184, 0.12)');
+  grid.setAttribute('stroke-width', '1');
+  const accent = document.createElementNS(ns, 'path');
+  accent.setAttribute(
+    'stroke',
+    grp === 'Diagrams' ? '#eaff54' : grp === 'Schemas' ? '#38BDF8' : grp === 'Manuals' ? '#818CF8' : '#CBD5E1'
+  );
+  accent.setAttribute('stroke-width', '2.4');
+  accent.setAttribute('stroke-linecap', 'round');
+  accent.setAttribute('stroke-linejoin', 'round');
+  accent.setAttribute(
+    'd',
+    grp === 'Diagrams'
+      ? 'M26 48h26v18H26zM68 78h26v18H68zM52 57h10v30h6M39 66v24h29'
+      : grp === 'Schemas'
+      ? 'M24 44h72v54H24zM24 62h72M24 80h72M48 44v54M72 44v54'
+      : grp === 'Manuals'
+      ? 'M32 38h48a8 8 0 0 1 8 8v52H40a8 8 0 0 0-8 8V38Zm12 18h30M44 70h24M44 82h28'
+      : 'M34 38h36l16 16v48H34V38Zm36 0v16h16M46 72h28M46 84h20'
+  );
+  g.append(grid, accent);
+  s.appendChild(g);
+  return s;
+}
+
+async function mesaApi(route, params, signal) {
+  const u = new URL(route, state.mesaBase);
+  u.search = new URLSearchParams(params);
+  const r = await fetch(u, {
+    headers: { 'X-Mesa-Token': state.mesaToken },
+    signal,
+    cache: 'no-store',
+    redirect: 'error',
+  });
+  if (!r.ok) {
+    if (r.status === 401) {
+      updateMesaLoginUi('Check token', false);
+      throw Error('Check the Mesa browser token in Login.');
     }
+    if (r.status === 415) throw Error('This file type is unavailable through this Mesa server.');
+    throw Error((await r.json().catch(() => ({}))).error || 'Mesa returned HTTP ' + r.status);
+  }
+  return r;
+}
 
-    const orbEl = document.getElementById(IS_EMBED ? 'embedOrbViewport' : 'orbViewport');
-    const promptInput = document.getElementById('promptInput');
-    const dockContext = document.getElementById('dockContext');
-    const dockForm = document.getElementById('dockForm');
-    const dockMicBtn = document.getElementById('dockMicBtn');
-    const heroMicBtn = document.getElementById('heroMicBtn');
-    const heroMicLabel = document.getElementById('heroMicLabel');
-    const orbStatus = document.getElementById('orbStatus');
-    const analyzeBtn = document.getElementById('analyzeBtn');
-    const fileInput = document.getElementById('fileInput');
-    const attachBtn = document.getElementById('attachBtn');
-    const uploadCardTrigger = document.getElementById('uploadCardTrigger');
-    const uploadCardCount = document.getElementById('uploadCardCount');
+function updateMesaLoginUi(statusOverride, isLiveOverride) {
+  const connected = Boolean(state.mesaBase && state.mesaToken);
+  const isLive = typeof isLiveOverride === 'boolean' ? isLiveOverride : connected;
+  if (loginBtnLabel) {
+    loginBtnLabel.textContent = statusOverride || (connected ? 'Connected' : 'Login');
+  }
+  if (openLoginBtn) {
+    openLoginBtn.classList.toggle('is-configured', isLive);
+  }
+  if (mesaStatusDot) {
+    mesaStatusDot.classList.toggle('is-live', isLive);
+  }
+}
 
-    const responseStage = document.getElementById('responseStage');
-    const responseTransport = document.getElementById('responseTransport');
-    const responseModeTag = document.getElementById('responseModeTag');
-    const responseDocCount = document.getElementById('responseDocCount');
-    const responseQuery = document.getElementById('responseQuery');
-    const responseAnswer = document.getElementById('responseAnswer');
-    const responseCitations = document.getElementById('responseCitations');
+function updateKeyUi() {
+  const hasKey = Boolean(state.apiKey && state.apiKey.trim());
+  if (openKeyBtn) {
+    openKeyBtn.textContent = hasKey ? 'Live Key Active' : 'Demo Mode';
+    openKeyBtn.classList.toggle('is-configured', hasKey);
+  }
+  if (keyStatusMsg) {
+    keyStatusMsg.textContent = hasKey ? 'Active: Gemini Session Key' : 'Active: Demo Mode';
+  }
+  if (apiKeyInput && hasKey && !apiKeyInput.value) {
+    apiKeyInput.value = state.apiKey;
+  }
+}
 
-    const openKeyBtn = document.getElementById('openKeyBtn');
-    const keyDialog = document.getElementById('keyDialog');
-    const apiKeyInput = document.getElementById('apiKeyInput');
-    const keyStatusMsg = document.getElementById('keyStatusMsg');
-    const saveKeyBtn = document.getElementById('saveKeyBtn');
-    const clearKeyBtn = document.getElementById('clearKeyBtn');
+function getGalleryItems() {
+  const pool = [];
+  const seen = new Set();
+  const push = (item) => {
+    if (!item || seen.has(item.id) || pool.length >= 5) return;
+    seen.add(item.id);
+    pool.push(item);
+  };
+  for (const u of state.uploadedDocs) push(u);
+  for (const m of state.mesaResults) push(m);
+  for (const s of SAMPLE_DOCS) push(s);
+  return pool.slice(0, 5);
+}
 
-    const openEmbedBtn = document.getElementById('openEmbedBtn');
-    const embedDialog = document.getElementById('embedDialog');
-
-    const embedMicBtn = document.getElementById('embedMicBtn');
-    const embedMicLabel = document.getElementById('embedMicLabel');
-
-    let orb = null;
-
-    function postToHost(payload) {
-      if (IS_EMBED && window.parent && window.parent !== window) {
-        window.parent.postMessage(payload, '*');
+async function attachMesaThumb(artEl, item) {
+  if (item.localUrl && /^image\/(jpeg|png|gif|webp|bmp)$/i.test(item.mime || '')) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = item.localUrl;
+    artEl.replaceChildren(img);
+    return;
+  }
+  if (!item.mesaId || !state.mesaBase || !(item.size > 0 && item.size <= 512000) || !/^image\/(jpeg|png|gif|webp|bmp)$/i.test(item.mime || '')) {
+    return;
+  }
+  if (thumbCache.has(item.mesaId)) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = thumbCache.get(item.mesaId);
+    artEl.replaceChildren(img);
+    return;
+  }
+  try {
+    const r = await mesaApi('api/file', { id: item.mesaId });
+    const blob = await r.blob();
+    if (/^image\/(jpeg|png|webp|gif|bmp)$/i.test(blob.type)) {
+      const url = URL.createObjectURL(blob);
+      thumbCache.set(item.mesaId, url);
+      if (artEl.isConnected) {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.src = url;
+        artEl.replaceChildren(img);
       }
     }
+  } catch {}
+}
 
-    function setOrbStatus(label, orbState) {
-      if (orbStatus) orbStatus.textContent = label;
-      orb?.setState(orbState);
-    }
+function renderPreviewGallery() {
+  if (!previewGrid) return;
+  const items = getGalleryItems();
+  const hasLive = state.mesaResults.length > 0;
+  if (galleryLabel) {
+    galleryLabel.textContent = hasLive ? 'Mesa search matches' : 'Document previews';
+  }
+  if (galleryCount) {
+    galleryCount.textContent = hasLive
+      ? `${Math.min(5, state.mesaResults.length)} of ${state.mesaResults.length} shown`
+      : `${items.length} files`;
+  }
 
-    function updateKeyUi() {
-      const hasKey = Boolean(state.apiKey && state.apiKey.trim());
-      if (openKeyBtn) {
-        openKeyBtn.textContent = hasKey ? 'Live Key Active' : 'Demo Mode';
-        openKeyBtn.classList.toggle('is-configured', hasKey);
-      }
-      if (keyStatusMsg) {
-        keyStatusMsg.textContent = hasKey ? 'Active: Gemini Session Key' : 'Active: Demo Mode (Zero Key)';
-      }
-      if (apiKeyInput && hasKey && !apiKeyInput.value) {
-        apiKeyInput.value = state.apiKey;
-      }
-    }
+  previewGrid.replaceChildren();
+  items.forEach((item, idx) => {
+    const ext = (item.extension || item.title.split('.').pop() || 'DOC').toUpperCase();
+    const grp = item.category || groupOf(item.title);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preview-card' + (state.selectedPreviewId === item.id ? ' is-selected' : '');
+    btn.title = `${item.title}${item.folder ? ' · ' + item.folder : ''}`;
+    btn.setAttribute('aria-label', `${item.title} (${ext})`);
 
-    function getActiveDocs() {
-      const selectedSamples = SAMPLE_DOCS.filter((d) => state.activeSampleIds.has(d.id));
-      return [...selectedSamples, ...state.uploadedDocs];
-    }
+    const art = document.createElement('div');
+    art.className = 'preview-art';
+    art.appendChild(blueprintSVG(grp, idx + 1));
 
-    function renderDocContext() {
-      const docs = getActiveDocs();
-      if (dockContext) {
-        dockContext.innerHTML = '';
-        if (docs.length > 0) {
-          dockContext.classList.add('has-items');
-          for (const d of docs) {
-            const item = document.createElement('span');
-            item.className = 'doc-item';
-            item.innerHTML =
-              `<span>${escapeHtml(d.title)}</span>` +
-              `<button type="button" class="doc-remove" data-remove-doc="${escapeHtml(d.id)}" aria-label="Remove ${escapeHtml(d.title)}">×</button>`;
-            dockContext.appendChild(item);
-          }
-        } else {
-          dockContext.classList.remove('has-items');
-        }
-      }
+    const badge = document.createElement('span');
+    badge.className = 'preview-badge';
+    badge.textContent = ext.slice(0, 4);
 
-      for (const btn of document.querySelectorAll('[data-doc-id]')) {
-        const id = btn.getAttribute('data-doc-id');
-        const active = state.activeSampleIds.has(id);
-        btn.classList.toggle('is-active', active);
-        const tag = btn.querySelector('[data-doc-tag]');
-        if (tag) tag.textContent = active ? 'Attached' : 'Attach';
-      }
+    btn.append(art, badge);
 
-      if (uploadCardCount) {
-        uploadCardCount.textContent =
-          state.uploadedDocs.length > 0 ? `${state.uploadedDocs.length} loaded` : 'Upload';
-      }
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (ch) => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;',
-      }[ch]));
-    }
-
-    // Extract text from plain files or simple PDF text operators client-side
-    async function extractFileText(file) {
-      if (file.name.toLowerCase().endsWith('.pdf')) {
-        const buf = await file.arrayBuffer();
-        const raw = new TextDecoder('latin1').decode(buf);
-        const chunks = [];
-        const tjRegex = /\(([^()\\]{2,200})\)\s*Tj/g;
-        let m;
-        while ((m = tjRegex.exec(raw)) !== null && chunks.length < 300) {
-          const clean = m[1].replace(/[^\x20-\x7E]/g, ' ').trim();
-          if (clean.length > 2) chunks.push(clean);
-        }
-        if (chunks.length > 0) {
-          return chunks.join(' ').slice(0, 6500);
-        }
-        return `Uploaded PDF (${file.name}, ${(file.size / 1024).toFixed(1)} KB). Binary text stream detected—provide key figures or paste a brief excerpt if compressed.`;
-      }
-      const txt = await file.text();
-      return txt.slice(0, 6500);
-    }
-
-    async function handleFiles(fileList) {
-      if (!fileList || fileList.length === 0) return;
-      for (const file of fileList) {
-        const excerpt = await extractFileText(file);
-        state.uploadedDocs.push({
-          id: 'upload-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-          title: file.name,
-          category: 'Uploaded File',
-          region: 'User Document',
-          sizeLabel: `${Math.max(0.1, file.size / 1024).toFixed(1)} KB`,
-          content: excerpt,
-        });
-      }
-      renderDocContext();
-    }
-
-    // Initialize shared Three.js 3D Orb
-    orb = mountMesaSphere(orbEl, {
-      targetInput: promptInput,
-      voiceMode: state.voiceMode,
-      transparent: IS_EMBED,
-      onPcm16kChunk: (base64Pcm) => {
-        if (state.liveSession && state.micActive) {
-          try {
-            state.liveSession.sendRealtimeInput({
-              audio: { data: base64Pcm, mimeType: 'audio/pcm;rate=16000' },
-            });
-          } catch {
-            // Session closing or closed.
-          }
-        }
-      },
-      onError: (msg) => {
-        setOrbStatus(msg.slice(0, 42), 'idle');
-      },
+    btn.addEventListener('click', () => {
+      state.selectedPreviewId = item.id;
+      renderPreviewGallery();
+      openDocumentPreview(item);
     });
 
-    function setVoiceMode(nextMode) {
-      const normalized = nextMode === 'live-audio' ? 'live-audio' : 'voice-to-text';
-      if (state.micActive && state.voiceMode !== normalized) {
-        stopVoiceSession();
+    previewGrid.appendChild(btn);
+    attachMesaThumb(art, item);
+  });
+}
+
+function getActiveDocs() {
+  const selectedSamples = SAMPLE_DOCS.filter((d) => state.activeSampleIds.has(d.id));
+  const selectedMesa = state.mesaResults.filter((m) => m.attached);
+  return [...selectedMesa, ...selectedSamples, ...state.uploadedDocs];
+}
+
+function renderDocContext() {
+  const docs = getActiveDocs();
+  if (dockContext) {
+    dockContext.innerHTML = '';
+    if (docs.length > 0) {
+      dockContext.classList.add('has-items');
+      for (const d of docs) {
+        const item = document.createElement('span');
+        item.className = 'doc-item';
+        item.innerHTML =
+          `<span>${escapeHtml(d.title)}</span>` +
+          `<button type="button" class="doc-remove" data-remove-doc="${escapeHtml(d.id)}" aria-label="Remove ${escapeHtml(d.title)}">×</button>`;
+        dockContext.appendChild(item);
       }
-      state.voiceMode = normalized;
-      orb?.setVoiceMode(normalized);
-
-      document.getElementById('modeVoiceText')?.setAttribute('aria-pressed', String(normalized === 'voice-to-text'));
-      document.getElementById('modeLiveAudio')?.setAttribute('aria-pressed', String(normalized === 'live-audio'));
-      document.getElementById('embedModeVoiceText')?.setAttribute('aria-pressed', String(normalized === 'voice-to-text'));
-      document.getElementById('embedModeLiveAudio')?.setAttribute('aria-pressed', String(normalized === 'live-audio'));
+    } else {
+      dockContext.classList.remove('has-items');
     }
+  }
 
-    document.getElementById('modeVoiceText')?.addEventListener('click', () => setVoiceMode('voice-to-text'));
-    document.getElementById('modeLiveAudio')?.addEventListener('click', () => setVoiceMode('live-audio'));
-    document.getElementById('embedModeVoiceText')?.addEventListener('click', () => setVoiceMode('voice-to-text'));
-    document.getElementById('embedModeLiveAudio')?.addEventListener('click', () => setVoiceMode('live-audio'));
+  for (const btn of document.querySelectorAll('[data-doc-id]')) {
+    const id = btn.getAttribute('data-doc-id');
+    const active = state.activeSampleIds.has(id);
+    btn.classList.toggle('is-active', active);
+    const tag = btn.querySelector('[data-doc-tag]');
+    if (tag) tag.textContent = active ? 'Attached' : 'Attach';
+  }
 
-    // Start / Stop Voice Session (supports Host Bridge, Gemini Live v1beta, and Local Demo Web Speech)
-    async function toggleVoiceSession() {
-      if (state.micActive) {
-        await stopVoiceSession();
+  if (uploadCardCount) {
+    uploadCardCount.textContent =
+      state.uploadedDocs.length > 0 ? `${state.uploadedDocs.length} loaded` : 'Upload';
+  }
+}
+
+async function openDocumentPreview(item) {
+  if (!item || !viewerDialog) return;
+  if (state.viewerObjectUrl) {
+    URL.revokeObjectURL(state.viewerObjectUrl);
+    state.viewerObjectUrl = null;
+  }
+  state.viewerItem = item;
+  viewerTitle.textContent = item.title;
+  viewerBody.replaceChildren();
+  viewerOriginalLink.hidden = true;
+  viewerOriginalLink.removeAttribute('href');
+  viewerOriginalLink.removeAttribute('download');
+  viewerOriginalLink.textContent = 'Open original';
+  viewerCopyBtn.textContent = 'Copy for Gemini';
+  viewerDialog.showModal();
+
+  if (item.localFile) {
+    const mime = (item.mime || '').split(';')[0].toLowerCase();
+    viewerOriginalLink.href = item.localUrl;
+    viewerOriginalLink.hidden = false;
+    let el;
+    if (/^image\/(jpeg|png|gif|webp|bmp)$/.test(mime)) {
+      el = document.createElement('img');
+      el.alt = item.title;
+      el.src = item.localUrl;
+    } else if (mime === 'application/pdf') {
+      el = document.createElement('iframe');
+      el.title = item.title;
+      el.src = item.localUrl;
+    } else {
+      el = document.createElement('pre');
+      el.textContent = item.content || '';
+    }
+    viewerBody.appendChild(el);
+    viewerNote.textContent = 'Local uploaded file preview';
+    return;
+  }
+
+  if (item.mesaId && state.mesaBase) {
+    viewerNote.textContent = 'Loading from Mesa…';
+    try {
+      const blob = await (await mesaApi('api/file', { id: item.mesaId })).blob();
+      const mime = blob.type.split(';')[0].toLowerCase();
+      const url = URL.createObjectURL(blob);
+      state.viewerObjectUrl = url;
+      viewerOriginalLink.href = url;
+      viewerOriginalLink.hidden = false;
+      let el;
+      if (/^image\/(jpeg|png|gif|webp|bmp)$/.test(mime)) {
+        el = document.createElement('img');
+        el.alt = item.title;
+        el.src = url;
+      } else if (mime === 'application/pdf') {
+        el = document.createElement('iframe');
+        el.title = item.title;
+        el.src = url;
+      } else if (/^(text\/|application\/(json|csv))/.test(mime) || /\.(txt|csv|md|sql|json)$/i.test(item.title)) {
+        const text = await blob.slice(0, 131072).text();
+        item.content = text.slice(0, 6500);
+        item.attached = true;
+        renderDocContext();
+        el = document.createElement('pre');
+        el.textContent = text;
       } else {
-        await startVoiceSession();
+        viewerOriginalLink.download = item.title;
+        viewerOriginalLink.textContent = 'Download file';
       }
+      if (el) viewerBody.appendChild(el);
+      viewerNote.textContent = item.folder ? `Folder: ${item.folder}` : 'Retrieved from Mesa';
+    } catch (err) {
+      viewerNote.textContent = err?.message || 'Unable to load file from Mesa.';
     }
+    return;
+  }
 
-    async function startVoiceSession() {
-      const ok = await orb.startMic();
-      if (!ok) return;
+  viewerNote.textContent = item.folder ? `Sample · ${item.folder}` : 'Sample document preview';
+  const pre = document.createElement('pre');
+  pre.textContent = item.content || '';
+  viewerBody.appendChild(pre);
+}
 
-      state.micActive = true;
-      heroMicBtn?.setAttribute('aria-pressed', 'true');
-      dockMicBtn?.setAttribute('aria-pressed', 'true');
-      embedMicBtn?.setAttribute('aria-pressed', 'true');
-      if (heroMicLabel) heroMicLabel.textContent = 'Stop Voice';
-      if (embedMicLabel) embedMicLabel.textContent = 'Stop Voice';
-
-      postToHost({ type: 'sphere:mic-state', active: true, mode: state.voiceMode });
-
-      if (IS_EMBED) {
-        setOrbStatus(
-          state.voiceMode === 'live-audio' ? 'Host Audio · Listening' : 'Host Dictation · Active',
-          'listening'
-        );
-        startBrowserSpeechBridge();
-        return;
-      }
-
-      if (state.apiKey.trim()) {
-        await connectGeminiLive();
-      } else {
-        setOrbStatus(
-          state.voiceMode === 'live-audio' ? 'Demo Audio · Listening' : 'Demo Dictation · Listening',
-          'listening'
-        );
-        startBrowserSpeechBridge();
-      }
+async function extractFileText(file) {
+  if (file.name.toLowerCase().endsWith('.pdf')) {
+    const buf = await file.arrayBuffer();
+    const raw = new TextDecoder('latin1').decode(buf);
+    const chunks = [];
+    const tjRegex = /\(([^()\\]{2,200})\)\s*Tj/g;
+    let m;
+    while ((m = tjRegex.exec(raw)) !== null && chunks.length < 300) {
+      const clean = m[1].replace(/[^\x20-\x7E]/g, ' ').trim();
+      if (clean.length > 2) chunks.push(clean);
     }
+    if (chunks.length > 0) return chunks.join(' ').slice(0, 6500);
+    return `Uploaded PDF (${file.name}, ${(file.size / 1024).toFixed(1)} KB).`;
+  }
+  if (/^image\//.test(file.type)) {
+    return `Uploaded image (${file.name}, ${(file.size / 1024).toFixed(1)} KB).`;
+  }
+  const txt = await file.text();
+  return txt.slice(0, 6500);
+}
 
-    async function stopVoiceSession() {
-      state.micActive = false;
-      orb.stopMic();
-      orb.interruptAudio();
+async function handleFiles(fileList) {
+  if (!fileList || fileList.length === 0) return;
+  for (const file of fileList) {
+    const excerpt = await extractFileText(file);
+    const id = 'upload-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+    state.uploadedDocs.unshift({
+      id,
+      title: file.name,
+      category: groupOf(file.name),
+      folder: 'Uploaded file',
+      extension: file.name.split('.').pop() || 'file',
+      mime: file.type || 'application/octet-stream',
+      localFile: file,
+      localUrl: URL.createObjectURL(file),
+      content: excerpt,
+    });
+    state.selectedPreviewId = id;
+  }
+  renderPreviewGallery();
+  renderDocContext();
+}
 
-      if (state.speechRec) {
-        try { state.speechRec.stop(); } catch {}
-        state.speechRec = null;
-      }
-      if (state.liveSession) {
-        try { state.liveSession.close(); } catch {}
-        state.liveSession = null;
-      }
+function postToHost(payload) {
+  if (IS_EMBED && window.parent && window.parent !== window) {
+    window.parent.postMessage(payload, '*');
+  }
+}
 
-      heroMicBtn?.setAttribute('aria-pressed', 'false');
-      dockMicBtn?.setAttribute('aria-pressed', 'false');
-      embedMicBtn?.setAttribute('aria-pressed', 'false');
-      if (heroMicLabel) heroMicLabel.textContent = 'Start Voice';
-      if (embedMicLabel) embedMicLabel.textContent = 'Start Voice';
-      setOrbStatus('Idle · Ready', 'idle');
-      postToHost({ type: 'sphere:mic-state', active: false, mode: state.voiceMode });
-    }
+function setOrbStatus(label, orbState) {
+  if (orbStatus) orbStatus.textContent = label;
+  orb?.setState(orbState);
+}
 
-    function startBrowserSpeechBridge() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return;
+orb = mountMesaSphere(orbEl, {
+  targetInput: promptInput,
+  voiceMode: state.voiceMode,
+  transparent: IS_EMBED,
+  onPcm16kChunk: (base64Pcm) => {
+    if (state.liveSession && state.micActive) {
       try {
-        const rec = new SR();
-        rec.continuous = true;
-        rec.interimResults = true;
-        rec.lang = 'en-US';
-        rec.onresult = (ev) => {
-          let finalSeg = '';
-          let interimSeg = '';
-          for (let i = ev.resultIndex; i < ev.results.length; i++) {
-            const tr = ev.results[i][0].transcript;
-            if (ev.results[i].isFinal) finalSeg += tr;
-            else interimSeg += tr;
-          }
-          if (finalSeg) {
-            const clean = finalSeg.trim();
-            if (IS_EMBED) {
-              postToHost({
-                type: 'sphere:transcript',
-                text: clean,
-                isFinal: true,
-                mode: state.voiceMode,
-              });
-            } else {
-              insertAtCursor(promptInput, clean);
-              autoSizeInput();
-              if (state.voiceMode === 'live-audio' && clean.length > 3) {
-                runAnalysis(clean, { speakDemoReply: true });
-              }
-            }
-            orb.pulseTextToken(0.75);
-          } else if (interimSeg && IS_EMBED) {
-            postToHost({
-              type: 'sphere:transcript',
-              text: interimSeg.trim(),
-              isFinal: false,
-              mode: state.voiceMode,
-            });
-          }
-        };
-        rec.onend = () => {
-          if (state.micActive && state.speechRec === rec) {
-            try { rec.start(); } catch {}
-          }
-        };
-        rec.start();
-        state.speechRec = rec;
-      } catch {
-        // Fallback silently to Web Audio orb visualization only.
-      }
-    }
-
-    async function connectGeminiLive() {
-      const docsSummary = getActiveDocs()
-        .map((d) => `[${d.title}]: ${d.content.slice(0, 1200)}`)
-        .join('\n\n');
-
-      try {
-        setOrbStatus('Connecting Gemini Live...', 'streaming');
-        const { GoogleGenAI, Modality } = await import('@google/genai');
-        const liveAi = new GoogleGenAI({
-          apiKey: state.apiKey.trim(),
-          apiVersion: 'v1beta',
+        state.liveSession.sendRealtimeInput({
+          audio: { data: base64Pcm, mimeType: 'audio/pcm;rate=16000' },
         });
+      } catch {}
+    }
+  },
+  onError: (msg) => {
+    setOrbStatus(msg.slice(0, 42), 'idle');
+  },
+});
 
-        const isTranscribe = state.voiceMode === 'voice-to-text';
-        const model = isTranscribe ? 'gemini-3.5-transcribe-live' : 'gemini-4-live';
-        const config = isTranscribe
-          ? {
-              responseModalities: [Modality.TEXT],
-              inputAudioTranscription: {},
+function setVoiceMode(nextMode) {
+  const normalized = nextMode === 'live-audio' ? 'live-audio' : 'voice-to-text';
+  if (state.micActive && state.voiceMode !== normalized) {
+    stopVoiceSession();
+  }
+  state.voiceMode = normalized;
+  orb?.setVoiceMode(normalized);
+
+  document.getElementById('modeVoiceText')?.setAttribute('aria-pressed', String(normalized === 'voice-to-text'));
+  document.getElementById('modeLiveAudio')?.setAttribute('aria-pressed', String(normalized === 'live-audio'));
+  document.getElementById('embedModeVoiceText')?.setAttribute('aria-pressed', String(normalized === 'voice-to-text'));
+  document.getElementById('embedModeLiveAudio')?.setAttribute('aria-pressed', String(normalized === 'live-audio'));
+}
+
+document.getElementById('modeVoiceText')?.addEventListener('click', () => setVoiceMode('voice-to-text'));
+document.getElementById('modeLiveAudio')?.addEventListener('click', () => setVoiceMode('live-audio'));
+document.getElementById('embedModeVoiceText')?.addEventListener('click', () => setVoiceMode('voice-to-text'));
+document.getElementById('embedModeLiveAudio')?.addEventListener('click', () => setVoiceMode('live-audio'));
+
+async function toggleVoiceSession() {
+  if (state.micActive) await stopVoiceSession();
+  else await startVoiceSession();
+}
+
+async function startVoiceSession() {
+  const ok = await orb.startMic();
+  if (!ok) return;
+
+  state.micActive = true;
+  heroMicBtn?.setAttribute('aria-pressed', 'true');
+  dockMicBtn?.setAttribute('aria-pressed', 'true');
+  embedMicBtn?.setAttribute('aria-pressed', 'true');
+  if (heroMicLabel) heroMicLabel.textContent = 'Stop Voice';
+  if (embedMicLabel) embedMicLabel.textContent = 'Stop Voice';
+
+  postToHost({ type: 'sphere:mic-state', active: true, mode: state.voiceMode });
+
+  if (IS_EMBED) {
+    setOrbStatus(state.voiceMode === 'live-audio' ? 'Host Audio · Listening' : 'Host Dictation · Active', 'listening');
+    startBrowserSpeechBridge();
+    return;
+  }
+
+  if (state.apiKey.trim()) {
+    await connectGeminiLive();
+  } else {
+    setOrbStatus(state.voiceMode === 'live-audio' ? 'Demo Audio · Listening' : 'Dictation · Listening', 'listening');
+    startBrowserSpeechBridge();
+  }
+}
+
+async function stopVoiceSession() {
+  state.micActive = false;
+  orb.stopMic();
+  orb.interruptAudio();
+
+  if (state.speechRec) {
+    try { state.speechRec.stop(); } catch {}
+    state.speechRec = null;
+  }
+  if (state.liveSession) {
+    try { state.liveSession.close(); } catch {}
+    state.liveSession = null;
+  }
+
+  heroMicBtn?.setAttribute('aria-pressed', 'false');
+  dockMicBtn?.setAttribute('aria-pressed', 'false');
+  embedMicBtn?.setAttribute('aria-pressed', 'false');
+  if (heroMicLabel) heroMicLabel.textContent = 'Start Voice';
+  if (embedMicLabel) embedMicLabel.textContent = 'Start Voice';
+  setOrbStatus('Idle · Ready', 'idle');
+  postToHost({ type: 'sphere:mic-state', active: false, mode: state.voiceMode });
+}
+
+function startBrowserSpeechBridge() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  try {
+    const rec = new SR();
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.lang = 'en-US';
+    rec.onresult = (ev) => {
+      let finalSeg = '';
+      let interimSeg = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const tr = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) finalSeg += tr;
+        else interimSeg += tr;
+      }
+      if (finalSeg) {
+        const clean = finalSeg.trim();
+        if (IS_EMBED) {
+          postToHost({ type: 'sphere:transcript', text: clean, isFinal: true, mode: state.voiceMode });
+        } else {
+          insertAtCursor(promptInput, clean);
+          autoSizeInput();
+          if (state.voiceMode === 'live-audio' && clean.length > 3) {
+            runAnalysis(clean, { speakDemoReply: true });
+          }
+        }
+        orb.pulseTextToken(0.75);
+      } else if (interimSeg && IS_EMBED) {
+        postToHost({ type: 'sphere:transcript', text: interimSeg.trim(), isFinal: false, mode: state.voiceMode });
+      }
+    };
+    rec.onend = () => {
+      if (state.micActive && state.speechRec === rec) {
+        try { rec.start(); } catch {}
+      }
+    };
+    rec.start();
+    state.speechRec = rec;
+  } catch {}
+}
+
+async function connectGeminiLive() {
+  const docsSummary = getActiveDocs()
+    .map((d) => `[${d.title}]: ${d.content.slice(0, 1200)}`)
+    .join('\n\n');
+
+  try {
+    setOrbStatus('Connecting Gemini Live...', 'streaming');
+    const { GoogleGenAI, Modality } = await import('@google/genai');
+    const liveAi = new GoogleGenAI({
+      apiKey: state.apiKey.trim(),
+      apiVersion: 'v1beta',
+    });
+
+    const isTranscribe = state.voiceMode === 'voice-to-text';
+    const model = isTranscribe ? 'gemini-3.5-transcribe-live' : 'gemini-4-live';
+    const config = isTranscribe
+      ? {
+          responseModalities: [Modality.TEXT],
+          inputAudioTranscription: {},
+        }
+      : {
+          responseModalities: [Modality.AUDIO],
+          inputAudioTranscription: {},
+          outputAudioTranscription: {},
+          speechConfig: {
+            voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' } },
+          },
+          systemInstruction:
+            'You are Sphere, an intelligent document analyzer. Answer concisely with exact figures and citations from these attached documents when relevant:\n\n' +
+            docsSummary,
+        };
+
+    let liveReplyBuffer = '';
+    state.liveSession = await liveAi.live.connect({
+      model,
+      config,
+      callbacks: {
+        onopen: () => {
+          setOrbStatus(isTranscribe ? 'Dictation · 16 kHz' : 'Live Audio · Ready', 'listening');
+        },
+        onmessage: (msg) => {
+          const sc = msg.serverContent;
+          if (!sc) return;
+
+          if (sc.interrupted) {
+            orb.interruptAudio();
+            setOrbStatus('Listening · Interrupted', 'listening');
+          }
+
+          if (sc.inputTranscription?.text) {
+            const txt = sc.inputTranscription.text.trim();
+            if (txt) {
+              if (isTranscribe) {
+                insertAtCursor(promptInput, txt);
+                autoSizeInput();
+                orb.pulseTextToken(0.7);
+              } else {
+                openResponseFrame(txt, 'Gemini Live Audio', 'Two-Way Voice');
+              }
             }
-          : {
-              responseModalities: [Modality.AUDIO],
-              inputAudioTranscription: {},
-              outputAudioTranscription: {},
-              speechConfig: {
-                voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' } },
-              },
-              systemInstruction:
-                'You are Sphere, Mesa Analytics intelligent Arizona document analyzer. Answer concisely with exact metrics from these attached Arizona documents when relevant:\n\n' +
-                docsSummary,
-            };
+          }
 
-        let liveReplyBuffer = '';
-        state.liveSession = await liveAi.live.connect({
-          model,
-          config,
-          callbacks: {
-            onopen: () => {
-              setOrbStatus(
-                isTranscribe ? 'Gemini Dictation · 16 kHz' : 'Gemini Live Audio · Ready',
-                'listening'
-              );
-            },
-            onmessage: (msg) => {
-              const sc = msg.serverContent;
-              if (!sc) return;
+          if (sc.outputTranscription?.text) {
+            liveReplyBuffer += sc.outputTranscription.text;
+            if (responseAnswer) responseAnswer.textContent = liveReplyBuffer;
+          }
 
-              if (sc.interrupted) {
-                orb.interruptAudio();
-                setOrbStatus('Listening · Interrupted', 'listening');
-              }
-
-              if (sc.inputTranscription?.text) {
-                const txt = sc.inputTranscription.text.trim();
-                if (txt) {
-                  if (isTranscribe) {
-                    insertAtCursor(promptInput, txt);
-                    autoSizeInput();
-                    orb.pulseTextToken(0.7);
-                  } else {
-                    openResponseFrame(txt, 'Gemini Live Audio', 'Two-Way Voice');
-                  }
-                }
-              }
-
-              if (sc.outputTranscription?.text) {
-                liveReplyBuffer += sc.outputTranscription.text;
+          for (const part of sc.modelTurn?.parts || []) {
+            if (part.inlineData?.data) {
+              setOrbStatus('Speaking · 24 kHz PCM', 'speaking');
+              orb.pushAudio24k(part.inlineData.data);
+            }
+            if (part.text) {
+              if (isTranscribe) {
+                insertAtCursor(promptInput, part.text.trim());
+                autoSizeInput();
+              } else {
+                liveReplyBuffer += part.text;
                 if (responseAnswer) responseAnswer.textContent = liveReplyBuffer;
               }
-
-              for (const part of sc.modelTurn?.parts || []) {
-                if (part.inlineData?.data) {
-                  setOrbStatus('Speaking · 24 kHz PCM', 'speaking');
-                  orb.pushAudio24k(part.inlineData.data);
-                }
-                if (part.text) {
-                  if (isTranscribe) {
-                    insertAtCursor(promptInput, part.text.trim());
-                    autoSizeInput();
-                  } else {
-                    liveReplyBuffer += part.text;
-                    if (responseAnswer) responseAnswer.textContent = liveReplyBuffer;
-                  }
-                  orb.pulseTextToken(0.7);
-                }
-              }
-
-              if (sc.turnComplete) {
-                if (liveReplyBuffer) state.lastAnswerText = liveReplyBuffer;
-                liveReplyBuffer = '';
-                if (state.micActive) {
-                  setOrbStatus(
-                    isTranscribe ? 'Gemini Dictation · 16 kHz' : 'Listening · 16 kHz PCM',
-                    'listening'
-                  );
-                }
-              }
-            },
-            onerror: (err) => {
-              setOrbStatus('Live error · Using Demo fallback', 'idle');
-              if (responseStage) {
-                openResponseFrame('Live connection notice', 'Gemini Live', 'Error');
-                responseAnswer.textContent =
-                  (err?.message || 'Could not establish Live WebSocket session.') +
-                  ' Falling back to browser speech & Demo Mode.';
-              }
-              startBrowserSpeechBridge();
-            },
-            onclose: () => {
-              if (state.micActive) {
-                setOrbStatus('Session closed', 'idle');
-              }
-            },
-          },
-        });
-      } catch (err) {
-        setOrbStatus('Live unavailable · Demo Mic', 'listening');
-        startBrowserSpeechBridge();
-        if (err?.message) {
-          openResponseFrame('Live connection notice', 'Connection', 'Fallback');
-          responseAnswer.textContent = err.message;
-        }
-      }
-    }
-
-    function openResponseFrame(queryText, transportLabel, modeLabel) {
-      const docs = getActiveDocs();
-      responseStage.classList.add('is-open');
-      responseTransport.textContent = transportLabel;
-      responseModeTag.textContent = modeLabel;
-      responseDocCount.textContent = `${docs.length} ${docs.length === 1 ? 'doc' : 'docs'}`;
-      responseQuery.innerHTML = `<strong>Query:</strong> ${escapeHtml(queryText)}`;
-      responseAnswer.textContent = '';
-      responseCitations.innerHTML = docs
-        .map((d) => `<span>Source: ${escapeHtml(d.title)}</span>`)
-        .join('');
-    }
-
-    // Synthesize high-signal Demo Corpus response anchored to active Arizona docs & uploads
-    function buildDemoResponse(prompt, docs) {
-      if (docs.length === 0) {
-        return (
-          'No Arizona sample documents or local files are currently attached. Click any document row in the left card or use + Attach in the bottom dock to ground Sphere before querying.'
-        );
-      }
-
-      const terms = prompt
-        .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .split(/\s+/)
-        .filter((w) => w.length > 2);
-
-      const scoredSections = [];
-      for (const doc of docs) {
-        const sentences = doc.content.split(/(?<=[.!?])\s+/);
-        for (const s of sentences) {
-          const lower = s.toLowerCase();
-          let score = 0;
-          for (const t of terms) {
-            if (lower.includes(t)) score += 2;
+              orb.pulseTextToken(0.7);
+            }
           }
-          if (/\d|%|\$/.test(s)) score += 1;
-          scoredSections.push({ doc: doc.title, text: s.trim(), score });
-        }
+
+          if (sc.turnComplete) {
+            if (liveReplyBuffer) state.lastAnswerText = liveReplyBuffer;
+            liveReplyBuffer = '';
+            if (state.micActive) {
+              setOrbStatus(isTranscribe ? 'Dictation · 16 kHz' : 'Listening · 16 kHz PCM', 'listening');
+            }
+          }
+        },
+        onerror: (err) => {
+          setOrbStatus('Live error · Using fallback', 'idle');
+          openResponseFrame('Live connection notice', 'Gemini Live', 'Error');
+          responseAnswer.textContent =
+            (err?.message || 'Could not establish Live WebSocket session.') +
+            ' Falling back to browser speech.';
+          startBrowserSpeechBridge();
+        },
+        onclose: () => {
+          if (state.micActive) setOrbStatus('Session closed', 'idle');
+        },
+      },
+    });
+  } catch (err) {
+    setOrbStatus('Live unavailable · Mic active', 'listening');
+    startBrowserSpeechBridge();
+  }
+}
+
+function openResponseFrame(queryText, transportLabel, modeLabel) {
+  const docs = getActiveDocs();
+  responseStage.hidden = false;
+  responseStage.classList.add('is-open');
+  responseTransport.textContent = transportLabel;
+  responseModeTag.textContent = modeLabel;
+  responseDocCount.textContent = `${docs.length} ${docs.length === 1 ? 'doc' : 'docs'}`;
+  responseQuery.innerHTML = `<strong>Query:</strong> ${escapeHtml(queryText)}`;
+  responseAnswer.textContent = '';
+  responseCitations.innerHTML = docs
+    .map((d) => `<span>Source: ${escapeHtml(d.title)}</span>`)
+    .join('');
+}
+
+function buildDemoResponse(prompt, docs) {
+  if (docs.length === 0) {
+    return 'No documents are currently attached. Click any document row or use Attach in the bottom dock to ground Sphere before querying.';
+  }
+
+  const terms = prompt
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 2);
+
+  const scoredSections = [];
+  for (const doc of docs) {
+    const sentences = (doc.content || '').split(/(?<=[.!?])\s+/);
+    for (const s of sentences) {
+      if (!s.trim()) continue;
+      const lower = s.toLowerCase();
+      let score = 0;
+      for (const t of terms) {
+        if (lower.includes(t)) score += 2;
       }
+      if (/\d|%|\$/.test(s)) score += 1;
+      scoredSections.push({ doc: doc.title, text: s.trim(), score });
+    }
+  }
 
-      scoredSections.sort((a, b) => b.score - a.score);
-      const top = scoredSections.slice(0, 4);
+  scoredSections.sort((a, b) => b.score - a.score);
+  const top = scoredSections.slice(0, 4);
 
-      const intro =
-        docs.length === 1
-          ? `Synthesizing ${docs[0].title}:\n\n`
-          : `Synthesizing across ${docs.length} attached sources (${docs.map((d) => d.title).join(', ')}):\n\n`;
+  const intro =
+    docs.length === 1
+      ? `Synthesizing ${docs[0].title}:\n\n`
+      : `Synthesizing across ${docs.length} attached sources (${docs.map((d) => d.title).join(', ')}):\n\n`;
 
-      const bullets = top
-        .map((item, idx) => `${idx + 1}. [${item.doc}] ${item.text}`)
+  const bullets = top
+    .map((item, idx) => `${idx + 1}. [${item.doc}] ${item.text}`)
+    .join('\n\n');
+
+  return intro + bullets;
+}
+
+async function queryMesaIfLoggedIn(prompt) {
+  if (!state.mesaBase || !state.mesaToken) return null;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 185000);
+  try {
+    const data = await (await mesaApi('api/search', { q: prompt }, ctl.signal)).json();
+    if (!Array.isArray(data.items)) throw Error('Unexpected response from Mesa.');
+    updateMesaLoginUi('Connected', true);
+    const items = data.items
+      .filter((f) => typeof f.id === 'string' && typeof f.name === 'string')
+      .map((f, idx) => ({
+        id: 'mesa-' + f.id,
+        mesaId: f.id,
+        title: f.name,
+        folder: f.folder || '',
+        extension: f.extension || f.name.split('.').pop() || '',
+        mime: f.mime || '',
+        size: f.size || 0,
+        category: groupOf(f.name),
+        attached: idx === 0,
+        content: `Mesa file "${f.name}"${f.folder ? ` in folder "${f.folder}"` : ''}. Click to preview or inspect full contents.`,
+      }));
+    state.mesaResults = items;
+    if (items.length > 0) {
+      state.selectedPreviewId = items[0].id;
+    }
+    renderPreviewGallery();
+    renderDocContext();
+    return items;
+  } catch (err) {
+    if (err instanceof TypeError) {
+      updateMesaLoginUi('Check connection', false);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function runAnalysis(rawPrompt, opts = {}) {
+  const prompt = (rawPrompt || '').trim();
+  if (!prompt || state.busy) return;
+
+  if (IS_EMBED) {
+    postToHost({
+      type: 'sphere:query',
+      prompt,
+      mode: state.voiceMode,
+      attachments: getActiveDocs().map((d) => ({ title: d.title, content: d.content })),
+    });
+    return;
+  }
+
+  state.busy = true;
+  analyzeBtn.disabled = true;
+  const useGemini = Boolean(state.apiKey.trim());
+  const isMesaConnected = Boolean(state.mesaBase && state.mesaToken);
+
+  openResponseFrame(
+    prompt,
+    isMesaConnected ? (useGemini ? 'Mesa + Gemini' : 'Mesa Service') : (useGemini ? 'Gemini Live Key' : 'Demo Corpus Engine'),
+    state.voiceMode === 'live-audio' ? 'Voice Query' : 'Document Analysis'
+  );
+  setOrbStatus(isMesaConnected ? 'Searching Mesa...' : 'Streaming analysis...', 'streaming');
+
+  try {
+    let mesaHits = null;
+    if (isMesaConnected) {
+      mesaHits = await queryMesaIfLoggedIn(prompt);
+    }
+
+    const docs = getActiveDocs();
+    responseDocCount.textContent = `${docs.length} ${docs.length === 1 ? 'doc' : 'docs'}`;
+    responseCitations.innerHTML = docs
+      .map((d) => `<span>Source: ${escapeHtml(d.title)}</span>`)
+      .join('');
+
+    if (useGemini) {
+      const { GoogleGenAI } = await import('@google/genai');
+      const ai = new GoogleGenAI({ apiKey: state.apiKey.trim() });
+      const contextBlock = docs
+        .map((d) => `--- ${d.title} (${d.category}) ---\n${d.content}`)
         .join('\n\n');
 
-      return (
-        intro +
-        bullets +
-        '\n\nRecommendation: Cross-check regional variance figures in Mesa / Analytics (Analytics link in top bar) or add a Gemini session key in the top bar for open-ended multimodal synthesis.'
-      );
-    }
+      const stream = await ai.models.generateContentStream({
+        model: 'gemini-4-hydrogen',
+        contents: `Attached Documents:\n${contextBlock || '(none)'}\n\nUser Question: ${prompt}`,
+        config: {
+          systemInstruction:
+            'You are Sphere, an intelligent document analyzer. Cite exact document names and numbers concisely with plain structured paragraphs.',
+        },
+      });
 
-    async function runAnalysis(rawPrompt, opts = {}) {
-      const prompt = (rawPrompt || '').trim();
-      if (!prompt || state.busy) return;
-
-      if (IS_EMBED) {
-        postToHost({
-          type: 'sphere:query',
-          prompt,
-          mode: state.voiceMode,
-          attachments: getActiveDocs().map((d) => ({ title: d.title, content: d.content })),
-        });
-        return;
-      }
-
-      state.busy = true;
-      analyzeBtn.disabled = true;
-      const docs = getActiveDocs();
-      const useGemini = Boolean(state.apiKey.trim());
-
-      openResponseFrame(
-        prompt,
-        useGemini ? 'Gemini 4 Hydrogen' : 'Demo Corpus Engine',
-        state.voiceMode === 'live-audio' ? 'Voice Query' : 'Document Analysis'
-      );
-      setOrbStatus('Streaming analysis...', 'streaming');
-
-      try {
-        if (useGemini) {
-          const { GoogleGenAI } = await import('@google/genai');
-          const ai = new GoogleGenAI({ apiKey: state.apiKey.trim() });
-          const contextBlock = docs
-            .map((d) => `--- ${d.title} (${d.category}) ---\n${d.content}`)
-            .join('\n\n');
-
-          const stream = await ai.models.generateContentStream({
-            model: 'gemini-4-hydrogen',
-            contents:
-              `Attached Documents:\n${contextBlock || '(none)'}\n\nUser Question: ${prompt}`,
-            config: {
-              systemInstruction:
-                'You are Sphere, Mesa Analytics intelligent Arizona document analyzer. Cite exact document names and numbers concisely with plain structured paragraphs.',
-            },
-          });
-
-          let fullText = '';
-          for await (const chunk of stream) {
-            if (chunk.text) {
-              fullText += chunk.text;
-              responseAnswer.textContent = fullText;
-              orb.pulseTextToken(0.85);
-            }
-          }
-          state.lastAnswerText = fullText;
-        } else {
-          const fullText = buildDemoResponse(prompt, docs);
-          const tokens = fullText.split(/(\s+)/);
-          let built = '';
-          for (let i = 0; i < tokens.length; i++) {
-            built += tokens[i];
-            if (i % 3 === 0 || i === tokens.length - 1) {
-              responseAnswer.textContent = built;
-              orb.pulseTextToken(0.75);
-              await new Promise((r) => setTimeout(r, 18));
-            }
-          }
-          state.lastAnswerText = fullText;
-
-          if (opts.speakDemoReply && 'speechSynthesis' in window) {
-            try {
-              window.speechSynthesis.cancel();
-              const utt = new SpeechSynthesisUtterance(fullText.slice(0, 320));
-              utt.onstart = () => setOrbStatus('Demo Audio · Speaking', 'speaking');
-              utt.onend = () =>
-                setOrbStatus(state.micActive ? 'Demo Audio · Listening' : 'Idle · Ready', state.micActive ? 'listening' : 'idle');
-              window.speechSynthesis.speak(utt);
-            } catch {
-              // Ignore speechSynthesis restriction.
-            }
-          }
-        }
-      } catch (err) {
-        responseAnswer.textContent =
-          `Analysis error: ${err?.message || 'Request failed.'}\n\n` +
-          buildDemoResponse(prompt, docs);
-      } finally {
-        state.busy = false;
-        analyzeBtn.disabled = false;
-        if (!state.micActive) {
-          setOrbStatus('Idle · Ready', 'idle');
-        } else {
-          setOrbStatus('Listening · 16 kHz PCM', 'listening');
+      let fullText = '';
+      for await (const chunk of stream) {
+        if (chunk.text) {
+          fullText += chunk.text;
+          responseAnswer.textContent = fullText;
+          orb.pulseTextToken(0.85);
         }
       }
-    }
-
-    function autoSizeInput() {
-      if (!promptInput) return;
-      promptInput.style.height = 'auto';
-      promptInput.style.height = Math.min(112, promptInput.scrollHeight) + 'px';
-    }
-
-    // Event bindings
-    heroMicBtn?.addEventListener('click', toggleVoiceSession);
-    dockMicBtn?.addEventListener('click', toggleVoiceSession);
-    embedMicBtn?.addEventListener('click', toggleVoiceSession);
-
-    promptInput?.addEventListener('input', autoSizeInput);
-    promptInput?.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter' && !ev.shiftKey) {
-        ev.preventDefault();
-        dockForm?.requestSubmit();
-      }
-    });
-
-    dockForm?.addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      runAnalysis(promptInput.value);
-    });
-
-    attachBtn?.addEventListener('click', () => fileInput?.click());
-    uploadCardTrigger?.addEventListener('click', () => fileInput?.click());
-    fileInput?.addEventListener('change', async (ev) => {
-      await handleFiles(ev.target.files);
-      fileInput.value = '';
-    });
-
-    // Drag & drop document support onto the dock & stage
-    dockForm?.addEventListener('dragover', (ev) => {
-      ev.preventDefault();
-      dockForm.classList.add('is-dragover');
-    });
-    dockForm?.addEventListener('dragleave', () => {
-      dockForm.classList.remove('is-dragover');
-    });
-    dockForm?.addEventListener('drop', async (ev) => {
-      ev.preventDefault();
-      dockForm.classList.remove('is-dragover');
-      await handleFiles(ev.dataTransfer?.files);
-    });
-
-    dockContext?.addEventListener('click', (ev) => {
-      const btn = ev.target.closest('[data-remove-doc]');
-      if (!btn) return;
-      const id = btn.getAttribute('data-remove-doc');
-      if (state.activeSampleIds.has(id)) {
-        state.activeSampleIds.delete(id);
+      state.lastAnswerText = fullText;
+    } else {
+      let fullText = '';
+      if (mesaHits) {
+        if (mesaHits.length === 0) {
+          fullText = `No matching files found in Mesa for "${prompt}".\n\n` + buildDemoResponse(prompt, docs);
+        } else {
+          const hitLines = mesaHits
+            .slice(0, 6)
+            .map((h, i) => `${i + 1}. ${h.title}${h.folder ? ` (${h.folder})` : ''}`)
+            .join('\n');
+          fullText =
+            `Found ${mesaHits.length} matching ${mesaHits.length === 1 ? 'file' : 'files'} in Mesa for "${prompt}":\n\n` +
+            hitLines +
+            '\n\nSelect any preview card above to open the file, or add a Gemini session key in the top bar for multi-document synthesis.';
+        }
       } else {
-        state.uploadedDocs = state.uploadedDocs.filter((d) => d.id !== id);
+        fullText = buildDemoResponse(prompt, docs);
       }
-      renderDocContext();
-    });
 
-    for (const btn of document.querySelectorAll('[data-doc-id]')) {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-doc-id');
-        if (state.activeSampleIds.has(id)) state.activeSampleIds.delete(id);
-        else state.activeSampleIds.add(id);
-        renderDocContext();
-      });
-    }
-
-    for (const btn of document.querySelectorAll('[data-prompt]')) {
-      btn.addEventListener('click', () => {
-        const q = btn.getAttribute('data-prompt');
-        if (promptInput) {
-          promptInput.value = q;
-          autoSizeInput();
+      const tokens = fullText.split(/(\s+)/);
+      let built = '';
+      for (let i = 0; i < tokens.length; i++) {
+        built += tokens[i];
+        if (i % 3 === 0 || i === tokens.length - 1) {
+          responseAnswer.textContent = built;
+          orb.pulseTextToken(0.75);
+          await new Promise((r) => setTimeout(r, 14));
         }
-        runAnalysis(q);
-      });
-    }
-
-    document.getElementById('copyAnswerBtn')?.addEventListener('click', () => {
-      if (state.lastAnswerText) {
-        navigator.clipboard?.writeText(state.lastAnswerText).catch(() => {});
       }
-    });
-    document.getElementById('clearAnswerBtn')?.addEventListener('click', () => {
-      responseStage?.classList.remove('is-open');
-      state.lastAnswerText = '';
-    });
+      state.lastAnswerText = fullText;
 
-    // Modals: API Key & Embed Code
-    openKeyBtn?.addEventListener('click', () => keyDialog?.showModal());
-    openEmbedBtn?.addEventListener('click', () => {
-      if (!document.documentElement.classList.contains('hide-embed-ui')) embedDialog?.showModal();
-    });
-    for (const btn of document.querySelectorAll('[data-close-dialog]')) {
-      btn.addEventListener('click', () => {
-        document.getElementById(btn.getAttribute('data-close-dialog'))?.close();
-      });
-    }
-
-    saveKeyBtn?.addEventListener('click', () => {
-      const val = (apiKeyInput?.value || '').trim();
-      state.apiKey = val;
-      try {
-        if (val) sessionStorage.setItem(KEY_STORAGE, val);
-        else sessionStorage.removeItem(KEY_STORAGE);
-      } catch {}
-      updateKeyUi();
-      keyDialog?.close();
-    });
-
-    clearKeyBtn?.addEventListener('click', () => {
-      state.apiKey = '';
-      if (apiKeyInput) apiKeyInput.value = '';
-      try { sessionStorage.removeItem(KEY_STORAGE); } catch {}
-      updateKeyUi();
-    });
-
-    for (const copyBtn of document.querySelectorAll('[data-copy-target]')) {
-      copyBtn.addEventListener('click', () => {
-        const target = document.getElementById(copyBtn.getAttribute('data-copy-target'));
-        if (!target) return;
-        navigator.clipboard?.writeText(target.textContent || '').then(() => {
-          const prev = copyBtn.textContent;
-          copyBtn.textContent = 'Copied';
-          setTimeout(() => { copyBtn.textContent = prev; }, 1200);
-        }).catch(() => {});
-      });
-    }
-
-    const copyStandaloneBtn = document.getElementById('copyStandaloneBtn');
-    copyStandaloneBtn?.addEventListener('click', async () => {
-      try {
-        const res = await fetch('./sphere-standalone.html');
-        if (!res.ok) throw new Error('Failed to fetch standalone export');
-        const html = await res.text();
-        await navigator.clipboard?.writeText(html);
-        const prev = copyStandaloneBtn.textContent;
-        copyStandaloneBtn.textContent = 'Copied';
-        setTimeout(() => { copyStandaloneBtn.textContent = prev; }, 1200);
-      } catch {
-        copyStandaloneBtn.textContent = 'Use Download';
-        setTimeout(() => { copyStandaloneBtn.textContent = 'Copy Full HTML'; }, 1600);
+      if (opts.speakDemoReply && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utt = new SpeechSynthesisUtterance(fullText.slice(0, 320));
+          utt.onstart = () => setOrbStatus('Audio · Speaking', 'speaking');
+          utt.onend = () =>
+            setOrbStatus(state.micActive ? 'Audio · Listening' : 'Idle · Ready', state.micActive ? 'listening' : 'idle');
+          window.speechSynthesis.speak(utt);
+        } catch {}
       }
-    });
+    }
+  } catch (err) {
+    responseAnswer.textContent =
+      `Request notice: ${err?.message || 'Search failed.'}\n\n` +
+      buildDemoResponse(prompt, getActiveDocs());
+  } finally {
+    state.busy = false;
+    analyzeBtn.disabled = false;
+    if (!state.micActive) {
+      setOrbStatus('Idle · Ready', 'idle');
+    } else {
+      setOrbStatus('Listening · 16 kHz PCM', 'listening');
+    }
+  }
+}
 
-    // Inbound postMessage bridge from host MCP + proxy page (used in ?embed=1 or parent overlay)
-    window.addEventListener('message', (ev) => {
-      const msg = ev.data;
-      if (!msg || typeof msg !== 'object') return;
+function autoSizeInput() {
+  if (!promptInput) return;
+  promptInput.style.height = 'auto';
+  promptInput.style.height = Math.min(112, promptInput.scrollHeight) + 'px';
+}
 
-      if (msg.type === 'host:stream-chunk') {
-        setOrbStatus('Host MCP · Streaming', 'streaming');
-        orb?.pulseTextToken(0.85);
-        if (!IS_EMBED && responseAnswer && msg.text) {
-          responseStage?.classList.add('is-open');
-          responseAnswer.textContent += msg.text;
-        }
-      } else if (msg.type === 'host:audio-chunk' && msg.pcm24kBase64) {
-        setOrbStatus('Host MCP · Speaking', 'speaking');
-        orb?.pushAudio24k(msg.pcm24kBase64);
-      } else if (msg.type === 'host:interrupt') {
-        orb?.interruptAudio();
-        setOrbStatus(state.micActive ? 'Listening' : 'Idle · Ready', state.micActive ? 'listening' : 'idle');
-      } else if (msg.type === 'host:turn-complete') {
-        setOrbStatus(state.micActive ? 'Listening' : 'Idle · Ready', state.micActive ? 'listening' : 'idle');
-      } else if (msg.type === 'host:insert-text' && msg.text) {
-        insertAtCursor(promptInput, msg.text);
-        autoSizeInput();
-        orb?.pulseTextToken(0.6);
-      } else if (msg.type === 'host:set-state' && msg.state) {
-        orb?.setState(msg.state);
-      }
-    });
+/* Mesa Login Modal Bindings (Shared storage with wizard-view.html) */
+openLoginBtn?.addEventListener('click', () => {
+  mesaEndpoint.value = state.mesaBase;
+  try {
+    if (!state.mesaBase) mesaEndpoint.value = localStorage.getItem(MESA_URL_KEY) || '';
+  } catch {}
+  mesaSecret.value = state.mesaToken;
+  mesaLoginError.textContent = '';
+  mesaLoginDialog?.showModal();
+});
 
-    updateKeyUi();
+function applyMesaConnection(url, tokenValue) {
+  state.mesaBase = url;
+  state.mesaToken = tokenValue;
+  state.mesaResults = [];
+  thumbCache.clear();
+  try {
+    if (url) {
+      const payload = JSON.stringify({ url, token: tokenValue });
+      localStorage.setItem(MESA_URL_KEY, url);
+      sessionStorage.setItem(MESA_SESSION_KEY, payload);
+      localStorage.setItem(MESA_SESSION_KEY, payload);
+    } else {
+      localStorage.removeItem(MESA_URL_KEY);
+      sessionStorage.removeItem(MESA_SESSION_KEY);
+      localStorage.removeItem(MESA_SESSION_KEY);
+    }
+  } catch {}
+  updateMesaLoginUi(url ? 'Connected' : 'Login', Boolean(url));
+  renderPreviewGallery();
+  renderDocContext();
+  mesaLoginDialog?.close();
+}
+
+mesaLoginForm?.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  let url;
+  try {
+    url = normalizeMesaURL(mesaEndpoint.value);
+  } catch {
+    mesaLoginError.textContent = 'Enter a valid HTTPS service URL.';
+    return;
+  }
+  const value = mesaSecret.value.trim();
+  if (!/^[!-~]+$/.test(value)) {
+    mesaLoginError.textContent = 'Enter the Mesa browser token.';
+    return;
+  }
+  applyMesaConnection(url, value);
+});
+
+mesaUseDemoBtn?.addEventListener('click', () => applyMesaConnection('', ''));
+
+viewerCopyBtn?.addEventListener('click', () => {
+  const item = state.viewerItem;
+  if (!item) return;
+  const text = `Look up "${item.title}"${item.folder ? ` in folder "${item.folder}"` : ''}${item.mesaId ? ` (file ID: ${item.mesaId})` : ''} in Mesa and summarize the key technical details.`;
+  navigator.clipboard?.writeText(text).then(() => {
+    viewerCopyBtn.textContent = 'Copied';
+    setTimeout(() => { viewerCopyBtn.textContent = 'Copy for Gemini'; }, 1400);
+  }).catch(() => {});
+});
+
+viewerDialog?.addEventListener('close', () => {
+  if (state.viewerObjectUrl) {
+    URL.revokeObjectURL(state.viewerObjectUrl);
+    state.viewerObjectUrl = null;
+  }
+  state.viewerItem = null;
+});
+
+heroMicBtn?.addEventListener('click', toggleVoiceSession);
+dockMicBtn?.addEventListener('click', toggleVoiceSession);
+embedMicBtn?.addEventListener('click', toggleVoiceSession);
+
+promptInput?.addEventListener('input', autoSizeInput);
+promptInput?.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter' && !ev.shiftKey) {
+    ev.preventDefault();
+    dockForm?.requestSubmit();
+  }
+});
+
+dockForm?.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  runAnalysis(promptInput.value);
+});
+
+attachBtn?.addEventListener('click', () => fileInput?.click());
+uploadCardTrigger?.addEventListener('click', () => fileInput?.click());
+fileInput?.addEventListener('change', async (ev) => {
+  await handleFiles(ev.target.files);
+  fileInput.value = '';
+});
+
+dockForm?.addEventListener('dragover', (ev) => {
+  ev.preventDefault();
+  dockForm.classList.add('is-dragover');
+});
+dockForm?.addEventListener('dragleave', () => {
+  dockForm.classList.remove('is-dragover');
+});
+dockForm?.addEventListener('drop', async (ev) => {
+  ev.preventDefault();
+  dockForm.classList.remove('is-dragover');
+  await handleFiles(ev.dataTransfer?.files);
+});
+
+dockContext?.addEventListener('click', (ev) => {
+  const btn = ev.target.closest('[data-remove-doc]');
+  if (!btn) return;
+  const id = btn.getAttribute('data-remove-doc');
+  if (state.activeSampleIds.has(id)) {
+    state.activeSampleIds.delete(id);
+  } else {
+    state.uploadedDocs = state.uploadedDocs.filter((d) => d.id !== id);
+    for (const m of state.mesaResults) {
+      if (m.id === id) m.attached = false;
+    }
+  }
+  renderDocContext();
+});
+
+for (const btn of document.querySelectorAll('[data-doc-id]')) {
+  btn.addEventListener('click', () => {
+    const id = btn.getAttribute('data-doc-id');
+    if (state.activeSampleIds.has(id)) state.activeSampleIds.delete(id);
+    else state.activeSampleIds.add(id);
     renderDocContext();
-    postToHost({ type: 'sphere:ready', voiceMode: state.voiceMode });
+  });
+}
+
+for (const btn of document.querySelectorAll('[data-prompt]')) {
+  btn.addEventListener('click', () => {
+    const q = btn.getAttribute('data-prompt');
+    if (promptInput) {
+      promptInput.value = q;
+      autoSizeInput();
+    }
+    runAnalysis(q);
+  });
+}
+
+document.getElementById('copyAnswerBtn')?.addEventListener('click', () => {
+  if (state.lastAnswerText) {
+    navigator.clipboard?.writeText(state.lastAnswerText).catch(() => {});
+  }
+});
+document.getElementById('clearAnswerBtn')?.addEventListener('click', () => {
+  responseStage?.classList.remove('is-open');
+  if (responseStage) responseStage.hidden = true;
+  state.lastAnswerText = '';
+});
+
+openKeyBtn?.addEventListener('click', () => keyDialog?.showModal());
+openEmbedBtn?.addEventListener('click', () => {
+  if (!document.documentElement.classList.contains('hide-embed-ui')) embedDialog?.showModal();
+});
+for (const btn of document.querySelectorAll('[data-close-dialog]')) {
+  btn.addEventListener('click', () => {
+    document.getElementById(btn.getAttribute('data-close-dialog'))?.close();
+  });
+}
+
+saveKeyBtn?.addEventListener('click', () => {
+  const val = (apiKeyInput?.value || '').trim();
+  state.apiKey = val;
+  try {
+    if (val) sessionStorage.setItem(KEY_STORAGE, val);
+    else sessionStorage.removeItem(KEY_STORAGE);
+  } catch {}
+  updateKeyUi();
+  keyDialog?.close();
+});
+
+clearKeyBtn?.addEventListener('click', () => {
+  state.apiKey = '';
+  if (apiKeyInput) apiKeyInput.value = '';
+  try { sessionStorage.removeItem(KEY_STORAGE); } catch {}
+  updateKeyUi();
+});
+
+for (const copyBtn of document.querySelectorAll('[data-copy-target]')) {
+  copyBtn.addEventListener('click', () => {
+    const target = document.getElementById(copyBtn.getAttribute('data-copy-target'));
+    if (!target) return;
+    navigator.clipboard?.writeText(target.textContent || '').then(() => {
+      const prev = copyBtn.textContent;
+      copyBtn.textContent = 'Copied';
+      setTimeout(() => { copyBtn.textContent = prev; }, 1200);
+    }).catch(() => {});
+  });
+}
+
+const copyStandaloneBtn = document.getElementById('copyStandaloneBtn');
+copyStandaloneBtn?.addEventListener('click', async () => {
+  try {
+    const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    await navigator.clipboard?.writeText(html);
+    const prev = copyStandaloneBtn.textContent;
+    copyStandaloneBtn.textContent = 'Copied';
+    setTimeout(() => { copyStandaloneBtn.textContent = prev; }, 1200);
+  } catch {
+    copyStandaloneBtn.textContent = 'Use Download';
+    setTimeout(() => { copyStandaloneBtn.textContent = 'Copy Full HTML'; }, 1600);
+  }
+});
+
+window.addEventListener('message', (ev) => {
+  const msg = ev.data;
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'host:stream-chunk') {
+    setOrbStatus('Host · Streaming', 'streaming');
+    orb?.pulseTextToken(0.85);
+    if (!IS_EMBED && responseAnswer && msg.text) {
+      responseStage.hidden = false;
+      responseStage.classList.add('is-open');
+      responseAnswer.textContent += msg.text;
+    }
+  } else if (msg.type === 'host:audio-chunk' && msg.pcm24kBase64) {
+    setOrbStatus('Host · Speaking', 'speaking');
+    orb?.pushAudio24k(msg.pcm24kBase64);
+  } else if (msg.type === 'host:interrupt') {
+    orb?.interruptAudio();
+    setOrbStatus(state.micActive ? 'Listening' : 'Idle · Ready', state.micActive ? 'listening' : 'idle');
+  } else if (msg.type === 'host:turn-complete') {
+    setOrbStatus(state.micActive ? 'Listening' : 'Idle · Ready', state.micActive ? 'listening' : 'idle');
+  } else if (msg.type === 'host:insert-text' && msg.text) {
+    insertAtCursor(promptInput, msg.text);
+    autoSizeInput();
+    orb?.pulseTextToken(0.6);
+  } else if (msg.type === 'host:set-state' && msg.state) {
+    orb?.setState(msg.state);
+  }
+});
+
+updateMesaLoginUi();
+updateKeyUi();
+renderPreviewGallery();
+renderDocContext();
+postToHost({ type: 'sphere:ready', voiceMode: state.voiceMode });
   </script>
 </body>
 </html>
