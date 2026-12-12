@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sphere Stage UI Sandbox</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --bg-band: #11151d;
+      --bg-raised: #161b26;
+      --ink: #f3f5f8;
+      --ink-2: #c5ccd8;
+      --ink-3: #8792a6;
+      --rule: rgba(255, 255, 255, 0.09);
+      --rule-strong: rgba(255, 255, 255, 0.18);
+      --yellow: #eaff54;
+      --yellow-ink: #111307;
+      --emerald: #34d399;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      padding: 16px;
+    }
+
+    .sandbox-toolbar {
+      max-width: 940px;
+      margin: 0 auto 16px;
+      padding: 10px 14px;
+      background: var(--bg-band);
+      border: 1px solid var(--rule-strong);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sandbox-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    .sb-btn, .ghost-btn {
+      height: 28px;
+      padding: 0 10px;
+      background: var(--bg-raised);
+      border: 1px solid var(--rule-strong);
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .sb-btn.is-active {
+      background: var(--yellow);
+      color: var(--yellow-ink);
+      border-color: #c9df7b;
+      font-weight: 700;
+    }
+
+    #viewportFrame {
+      margin: 0 auto;
+      transition: max-width 0.22s ease;
+      max-width: 940px;
+    }
+
+    #viewportFrame.is-mobile {
+      max-width: 412px;
+      padding: 12px;
+      border: 1px solid var(--rule-strong);
+      border-radius: 22px;
+      background: #080a0e;
+    }
+
+    /* Force mobile grid rules inside simulated phone frame */
+    #viewportFrame.is-mobile .poly-bento-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      grid-template-areas:
+        "hero center"
+        "bottom side" !important;
+    }
+    #viewportFrame.is-mobile .poly-two-col {
+      grid-template-columns: 1fr !important;
+    }
+    #viewportFrame.is-mobile .poly-kpi-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="sandbox-toolbar">
+    <div class="sandbox-group">
+      <button class="sb-btn is-active" data-preset="bento">Bento Command</button>
+      <button class="sb-btn" data-preset="diagnostic">Field Diagnostic</button>
+      <button class="sb-btn" data-preset="ops">Ops Snapshot</button>
+    </div>
+    <div class="sandbox-group">
+      <button class="sb-btn is-active" data-view="desktop">Desktop (940px)</button>
+      <button class="sb-btn" data-view="mobile">Mobile (412px)</button>
+    </div>
+  </div>
+
+  <div id="viewportFrame">
+    <div id="polymorphicStageHost"></div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      bento: {
+        layout: 'bento',
+        badge: 'STAGE · BENTO COMMAND',
+        meta: 'kb.db + Live Viewport · Responsive Remap',
+        top_strip: [
+          { type: 'kpi', label: 'ACTIVE FLEET', value: '14 / 18', sub: 'PHX Metro' },
+          { type: 'kpi', label: 'KB CARDS', value: '15 Live', sub: 'Gen f62b8327' },
+          { type: 'kpi', label: 'QUOTE WIN', value: '68.4%', sub: '+4.2% wk' },
+        ],
+        bento_hero: [
+          {
+            type: 'embed',
+            title: 'Live Page Viewport',
+            tag: 'IFRAME',
+            src: './index.html',
+          },
+        ],
+        stage_left: [
+          {
+            type: 'kv',
+            title: 'Allianz Essential Income 7',
+            tag: 'VERIFIED KB',
+            rows: [
+              ['Surrender Period', '7 Years'],
+              ['Income Rider', 'Built-in Lifetime'],
+              ['Index Options', 'S&P 500 / Bloomberg'],
+            ],
+          },
+        ],
+        bottom_dock: [
+          {
+            type: 'kv',
+            title: 'Symbio R454B · J14',
+            tag: '24VAC',
+            rows: [
+              ['Pin 1–2', '24VAC Transformer'],
+              ['Leak Sensor', 'A2L Mitigation Active'],
+            ],
+          },
+        ],
+        stage_right: [
+          {
+            type: 'checklist',
+            title: 'Field Dispatch Checks',
+            tag: '3 STEPS',
+            items: [
+              'Verify 24VAC secondary on J14',
+              'Confirm A2L sensor LED steady green',
+              'Log serial & capture 40-pt callout',
+            ],
+          },
+        ],
+      },
+      diagnostic: {
+        layout: 'diagnostic',
+        badge: 'STAGE · FIELD DIAGNOSTIC',
+        meta: 'Symbio R454B Control Board',
+        top_strip: [
+          { type: 'kpi', label: 'INPUT VOLTS', value: '24.4 VAC', sub: 'Nominal' },
+          { type: 'kpi', label: 'REFRIGERANT', value: 'R-454B', sub: 'A2L' },
+          { type: 'kpi', label: 'BOARD REV', value: 'v2.4', sub: 'Verified' },
+          { type: 'kpi', label: 'ALERTS', value: '0 Active', sub: 'Clear' },
+        ],
+        stage_left: [
+          {
+            type: 'kv',
+            title: 'Terminal Pinout',
+            tag: 'J14',
+            rows: [
+              ['J14-1', 'R (24VAC Hot)'],
+              ['J14-2', 'C (Common)'],
+              ['J14-3', 'A2L Sensor Signal'],
+            ],
+          },
+        ],
+        stage_right: [
+          {
+            type: 'checklist',
+            title: 'Isolation Sequence',
+            tag: 'PLAYBOOK',
+            items: [
+              'Disconnect thermostat calls before meter test',
+              'Check continuity across J14 harness',
+            ],
+          },
+        ],
+        bottom_dock: [],
+      },
+      ops: {
+        layout: 'ops',
+        badge: 'STAGE · OPS SNAPSHOT',
+        meta: 'Mesa + kb.db Hybrid Index',
+        top_strip: [
+          { type: 'kpi', label: 'WORK ORDERS', value: '116', sub: '14/18 Techs' },
+          { type: 'kpi', label: 'ZONE REV', value: '$8,097', sub: '+19.6%' },
+          { type: 'kpi', label: 'WEEKLY', value: '$32.1k', sub: '+12.5%' },
+          { type: 'kpi', label: 'AVG ETA', value: '18m', sub: '14 En Route' },
+        ],
+        stage_left: [
+          {
+            type: 'kv',
+            title: 'Zone Breakdown',
+            tag: 'LIVE',
+            rows: [
+              ['Scottsdale', '42 jobs'],
+              ['Tempe', '38 jobs'],
+              ['Mesa', '36 jobs'],
+            ],
+          },
+        ],
+        stage_right: [
+          {
+            type: 'checklist',
+            title: 'Shift Priorities',
+            tag: 'OPS',
+            items: [
+              'Route overflow calls to Mesa #4',
+              'Sync end-of-day parts manifest',
+            ],
+          },
+        ],
+        bottom_dock: [],
+      },
+    };
+
+    function buildPrimitive(item) {
+      if (item.type === 'kpi') {
+        const el = document.createElement('div');
+        el.className = 'deck-kpi';
+        el.innerHTML = `
+          <span class="deck-kpi-label">${item.label || ''}</span>
+          <span class="deck-kpi-value">${item.value || ''}</span>
+          <span class="deck-kpi-sub">${item.sub || ''}</span>
+        `;
+        return el;
+      }
+
+      const card = document.createElement('article');
+      card.className = 'deck-card' + (item.warning ? ' is-warning' : '');
+      card.innerHTML = `
+        <div class="deck-card-head">
+          <h3 class="deck-card-title">${item.title || ''}</h3>
+          ${item.tag ? `<span class="deck-tag">${item.tag}</span>` : ''}
+        </div>
+      `;
+
+      if (item.type === 'embed') {
+        const wrap = document.createElement('div');
+        wrap.className = 'deck-embed-frame';
+        const iframe = document.createElement('iframe');
+        iframe.src = item.src || './index.html';
+        iframe.loading = 'lazy';
+        wrap.appendChild(iframe);
+        card.appendChild(wrap);
+      } else if (item.type === 'kv') {
+        const tbl = document.createElement('table');
+        tbl.className = 'deck-kv-table';
+        (item.rows || []).forEach(([k, v]) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${k}</td><td>${v}</td>`;
+          tbl.appendChild(tr);
+        });
+        card.appendChild(tbl);
+      } else if (item.type === 'checklist') {
+        const ul = document.createElement('ul');
+        ul.className = 'deck-checklist';
+        (item.items || []).forEach((text) => {
+          const li = document.createElement('li');
+          li.innerHTML = `<label class="deck-check-item"><input type="checkbox"><span>${text}</span></label>`;
+          ul.appendChild(li);
+        });
+        card.appendChild(ul);
+      }
+      return card;
+    }
+
+    function renderStage(payload) {
+      const host = document.getElementById('polymorphicStageHost');
+      const tpl = document.getElementById(`stage-${payload.layout}`) || document.getElementById('stage-ops');
+      host.innerHTML = '';
+      const node = tpl.content.cloneNode(true);
+
+      const badge = node.querySelector('[data-bind="badge"]');
+      const meta = node.querySelector('[data-bind="meta"]');
+      if (badge && payload.badge) badge.textContent = payload.badge;
+      if (meta && payload.meta) meta.textContent = ` · ${payload.meta}`;
+
+      ['top_strip', 'bento_hero', 'stage_left', 'stage_right', 'bottom_dock'].forEach((slotName) => {
+        const slotEl = node.querySelector(`[data-slot="${slotName}"]`);
+        if (!slotEl) return;
+        (payload[slotName] || []).forEach((item) => slotEl.appendChild(buildPrimitive(item)));
+      });
+
+      const resetBtn = node.querySelector('[data-stage-reset]');
+      if (resetBtn) resetBtn.onclick = () => renderStage(PRESETS.bento);
+
+      host.appendChild(node);
+    }
+
+    async function boot() {
+      const res = await fetch(`./stages.html?t=${Date.now()}`, { cache: 'no-store' });
+      const html = await res.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      doc.querySelectorAll('style[data-stage-library-css], template').forEach((el) => {
+        document.body.appendChild(document.importNode(el, true));
+      });
+      renderStage(PRESETS.bento);
+    }
+
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        renderStage(PRESETS[btn.dataset.preset]);
+      });
+    });
+
+    document.querySelectorAll('[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-view]').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        document.getElementById('viewportFrame').classList.toggle('is-mobile', btn.dataset.view === 'mobile');
+      });
+    });
+
+    boot();
+  </script>
+</body>
+</html>
