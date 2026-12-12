@@ -97,6 +97,55 @@
       gap: 14px;
     }
 
+    /* --- Desktop Bento -> Mobile 2x2 + 3-KPI Telemetry Remap --- */
+    .poly-bento-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1.55fr 1fr;
+      grid-template-areas:
+        "hero center side"
+        "hero bottom side";
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .poly-bento-hero   { grid-area: hero;   display: flex; flex-direction: column; gap: 14px; }
+    .poly-bento-center { grid-area: center; display: flex; flex-direction: column; gap: 14px; }
+    .poly-bento-bottom { grid-area: bottom; display: flex; flex-direction: column; gap: 14px; }
+    .poly-bento-side   { grid-area: side;   display: flex; flex-direction: column; gap: 14px; }
+
+    .poly-bento-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 780px) {
+      .poly-bento-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas:
+          "hero center"
+          "bottom side";
+      }
+    }
+
+    .deck-embed-frame {
+      position: relative;
+      width: 100%;
+      height: 230px;
+      overflow: hidden;
+      border: 1px solid var(--rule-strong);
+      background: #090b10;
+    }
+
+    .deck-embed-frame iframe {
+      width: 200%;
+      height: 200%;
+      border: 0;
+      transform: scale(0.5);
+      transform-origin: 0 0;
+      pointer-events: auto;
+    }
+
     .deck-card {
       background: var(--bg-raised);
       border: 1px solid var(--rule);
@@ -196,6 +245,26 @@
   </style>
 </head>
 <body>
+  <!-- Bento -> Mobile 2x2 Telemetry Layout -->
+  <template id="stage-bento">
+    <section class="poly-stage" data-layout="bento">
+      <div class="poly-stage-bar">
+        <div>
+          <span class="poly-stage-badge" data-bind="badge">STAGE · BENTO COMMAND</span>
+          <span class="poly-stage-meta" data-bind="meta"></span>
+        </div>
+        <button type="button" class="ghost-btn" data-stage-reset>Reset to Files</button>
+      </div>
+      <div class="poly-bento-grid">
+        <div class="poly-bento-hero" data-slot="bento_hero"></div>
+        <div class="poly-bento-center" data-slot="stage_left"></div>
+        <div class="poly-bento-bottom" data-slot="bottom_dock"></div>
+        <div class="poly-bento-side" data-slot="stage_right"></div>
+      </div>
+      <div class="poly-bento-kpis" data-slot="top_strip"></div>
+    </section>
+  </template>
+
   <!-- Ops Snapshot Layout -->
   <template id="stage-ops">
     <section class="poly-stage" data-layout="ops">
