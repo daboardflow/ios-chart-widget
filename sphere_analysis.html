@@ -3146,33 +3146,31 @@ async function connectGeminiLive() {
     const isTranscribe = state.voiceMode === 'voice-to-text';
     const model = 'gemini-2.5-flash-native-audio-preview-12-2025';
 
-    const config = isTranscribe
-      ? {
-          responseModalities: [Modality.TEXT],
-          inputAudioTranscription: {},
-        }
-      : {
-          responseModalities: [Modality.AUDIO],
-          inputAudioTranscription: {},
-          outputAudioTranscription: {},
-          generationConfig: {
-            maxOutputTokens: 180,
-          },
-          realtimeInputConfig: {
-            automaticActivityDetection: {
-              silenceDurationMs: 500,
-              prefixPaddingMs: 150,
-            },
-          },
-          speechConfig: {
-            voiceConfig: { prebuiltVoiceConfig: { voiceName: state.voiceName || 'Zephyr' } },
-          },
-          ...(isMesaConnected ? { tools: LIVE_MCP_TOOLS } : {}),
-          systemInstruction:
-            "You are Sphere. Speak in 1 to 3 short sentences (under 40 words). Lead with the exact value, terminal, or rule first. " +
-            "Never read Markdown tables or card IDs aloud—use renderStage(layout='diagnostic'|'ops'|'briefing') to display structured data visually. " +
-            "Always query kb_search first; if low_confidence_warning is true or source_locators say 'not yet ingested', state clearly that manufacturer specs are not yet verified in kb.db and call search_mesa.",
-        };
+    const config = {
+      responseModalities: [Modality.AUDIO],
+      inputAudioTranscription: {},
+      outputAudioTranscription: {},
+      generationConfig: {
+        maxOutputTokens: 450,
+        thinkingConfig: { thinkingBudget: 0 },
+      },
+      realtimeInputConfig: {
+        automaticActivityDetection: {
+          silenceDurationMs: 650,
+          prefixPaddingMs: 150,
+        },
+      },
+      speechConfig: {
+        voiceConfig: { prebuiltVoiceConfig: { voiceName: state.voiceName || 'Zephyr' } },
+      },
+      ...(isMesaConnected && !isTranscribe ? { tools: LIVE_MCP_TOOLS } : {}),
+      systemInstruction: isTranscribe
+        ? "Transcribe user speech accurately. Domain terms include: Allianz, Allianz Essential Income 7, Allianz Accumulation Advantage, Symbio R454B, J14, 24VAC. Output only a brief 'OK'."
+        : "You are Sphere. Never narrate your internal reasoning, planning, or tool-calling steps aloud. " +
+          "Speak only the final answer in 1 to 3 concise sentences (under 45 words), leading with the exact figure, terminal, or rule. " +
+          "Domain vocabulary: Allianz (often misheard as 'Alion' or 'Alliance'), Allianz Essential Income 7, Allianz Accumulation Advantage, Symbio R454B, J14, 24VAC. " +
+          "Always query kb_search first using corrected domain spelling; if low_confidence_warning is true or source_locators say 'not yet ingested', state that manufacturer specs are not yet verified in kb.db and check search_mesa. Use renderStage to show structured tables visually.",
+    };
 
     let liveReplyBuffer = '';
     state.liveSession = await liveAi.live.connect({
@@ -3210,7 +3208,7 @@ async function connectGeminiLive() {
           }
 
           for (const part of sc.modelTurn?.parts || []) {
-            if (part.inlineData?.data) {
+            if (!isTranscribe && part.inlineData?.data) {
               setOrbStatus('Speaking · 24 kHz PCM', 'speaking');
               orb.pushAudio24k(part.inlineData.data);
             }
