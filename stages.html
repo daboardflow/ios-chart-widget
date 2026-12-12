@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <title>Sphere Stage Library</title>
+  <style data-stage-library-css>
+    .poly-stage {
+      width: 100%;
+      max-width: 940px;
+      margin: 0 auto 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .poly-stage-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--bg-band);
+      border: 1px solid var(--rule-strong);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .poly-stage-badge {
+      color: var(--yellow);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .poly-stage-meta {
+      color: var(--ink-3);
+    }
+
+    .poly-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 760px) {
+      .poly-kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .deck-kpi {
+      background: var(--bg-raised);
+      border: 1px solid var(--rule);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .deck-kpi-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .deck-kpi-value {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .deck-kpi-sub {
+      font-size: 11.5px;
+      color: var(--emerald);
+    }
+
+    .poly-two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .poly-two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .poly-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .deck-card {
+      background: var(--bg-raised);
+      border: 1px solid var(--rule);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .deck-card.is-warning {
+      border-color: rgba(248, 113, 113, 0.55);
+      background: rgba(248, 113, 113, 0.06);
+    }
+
+    .deck-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .deck-card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .deck-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border: 1px solid var(--rule-strong);
+      color: var(--yellow);
+      text-transform: uppercase;
+    }
+
+    .deck-kv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .deck-kv-table td {
+      padding: 6px 4px;
+      border-top: 1px solid var(--rule);
+    }
+
+    .deck-kv-table td:first-child {
+      color: var(--ink-3);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      width: 42%;
+    }
+
+    .deck-kv-table td:last-child {
+      color: var(--ink);
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .deck-checklist {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .deck-check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+
+    .deck-check-item input {
+      accent-color: var(--yellow);
+      margin-top: 3px;
+    }
+
+    .deck-action-btn {
+      align-self: flex-start;
+      height: 28px;
+      padding: 0 12px;
+      background: var(--yellow);
+      border: 1px solid #c9df7b;
+      color: var(--yellow-ink);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <!-- Ops Snapshot Layout -->
+  <template id="stage-ops">
+    <section class="poly-stage" data-layout="ops">
+      <div class="poly-stage-bar">
+        <div>
+          <span class="poly-stage-badge" data-bind="badge">STAGE · OPS SNAPSHOT</span>
+          <span class="poly-stage-meta" data-bind="meta"></span>
+        </div>
+        <button type="button" class="ghost-btn" data-stage-reset>Reset to Files</button>
+      </div>
+      <div class="poly-kpi-strip" data-slot="top_strip"></div>
+      <div class="poly-two-col">
+        <div class="poly-col" data-slot="stage_left"></div>
+        <div class="poly-col" data-slot="stage_right"></div>
+      </div>
+      <div class="poly-col" data-slot="bottom_dock"></div>
+    </section>
+  </template>
+
+  <!-- Field Diagnostic Layout -->
+  <template id="stage-diagnostic">
+    <section class="poly-stage" data-layout="diagnostic">
+      <div class="poly-stage-bar">
+        <div>
+          <span class="poly-stage-badge" data-bind="badge">STAGE · FIELD DIAGNOSTIC</span>
+          <span class="poly-stage-meta" data-bind="meta"></span>
+        </div>
+        <button type="button" class="ghost-btn" data-stage-reset>Reset to Files</button>
+      </div>
+      <div class="poly-kpi-strip" data-slot="top_strip"></div>
+      <div class="poly-two-col">
+        <div class="poly-col" data-slot="stage_left"></div>
+        <div class="poly-col" data-slot="stage_right"></div>
+      </div>
+      <div class="poly-col" data-slot="bottom_dock"></div>
+    </section>
+  </template>
+
+  <!-- Executive Briefing Layout -->
+  <template id="stage-briefing">
+    <section class="poly-stage" data-layout="briefing">
+      <div class="poly-stage-bar">
+        <div>
+          <span class="poly-stage-badge" data-bind="badge">STAGE · EXECUTIVE BRIEFING</span>
+          <span class="poly-stage-meta" data-bind="meta"></span>
+        </div>
+        <button type="button" class="ghost-btn" data-stage-reset>Reset to Files</button>
+      </div>
+      <div class="poly-two-col">
+        <div class="poly-col" data-slot="stage_left"></div>
+        <div class="poly-col" data-slot="stage_right"></div>
+      </div>
+      <div class="poly-col" data-slot="bottom_dock"></div>
+    </section>
+  </template>
+</body>
+</html>
