@@ -3,679 +3,625 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0B0F17">
-<title>Mesa / Command</title>
+<meta name="theme-color" content="#060607">
+<title>Mesa / Void Command</title>
 <style>
 :root {
   color-scheme: dark;
-  --bg: #0B0F17;
-  --bg-raised: #101622;
-  --bg-hover: #161F30;
-  --ink: #F8FAFC;
-  --ink-2: #CBD5E1;
-  --ink-3: #8E9CB4;
-  --rule: #212B3E;
-  --rule-strong: #32415C;
-  --yellow: #eaff54;
-  --yellow-ink: #171d0a;
+  --void: #060607;
+  --ink: #ECECEC;
+  --dim: rgba(236, 236, 236, 0.56);
+  --faint: rgba(236, 236, 236, 0.32);
+  --hairline: rgba(236, 236, 236, 0.12);
+  --hairline-strong: rgba(236, 236, 236, 0.28);
+  --acid: #eaff54;
+  --acid-ink: #060607;
   --emerald: #3ddc84;
   --amber: #ffb020;
   --red: #ff4d5e;
   --sky: #38BDF8;
-  --indigo: #6366F1;
-  --mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
-  font: 14px/1.4 Geist, Inter, system-ui, -apple-system, sans-serif;
-  color: var(--ink);
-  background: var(--bg);
+  --display: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-body {
+html, body {
   margin: 0;
-  height: 100vh;
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  background: var(--bg);
-}
-
-h1, h2, h3, p { margin: 0; }
-
-button, select, input {
-  font: inherit;
-  min-width: 0;
-  border: 1px solid var(--rule-strong);
-  background: var(--bg);
+  background: var(--void);
   color: var(--ink);
-  border-radius: 0;
-  padding: 5px 9px;
+  font-family: var(--display);
 }
 
-button, select { cursor: pointer; }
-button:hover { border-color: var(--yellow); }
-:focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; }
-
-/* ---- Topbar (Slicer bar removed) ---- */
-.topbar {
-  background: #080B12;
-  border-bottom: 1px solid var(--rule);
-  flex: none;
+/* ---- Full-Bleed Spatial Void Canvas ---- */
+.void-stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(140% 110% at 50% 40%, rgb(10, 10, 13) 0%, rgb(6, 6, 7) 60%);
 }
 
-.topbar-inner {
+/* Ambient radial light fields from VOID */
+.glow-indigo {
+  pointer-events: none;
+  position: absolute;
+  left: -18%;
+  top: -28%;
+  width: 78vw;
+  height: 78vh;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(80, 60, 160, 0.13) 0%, transparent 65%);
+  filter: blur(42px);
+  z-index: 1;
+}
+
+.glow-ember {
+  pointer-events: none;
+  position: absolute;
+  right: -14%;
+  bottom: -32%;
+  width: 68vw;
+  height: 85vh;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 110, 50, 0.08) 0%, transparent 65%);
+  filter: blur(48px);
+  z-index: 1;
+}
+
+/* Giant Faint Background Watermark Typography */
+.void-watermark {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(140px, 24vw, 360px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(236, 236, 236, 0.055);
+  user-select: none;
+  z-index: 1;
+}
+
+/* Hosted KB Galaxy & Sphere Iframe */
+#galaxyFrame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  z-index: 2;
+  background: transparent;
+}
+
+/* Vignette & Subtle Scanline Film */
+.vignette {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  background: radial-gradient(circle at 50% 50%, transparent 58%, rgba(3, 3, 5, 0.72) 100%);
+}
+
+/* ---- Top Floating Corner Header (No Wall) ---- */
+.hud-header {
+  pointer-events: none;
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+}
+
+.brand-cluster {
+  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 46px;
-  padding: 0 16px;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink);
-  text-decoration: none;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
-.brand em {
-  color: var(--ink-3);
-  font-style: normal;
-  font-weight: 500;
 }
 
 .brandmark {
   width: 30px;
   height: 30px;
   border-radius: 7px;
-  background: linear-gradient(145deg, #1E324D 0%, #101B2D 100%);
-  border: 1px solid rgba(234, 255, 84, 0.28);
+  background: rgba(18, 28, 45, 0.78);
+  border: 1px solid rgba(234, 255, 84, 0.35);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: none;
+  backdrop-filter: blur(10px);
 }
 
-.header-scope {
-  margin-left: auto;
-  color: var(--ink-3);
-  font: 11px var(--mono);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--emerald);
-  display: inline-block;
-  box-shadow: 0 0 8px var(--emerald);
-}
-
-/* ---- Frameless Touching Bento Grid (5 Window Panes) ---- */
-.bento-workspace {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  gap: 0;
-  /* Left rail (3 & 4) | Center slightly narrower (1 & 2) | Right tall rail (5) */
-  grid-template-columns: minmax(250px, 1.05fr) minmax(420px, 2.15fr) minmax(300px, 1.25fr);
-  grid-template-rows: minmax(0, 1.18fr) minmax(0, 0.82fr);
-}
-
-.pane {
-  min-width: 0;
-  min-height: 0;
-  background: var(--bg-raised);
-  border-right: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.pane:last-child { border-right: 0; }
-
-/* Grid Area Placements matching markup 1-5 */
-#pane3 { grid-area: 1 / 1 / 2 / 2; }
-#pane4 { grid-area: 2 / 1 / 3 / 2; border-bottom: 0; }
-#pane1 { grid-area: 1 / 2 / 2 / 3; background: #060911; position: relative; }
-#pane2 { grid-area: 2 / 2 / 3 / 3; border-bottom: 0; }
-#pane5 { grid-area: 1 / 3 / 3 / 4; border-right: 0; border-bottom: 0; }
-
-.pane-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 9px 14px;
-  border-bottom: 1px solid var(--rule);
-  background: rgba(11, 15, 23, 0.65);
-  flex: none;
-}
-
-.eyebrow {
-  font: 650 10px/1.2 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-3);
-}
-
-.pane-title {
-  font-size: 13px;
-  font-weight: 650;
+.brand-title {
+  font-size: 19px;
+  font-weight: 800;
   letter-spacing: -0.02em;
-  color: var(--ink);
 }
 
-.pane-body {
-  flex: 1;
-  min-height: 0;
-  padding: 12px 14px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-/* ---- SECTION 1: Particle Sphere + Red/Green/Amber Constellation Viewport ---- */
-#viewportCanvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  cursor: grab;
-}
-
-#viewportCanvas:active { cursor: grabbing; }
-
-.vp-overlay-top {
-  position: absolute;
-  top: 14px;
-  left: 16px;
-  right: 16px;
-  z-index: 4;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  pointer-events: none;
-}
-
-.vp-card-head h1 {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #fff;
-}
-
-.vp-card-sub {
-  margin-top: 3px;
-  font: 600 10.5px var(--mono);
-  letter-spacing: 0.12em;
-  color: var(--emerald);
+.brand-sub {
+  font: 10px var(--mono);
   text-transform: uppercase;
+  letter-spacing: 0.26em;
+  color: var(--dim);
 }
 
-.vp-card-sub[data-tier="amber"] { color: var(--amber); }
-.vp-card-sub[data-tier="red"] { color: var(--red); }
-
-.vp-controls {
+.header-actions {
   pointer-events: auto;
   display: flex;
-  gap: 6px;
-}
-
-.vp-btn {
-  font: 11px var(--mono);
-  padding: 4px 8px;
-  background: rgba(11, 15, 23, 0.8);
-  border: 1px solid var(--rule-strong);
-  color: var(--ink-2);
-}
-
-.vp-btn.is-active {
-  border-color: var(--yellow);
-  color: var(--yellow);
-}
-
-.vp-legend {
-  position: absolute;
-  bottom: 10px;
-  left: 16px;
-  right: 16px;
-  z-index: 4;
-  display: flex;
   align-items: center;
-  gap: 14px;
-  font: 10.5px var(--mono);
-  color: var(--ink-3);
+  gap: 12px;
+}
+
+.hud-pill {
+  appearance: none;
+  background: rgba(6, 6, 7, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--hairline-strong);
+  color: var(--ink);
+  font: 11px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.hud-pill:hover {
+  background: var(--ink);
+  color: var(--void);
+  border-color: var(--ink);
+}
+
+.hud-pill.is-acid {
+  border-color: rgba(234, 255, 84, 0.55);
+  color: var(--acid);
+}
+
+.hud-pill.is-acid:hover {
+  background: var(--acid);
+  color: var(--acid-ink);
+}
+
+/* ---- Left Floating Telemetry Strips (Borderless / Translucent) ---- */
+.hud-left-rail {
+  position: fixed;
+  left: 24px;
+  top: 76px;
+  bottom: 104px;
+  width: 248px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
   pointer-events: none;
 }
 
-.dot-swatch {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  display: inline-block;
-  margin-right: 4px;
-}
-
-/* ---- SECTION 2: Text Interface, AgentTimeline & Deep Analysis ---- */
-.timeline-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--rule);
-  font: 11px var(--mono);
-  flex: none;
-}
-
-.t-step {
-  padding: 2px 7px;
-  border: 1px solid var(--rule-strong);
-  color: var(--ink-3);
-}
-
-.t-step.done { border-color: var(--emerald); color: var(--emerald); }
-.t-step.active { border-color: var(--yellow); color: var(--yellow); }
-
-.chat-stream {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
+.hud-strip {
+  pointer-events: auto;
+  background: rgba(6, 6, 7, 0.42);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-left: 1px solid var(--hairline-strong);
   padding: 10px 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 13px;
 }
 
-.msg {
-  padding: 8px 10px;
-  border-left: 2px solid var(--rule-strong);
-  background: rgba(11, 15, 23, 0.55);
-}
-
-.msg.user { border-left-color: var(--sky); }
-.msg.assistant { border-left-color: var(--yellow); }
-.msg-meta {
+.kicker {
   font: 10px var(--mono);
-  color: var(--ink-3);
-  margin-bottom: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--dim);
   display: flex;
   justify-content: space-between;
 }
 
-.popup-trigger {
-  font: 11px var(--mono);
-  color: var(--yellow);
-  background: rgba(234, 255, 84, 0.08);
-  border: 1px solid rgba(234, 255, 84, 0.4);
-  padding: 3px 8px;
-}
-
-.chat-dock {
+.kpi-pair {
   display: flex;
-  gap: 6px;
-  padding: 8px 14px;
-  border-top: 1px solid var(--rule);
-  background: var(--bg);
-  flex: none;
+  gap: 18px;
+  align-items: baseline;
 }
 
-.chat-dock input {
-  flex: 1;
-  background: var(--bg-raised);
-  border-color: var(--rule-strong);
-}
-
-.btn-accent {
-  background: var(--yellow);
-  border-color: var(--yellow);
-  color: var(--yellow-ink);
-  font-weight: 700;
-}
-
-/* ---- SECTIONS 3 & 4: Tall Vertical SVG Telemetry Windows ---- */
-.kpi-strip {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border-bottom: 1px solid var(--rule);
-  padding-bottom: 10px;
-  gap: 10px;
-}
-
-.kpi-val {
-  font-size: 24px;
+.kpi-num {
+  font-size: 26px;
   font-weight: 750;
   letter-spacing: -0.04em;
-  line-height: 1.05;
+  line-height: 1;
 }
 
-.kpi-lbl {
-  font: 10.5px var(--mono);
-  color: var(--ink-3);
-  margin-top: 2px;
+.kpi-cap {
+  font: 9.5px var(--mono);
+  letter-spacing: 0.14em;
+  color: var(--dim);
+  margin-top: 3px;
 }
 
-.svg-box {
+.svg-clean {
   width: 100%;
-  flex: 1;
-  min-height: 120px;
+  height: auto;
   display: block;
-  background: var(--bg);
-  border: 1px solid var(--rule);
 }
 
-.bar-list { display: flex; flex-direction: column; gap: 7px; }
-.bar-item-head { display: flex; justify-content: space-between; font-size: 12px; }
-.bar-track { height: 4px; background: var(--bg); margin-top: 3px; }
-.bar-fill { height: 100%; background: var(--yellow); }
-
-/* ---- SECTION 5: Tall Right Vertical Window (Iframe Web View + KB Index Switch) ---- */
-.pane5-tabs {
+/* ---- Bottom Floating VTT / Command Dock & AgentTimeline ---- */
+.hud-bottom-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  width: min(680px, calc(100vw - 48px));
+  z-index: 35;
   display: flex;
-  gap: 4px;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.pane5-tabs button {
-  font: 11px var(--mono);
-  padding: 3px 8px;
-}
-
-.pane5-tabs button[aria-pressed="true"] {
-  background: var(--yellow);
-  color: var(--yellow-ink);
-  border-color: var(--yellow);
-  font-weight: 700;
-}
-
-#webFrame {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: #080B12;
-  flex: 1;
-}
-
-.index-row {
+.timeline-strip {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 8px 4px;
-  border-bottom: 1px solid var(--rule);
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 12px;
+  background: rgba(6, 6, 7, 0.68);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--hairline);
+  font: 10.5px var(--mono);
+}
+
+.step-tag { color: var(--dim); }
+.step-tag.done { color: var(--emerald); }
+.step-tag.active { color: var(--acid); }
+
+.response-toast {
+  padding: 9px 14px;
+  background: rgba(10, 12, 18, 0.78);
+  backdrop-filter: blur(16px);
+  border-left: 2px solid var(--acid);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.command-bar {
+  display: flex;
+  align-items: center;
+  background: rgba(6, 6, 7, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--hairline-strong);
+}
+
+.command-bar input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 13.5px var(--display);
+  padding: 11px 14px;
+  outline: none;
+}
+
+.command-bar input::placeholder {
+  color: var(--dim);
+}
+
+.command-bar button {
+  appearance: none;
+  border: 0;
+  border-left: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--acid);
+  font: 600 11px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  padding: 12px 16px;
   cursor: pointer;
 }
 
-.index-row:hover { background: var(--bg-hover); }
+.command-bar button:hover {
+  background: var(--acid);
+  color: var(--acid-ink);
+}
 
-/* ---- Deep Research Analysis Popup Modal (Preserved from original financial agent) ---- */
-dialog#analysisModal {
-  max-width: min(920px, calc(100vw - 32px));
+/* ---- Bottom Corner Coordinates & Ticker (VOID DNA) ---- */
+.hud-coords {
+  pointer-events: none;
+  position: fixed;
+  left: 24px;
+  bottom: 28px;
+  z-index: 30;
+  font: 10px/1.6 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--faint);
+}
+
+.void-ticker {
+  pointer-events: none;
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 25;
+  border-top: 1px solid rgba(236, 236, 236, 0.07);
+  background: rgba(6, 6, 7, 0.45);
+  padding: 3px 24px;
+  font: 9px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  color: var(--faint);
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ---- Slide-Over Right Drawer (Index + Inline Document/Web Frame) ---- */
+.void-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(92vw, 440px);
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  background: rgba(6, 6, 7, 0.84);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-left: 1px solid var(--hairline);
+  transform: translateX(102%);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.void-drawer.is-open {
+  transform: translateX(0);
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.drawer-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.drawer-tabs button {
+  flex: 1;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font: 11px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  padding: 10px;
+  cursor: pointer;
+}
+
+.drawer-tabs button[aria-pressed="true"] {
+  color: var(--acid);
+  border-bottom: 1px solid var(--acid);
+}
+
+.drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.work-item {
   width: 100%;
-  max-height: 86dvh;
-  background: var(--bg-raised);
+  appearance: none;
+  border: 0;
+  border-bottom: 1px solid rgba(236, 236, 236, 0.08);
+  background: transparent;
   color: var(--ink);
-  border: 1px solid var(--yellow);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.work-item:hover { background: rgba(255, 255, 255, 0.04); }
+
+/* ---- Deep Research Analysis Popup (Preserved Bull / Base / Bear) ---- */
+dialog#analysisDialog {
+  max-width: min(860px, calc(100vw - 32px));
+  width: 100%;
+  background: rgba(9, 11, 16, 0.94);
+  backdrop-filter: blur(22px);
+  color: var(--ink);
+  border: 1px solid rgba(234, 255, 84, 0.45);
   padding: 0;
 }
 
-dialog#analysisModal::backdrop {
-  background: rgba(4, 6, 12, 0.82);
+dialog#analysisDialog::backdrop {
+  background: rgba(3, 3, 5, 0.78);
 }
 
-.modal-head {
+.dialog-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--rule);
-  background: var(--bg);
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--hairline);
 }
 
-.modal-body {
-  padding: 16px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.case-grid {
+.dialog-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
+  padding: 18px;
 }
 
-.case-box {
-  padding: 12px;
-  background: var(--bg);
-  border: 1px solid var(--rule-strong);
+.case-card {
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.025);
+  border-top: 2px solid var(--hairline-strong);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
-.case-box.bull { border-top: 2px solid var(--emerald); }
-.case-box.base { border-top: 2px solid var(--sky); }
-.case-box.bear { border-top: 2px solid var(--red); }
-
-/* ---- Mobile Collapse ---- */
-@media (max-width: 960px) {
-  body { height: auto; overflow-y: auto; }
-  .bento-workspace {
-    display: flex;
-    flex-direction: column;
-  }
-  #pane1 { height: 340px; }
-  #pane2 { min-height: 300px; }
-  #pane5 { height: 420px; }
+/* ---- Responsive Collapse ---- */
+@media (max-width: 900px) {
+  .hud-left-rail, .hud-coords, .brand-sub { display: none; }
+  .hud-bottom-dock { bottom: 26px; width: calc(100vw - 24px); }
+  .dialog-grid { grid-template-columns: 1fr; }
 }
 </style>
 </head>
 <body>
 
-<header class="topbar">
-  <div class="topbar-inner">
-    <a class="brand" href="#">
-      <span class="brandmark" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <path d="M3 18L8.5 7L12 13.5L15.5 7L21 18H3Z" stroke="#eaff54" stroke-width="2.2" stroke-linejoin="round"/>
-          <path d="M8.5 18L12 12L15.5 18" stroke="#eaff54" stroke-width="2.2" stroke-linejoin="round"/>
-        </svg>
-      </span>
-      Mesa <em>/ Command</em>
-    </a>
-    <span class="header-scope"><span class="status-dot"></span>kb.db · gen 8c04 · 318 nodes</span>
+<div class="void-stage">
+  <div class="glow-indigo"></div>
+  <div class="glow-ember"></div>
+  <div class="void-watermark" aria-hidden="true">MESA</div>
+
+  <!-- Hosted KB Galaxy & Sphere Iframe -->
+  <iframe
+    id="galaxyFrame"
+    src="https://daboardflow.github.io/daboardflow-lab/kb-galaxy-iframe.html"
+    allow="microphone; autoplay"
+    title="KB Galaxy">
+  </iframe>
+</div>
+
+<div class="vignette"></div>
+
+<!-- Top Floating Corner Header -->
+<header class="hud-header">
+  <div class="brand-cluster">
+    <span class="brandmark" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <path d="M3 18L8.5 7L12 13.5L15.5 7L21 18H3Z" stroke="#eaff54" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M8.5 18L12 12L15.5 18" stroke="#eaff54" stroke-width="2.2" stroke-linejoin="round"/>
+      </svg>
+    </span>
+    <span class="brand-title">MESA<span style="color:var(--acid);">®</span></span>
+    <span class="brand-sub">Spatial Knowledge Field — Vol.01</span>
+  </div>
+
+  <div class="header-actions">
+    <button type="button" class="hud-pill is-acid" id="btnOpenAnalysis">Analysis ⤢</button>
+    <button type="button" class="hud-pill" id="btnOpenDrawer">Index ≡</button>
   </div>
 </header>
 
-<main class="bento-workspace">
-
-  <!-- SECTION 3: Left Top Vertical Pane (SVG Telemetry #1) -->
-  <section id="pane3" class="pane" aria-label="Metro and Practice Telemetry">
-    <div class="pane-head">
+<!-- Left Floating Telemetry Strips (SVG-First, No Boxed Walls) -->
+<aside class="hud-left-rail" aria-label="Telemetry HUD">
+  <div class="hud-strip">
+    <div class="kicker"><span>Phoenix Pulse</span><span style="color:var(--acid);">LIVE</span></div>
+    <div class="kpi-pair">
       <div>
-        <div class="eyebrow">Selected Practice · Live</div>
-        <h2 class="pane-title">Phoenix &amp; Regional Pulse</h2>
+        <div class="kpi-num">412</div>
+        <div class="kpi-cap">WORKFLOWS</div>
       </div>
-      <span class="eyebrow" style="color:var(--yellow);">SVG · LIVE</span>
-    </div>
-    <div class="pane-body">
-      <div class="kpi-strip">
-        <div>
-          <div class="kpi-val" id="kpiTotal">412</div>
-          <div class="kpi-lbl">ACTIVE WORKFLOWS</div>
-        </div>
-        <div>
-          <div class="kpi-val" style="color:var(--emerald);" id="kpiConviction">84%</div>
-          <div class="kpi-lbl">VERIFIED CITATIONS</div>
-        </div>
-      </div>
-      <div class="eyebrow">Submarket Volume (Phoenix Metro)</div>
-      <svg id="svgBarChart" class="svg-box" viewBox="0 0 300 135" aria-label="Submarket bar chart"></svg>
-      <div class="bar-list" id="regionalBars"></div>
-    </div>
-  </section>
-
-  <!-- SECTION 4: Left Bottom Vertical Pane (SVG Telemetry #2 - Iris/Cluster Correlation Matrix) -->
-  <section id="pane4" class="pane" aria-label="Cluster Correlation Matrix">
-    <div class="pane-head">
       <div>
-        <div class="eyebrow">Multi-Variable Matrix</div>
-        <h2 class="pane-title">Tier &amp; Confidence Spread</h2>
-      </div>
-      <span class="eyebrow">4×4 MATRIX</span>
-    </div>
-    <div class="pane-body">
-      <svg id="svgScatterMatrix" class="svg-box" viewBox="0 0 300 155" aria-label="4x4 scatter matrix"></svg>
-      <div style="display:flex;justify-content:space-between;font:10.5px var(--mono);color:var(--ink-3);">
-        <span><i class="dot-swatch" style="background:#3ddc84"></i>Green</span>
-        <span><i class="dot-swatch" style="background:#ffb020"></i>Amber</span>
-        <span><i class="dot-swatch" style="background:#ff4d5e"></i>Red</span>
+        <div class="kpi-num" style="color:var(--emerald);">84%</div>
+        <div class="kpi-cap">VERIFIED</div>
       </div>
     </div>
-  </section>
-
-  <!-- SECTION 1: Center Top Viewport (White Particle Sphere + Red/Green/Amber Constellation) -->
-  <section id="pane1" class="pane" aria-label="Sphere and KB Constellation Viewport">
-    <div class="vp-overlay-top">
-      <div class="vp-card-head">
-        <h1 id="vpTitle">Allianz EI7 Rules</h1>
-        <div class="vp-card-sub" id="vpSub" data-tier="green">VERIFIED KB · GREEN</div>
-      </div>
-      <div class="vp-controls">
-        <button type="button" class="vp-btn" id="btnPulseSearch">Simulate Search</button>
-        <button type="button" class="vp-btn" id="btnResetVp">Reset View</button>
-      </div>
-    </div>
-
-    <canvas id="viewportCanvas"></canvas>
-
-    <div class="vp-legend">
-      <span><i class="dot-swatch" style="background:#ffffff"></i>Voice / VTT Sphere</span>
-      <span><i class="dot-swatch" style="background:#3ddc84"></i>Verified</span>
-      <span><i class="dot-swatch" style="background:#ffb020"></i>Caution</span>
-      <span><i class="dot-swatch" style="background:#ff4d5e"></i>Unverified</span>
-      <span style="margin-left:auto;">Drag to orbit · Click node to focus</span>
-    </div>
-  </section>
-
-  <!-- SECTION 2: Center Bottom Text Interface & Deep Research Analysis -->
-  <section id="pane2" class="pane" aria-label="Text Interface and Deep Analysis">
-    <div class="pane-head">
-      <div>
-        <div class="eyebrow">Intent-Driven Research · 4-Tier Synthesis</div>
-        <h2 class="pane-title">Command Stream &amp; Analysis</h2>
-      </div>
-      <button type="button" class="popup-trigger" id="openAnalysisBtn">⤢ Open Deep Analysis Popup</button>
-    </div>
-
-    <div class="timeline-bar" id="agentTimeline">
-      <span class="t-step done">1. kb.db Gather ✓</span>
-      <span class="t-step done">2. Mesa OCR Scan ✓</span>
-      <span class="t-step done">3. Bull/Base/Bear ✓</span>
-      <span class="t-step active">4. Ready for Query</span>
-    </div>
-
-    <div class="chat-stream" id="chatStream">
-      <div class="msg user">
-        <div class="msg-meta"><span>VTT · 14:58</span><span>INTENT: MULTI_STAGE_BRIEF</span></div>
-        <div>Search my DB for Allianz EI7 rules and show me how Phoenix workflows are trending.</div>
-      </div>
-      <div class="msg assistant">
-        <div class="msg-meta"><span>MESA AGENT · GREEN TIER</span><span>CONVICTION: 88/100</span></div>
-        <div>Focused <strong>Allianz EI7 Rules</strong> in the constellation above and hydrated Phoenix telemetry on the left. Click <strong>Open Deep Analysis Popup</strong> for the full Bull/Base/Bear breakdown and source citations.</div>
-      </div>
-    </div>
-
-    <form class="chat-dock" id="chatForm">
-      <input type="text" id="chatInput" placeholder="Ask Mesa or run a Phoenix / DB query…" autocomplete="off">
-      <button type="submit" class="btn-accent">Run</button>
-    </form>
-  </section>
-
-  <!-- SECTION 5: Right Full-Height Vertical Pane (Embedded Iframe Web View + KB Index Toggle) -->
-  <section id="pane5" class="pane" aria-label="Embedded Web View and Card Index">
-    <div class="pane-head">
-      <div>
-        <div class="eyebrow">Inspector &amp; Live View</div>
-        <h2 class="pane-title" id="pane5Title">Web &amp; Document Frame</h2>
-      </div>
-      <div class="pane5-tabs">
-        <button type="button" id="tabWeb" aria-pressed="true">Web View</button>
-        <button type="button" id="tabIndex" aria-pressed="false">KB Index</button>
-      </div>
-    </div>
-
-    <iframe id="webFrame" title="Inline Web Preview" srcdoc="
-      <!doctype html>
-      <html>
-      <body style='margin:0;padding:18px;background:#080B12;color:#E2E8F0;font-family:system-ui,sans-serif;line-height:1.5;'>
-        <div style='font:600 10px monospace;letter-spacing:0.1em;color:#eaff54;text-transform:uppercase;'>INLINE WEB / DOC VIEWPORT</div>
-        <h2 style='margin:6px 0 10px;font-size:18px;'>Allianz Essential Income 7 — Contract Extract</h2>
-        <p style='color:#94A3B8;font-size:13px;'>This pane renders live external pages, Tailscale-served PDFs, or inline HTML briefings directly alongside the Sphere and telemetry rails.</p>
-        <div style='border:1px solid #212B3E;background:#101622;padding:12px;margin-top:12px;font-size:12.5px;'>
-          <div style='display:flex;justify-content:space-between;border-bottom:1px solid #212B3E;padding:6px 0;'>
-            <span style='color:#94A3B8;'>Rider Rollup Rate</span><strong style='color:#3ddc84;'>7.0% Compound (Verified)</strong>
-          </div>
-          <div style='display:flex;justify-content:space-between;border-bottom:1px solid #212B3E;padding:6px 0;'>
-            <span style='color:#94A3B8;'>Surrender Period</span><strong>7 Years (AZ Filing)</strong>
-          </div>
-          <div style='display:flex;justify-content:space-between;padding:6px 0;'>
-            <span style='color:#94A3B8;'>Source Provenance</span><strong style='font-family:monospace;color:#eaff54;'>kb:allianz-ei7-p14</strong>
-          </div>
-        </div>
-      </body>
-      </html>
-    "></iframe>
-
-    <div class="pane-body" id="kbIndexView" hidden>
-      <input type="search" id="indexSearch" placeholder="Filter 318 KB &amp; Mesa nodes…">
-      <div id="indexRows"></div>
-    </div>
-  </section>
-
-</main>
-
-<!-- Preserved Deep Research Analysis Popup Modal -->
-<dialog id="analysisModal" aria-labelledby="modalHeading">
-  <div class="modal-head">
-    <div>
-      <div class="eyebrow" style="color:var(--yellow);">4-TIER DEEP RESEARCH SYNTHESIS · VERDICT &amp; CONVICTION: 88/100</div>
-      <h2 id="modalHeading">Executive Briefing &amp; Adversarial Case Grid</h2>
-    </div>
-    <button type="button" id="closeAnalysisBtn">Close ✕</button>
+    <svg id="svgMiniBars" class="svg-clean" viewBox="0 0 220 76" aria-label="Phoenix submarket volume"></svg>
   </div>
-  <div class="modal-body">
-    <div class="case-grid">
-      <div class="case-box bull">
-        <div class="eyebrow" style="color:var(--emerald);">BULL CASE · EXPANSION</div>
-        <p style="margin-top:6px;font-size:13px;">Phoenix Metro commercial workflow demand up +18% QoQ; verified KB citation rate at 84% enables instant direct-ship responses without manual audit overhead.</p>
-      </div>
-      <div class="case-box base">
-        <div class="eyebrow" style="color:var(--sky);">BASE CASE · STEADY CADENCE</div>
-        <p style="margin-top:6px;font-size:13px;">412 active workflows across 16 Arizona municipalities maintain steady replacement volume; amber vision-transcribed records route cleanly with standard disclosures.</p>
-      </div>
-      <div class="case-box bear">
-        <div class="eyebrow" style="color:var(--red);">BEAR CASE · BOTTLENECK RISK</div>
-        <p style="margin-top:6px;font-size:13px;">26 unverified placeholder cards (red tier) require contract source pinning before field deployment; R-454B equipment lead times add 2–3 week variance.</p>
-      </div>
+
+  <div class="hud-strip">
+    <div class="kicker"><span>Confidence Matrix</span><span>4×4</span></div>
+    <svg id="svgMiniMatrix" class="svg-clean" viewBox="0 0 220 112" aria-label="Confidence correlation matrix"></svg>
+  </div>
+</aside>
+
+<!-- Bottom Left Coordinates (VOID DNA) -->
+<div class="hud-coords" aria-hidden="true">
+  <div><span style="color:var(--acid);">◈</span> 33.448°N / 112.074°W</div>
+  <div>KB.DB + MESA — NO WALLS</div>
+</div>
+
+<!-- Bottom Floating Command Dock & AgentTimeline -->
+<section class="hud-bottom-dock" aria-label="VTT and Research Command Dock">
+  <div class="timeline-strip">
+    <span class="step-tag done">1. kb.db ✓</span>
+    <span class="step-tag done">2. Mesa OCR ✓</span>
+    <span class="step-tag done">3. Bull/Base/Bear ✓</span>
+    <span class="step-tag active" id="timelineStatus">4. Ready</span>
+  </div>
+
+  <div class="response-toast" id="responseToast">
+    <span>Focused <strong>Allianz EI7 Rules</strong> · Phoenix workflows up <strong>+18%</strong> with 84% page-verified citations.</span>
+    <button type="button" class="hud-pill is-acid" style="padding:4px 9px;font-size:10px;" id="btnToastPopup">Report</button>
+  </div>
+
+  <form class="command-bar" id="voidCommandForm">
+    <input type="text" id="voidQueryInput" placeholder="Ask Mesa, search kb.db, or pull Phoenix metrics…" autocomplete="off">
+    <button type="submit">Enter ↵</button>
+  </form>
+</section>
+
+<!-- Bottom Subtle Ticker -->
+<div class="void-ticker" aria-hidden="true">
+  <span>Drag to orbit ✦ Scroll to dive ✦ Click node to focus</span>
+  <span>GEN 8C04 · SVG-FIRST</span>
+</div>
+
+<!-- Slide-Over Right Drawer (Index + Inline Document / Web Inspector) -->
+<aside class="void-drawer" id="voidDrawer" aria-label="Knowledge Index and Inspector">
+  <div class="drawer-head">
+    <span class="kicker" style="color:var(--ink);">Inspector — KB &amp; Mesa</span>
+    <button type="button" class="hud-pill" style="padding:4px 10px;" id="btnCloseDrawer">Close ✕</button>
+  </div>
+  <div class="drawer-tabs">
+    <button type="button" id="tabCards" aria-pressed="true">KB Index</button>
+    <button type="button" id="tabDoc" aria-pressed="false">Doc / Web View</button>
+  </div>
+  <div class="drawer-body" id="drawerIndexList"></div>
+  <div class="drawer-body" id="drawerDocFrame" hidden>
+    <iframe
+      title="Inline Document Preview"
+      style="width:100%;height:100%;border:0;background:transparent;"
+      srcdoc="<!doctype html><html><body style='margin:0;padding:20px;background:transparent;color:#ECECEC;font-family:system-ui,sans-serif;line-height:1.55;'><div style='font:10px monospace;letter-spacing:0.2em;color:#eaff54;text-transform:uppercase;'>VERIFIED EXTRACT · KB:ALLIANZ-EI7</div><h3 style='margin:8px 0 10px;font-size:18px;'>Allianz Essential Income 7</h3><p style='color:rgba(236,236,236,0.65);font-size:13px;'>7.0% guaranteed compound income rollup during deferral; 7-year surrender schedule filed for Arizona.</p><div style='border-top:1px solid rgba(236,236,236,0.14);margin-top:14px;padding-top:10px;font:11.5px monospace;color:#3ddc84;'>STATUS: GREEN · PAGE-VERIFIED</div></body></html>">
+    </iframe>
+  </div>
+</aside>
+
+<!-- Preserved Deep Research Analysis Popup -->
+<dialog id="analysisDialog" aria-labelledby="analysisTitle">
+  <div class="dialog-top">
+    <div>
+      <div class="kicker" style="color:var(--acid);">4-TIER SYNTHESIS · CONVICTION 88/100</div>
+      <h2 id="analysisTitle" style="margin:4px 0 0;font-size:17px;">Phoenix &amp; KB Executive Briefing</h2>
     </div>
-    <div style="border-top:1px solid var(--rule);padding-top:10px;font-size:12.5px;color:var(--ink-2);">
-      <div class="eyebrow" style="margin-bottom:6px;">SOURCE-LINKED FINDINGS</div>
-      <div>• <strong>kb:allianz-ei7-p14</strong> — Verified GLWB rollup &amp; income rider schedule (Tier: GREEN)</div>
-      <div>• <strong>mesa:phoenix-q4-ops.csv</strong> — 148 Phoenix Metro workflows, 121 East Valley (Tier: GREEN)</div>
-      <div>• <strong>kb:symbio-r454b-j14</strong> — Flagged <code>low-confidence-placeholder</code>; held at abstention gate (Tier: RED)</div>
+    <button type="button" class="hud-pill" id="btnCloseAnalysis">Close ✕</button>
+  </div>
+  <div class="dialog-grid">
+    <div class="case-card" style="border-top-color:var(--emerald);">
+      <div class="kicker" style="color:var(--emerald);margin-bottom:6px;">BULL CASE</div>
+      Phoenix Metro commercial workflow volume is up +18% QoQ with 84% verified citation coverage for instant answers.
+    </div>
+    <div class="case-card" style="border-top-color:var(--sky);">
+      <div class="kicker" style="color:var(--sky);margin-bottom:6px;">BASE CASE</div>
+      412 active workflows across 16 Arizona cities hold steady; amber vision-parsed records route with standard checks.
+    </div>
+    <div class="case-card" style="border-top-color:var(--red);">
+      <div class="kicker" style="color:var(--red);margin-bottom:6px;">BEAR CASE</div>
+      26 unverified placeholder cards remain gated behind contract verification; R-454B coil lead times add minor lag.
     </div>
   </div>
 </dialog>
@@ -684,482 +630,139 @@ dialog#analysisModal::backdrop {
 (function () {
   'use strict';
 
-  /* =====================================================================
-     1. SVG CHARTS IN SECTIONS 3 & 4 (Zero external bundle, instant render)
-     ===================================================================== */
-  const SUBMARKETS = [
-    { label: 'Phoenix', val: 148, color: '#eaff54' },
-    { label: 'East Vly', val: 121, color: '#3ddc84' },
-    { label: 'West Vly', val: 87, color: '#38BDF8' },
-    { label: 'Tucson', val: 56, color: '#818CF8' }
+  /* ---- Render Left Floating SVG Telemetry ---- */
+  const BARS = [
+    { name: 'PHX', val: 148, col: '#eaff54' },
+    { name: 'EV',  val: 121, col: '#3ddc84' },
+    { name: 'WV',  val: 87,  col: '#38BDF8' },
+    { name: 'TUC', val: 56,  col: '#818CF8' }
   ];
 
-  function drawBarSvg() {
-    const svg = document.getElementById('svgBarChart');
-    const ns = 'http://www.w3.org/2000/svg';
-    svg.replaceChildren();
-    const max = Math.max(...SUBMARKETS.map(d => d.val));
-    const slotW = 280 / SUBMARKETS.length;
-    SUBMARKETS.forEach((d, i) => {
-      const h = Math.round((d.val / max) * 86);
-      const x = 10 + i * slotW + slotW * 0.2;
-      const w = slotW * 0.6;
-      const y = 106 - h;
+  const barSvg = document.getElementById('svgMiniBars');
+  const ns = 'http://www.w3.org/2000/svg';
+  const maxBar = 148;
+  BARS.forEach((b, i) => {
+    const h = Math.round((b.val / maxBar) * 48);
+    const x = 10 + i * 52;
+    const y = 56 - h;
+    const r = document.createElementNS(ns, 'rect');
+    r.setAttribute('x', x); r.setAttribute('y', y);
+    r.setAttribute('width', 32); r.setAttribute('height', h);
+    r.setAttribute('fill', b.col);
+    barSvg.appendChild(r);
 
-      const rect = document.createElementNS(ns, 'rect');
-      rect.setAttribute('x', x);
-      rect.setAttribute('y', y);
-      rect.setAttribute('width', w);
-      rect.setAttribute('height', h);
-      rect.setAttribute('fill', d.color);
-      svg.appendChild(rect);
+    const t = document.createElementNS(ns, 'text');
+    t.setAttribute('x', x + 16); t.setAttribute('y', 70);
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('fill', 'rgba(236,236,236,0.55)');
+    t.setAttribute('font-size', '9');
+    t.setAttribute('font-family', 'monospace');
+    t.textContent = `${b.name} ${b.val}`;
+    barSvg.appendChild(t);
+  });
 
-      const valTxt = document.createElementNS(ns, 'text');
-      valTxt.setAttribute('x', x + w / 2);
-      valTxt.setAttribute('y', y - 4);
-      valTxt.setAttribute('text-anchor', 'middle');
-      valTxt.setAttribute('fill', '#F8FAFC');
-      valTxt.setAttribute('font-size', '9');
-      valTxt.setAttribute('font-family', 'monospace');
-      valTxt.textContent = d.val;
-      svg.appendChild(valTxt);
-
-      const lbl = document.createElementNS(ns, 'text');
-      lbl.setAttribute('x', x + w / 2);
-      lbl.setAttribute('y', 124);
-      lbl.setAttribute('text-anchor', 'middle');
-      lbl.setAttribute('fill', '#94A3B8');
-      lbl.setAttribute('font-size', '9.5');
-      lbl.textContent = d.label;
-      svg.appendChild(lbl);
-    });
-
-    const barsEl = document.getElementById('regionalBars');
-    barsEl.innerHTML = SUBMARKETS.map(d =>
-      `<div>` +
-        `<div class="bar-item-head"><span>${d.label}</span><strong>${d.val}</strong></div>` +
-        `<div class="bar-track"><div class="bar-fill" style="width:${Math.round((d.val / max) * 100)}%;background:${d.color};"></div></div>` +
-      `</div>`
-    ).join('');
-  }
-
-  function drawMatrixSvg() {
-    const svg = document.getElementById('svgScatterMatrix');
-    const ns = 'http://www.w3.org/2000/svg';
-    svg.replaceChildren();
-    const dims = ['Conf', 'Links', 'Age', 'Rate'];
-    const n = dims.length;
-    const cw = 300 / n, ch = 155 / n;
-    const colors = ['#3ddc84', '#3ddc84', '#ffb020', '#ff4d5e'];
-
-    let seed = 42;
-    const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
-
-    for (let r = 0; r < n; r++) {
-      for (let c = 0; c < n; c++) {
-        const x0 = c * cw, y0 = r * ch;
-        const cell = document.createElementNS(ns, 'rect');
-        cell.setAttribute('x', x0 + 0.5);
-        cell.setAttribute('y', y0 + 0.5);
-        cell.setAttribute('width', cw - 1);
-        cell.setAttribute('height', ch - 1);
-        cell.setAttribute('fill', r === c ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.025)');
-        svg.appendChild(cell);
-
-        if (r === c) {
-          const t = document.createElementNS(ns, 'text');
-          t.setAttribute('x', x0 + cw / 2);
-          t.setAttribute('y', y0 + ch / 2 + 3);
-          t.setAttribute('text-anchor', 'middle');
-          t.setAttribute('fill', '#E2E8F0');
-          t.setAttribute('font-size', '9');
-          t.setAttribute('font-family', 'monospace');
-          t.textContent = dims[r];
-          svg.appendChild(t);
-        } else {
-          for (let k = 0; k < 18; k++) {
-            const dot = document.createElementNS(ns, 'circle');
-            dot.setAttribute('cx', (x0 + 5 + rnd() * (cw - 10)).toFixed(1));
-            dot.setAttribute('cy', (y0 + 5 + rnd() * (ch - 10)).toFixed(1));
-            dot.setAttribute('r', '1.7');
-            dot.setAttribute('fill', colors[k % colors.length]);
-            svg.appendChild(dot);
-          }
+  const matSvg = document.getElementById('svgMiniMatrix');
+  const dims = ['CONF', 'LINK', 'AGE', 'RATE'];
+  const cols = ['#3ddc84', '#3ddc84', '#ffb020', '#ff4d5e'];
+  let s = 17;
+  const rnd = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      const x0 = c * 55, y0 = r * 28;
+      const cell = document.createElementNS(ns, 'rect');
+      cell.setAttribute('x', x0 + 1); cell.setAttribute('y', y0 + 1);
+      cell.setAttribute('width', 53); cell.setAttribute('height', 26);
+      cell.setAttribute('fill', r === c ? 'rgba(236,236,236,0.07)' : 'rgba(236,236,236,0.02)');
+      matSvg.appendChild(cell);
+      if (r === c) {
+        const lbl = document.createElementNS(ns, 'text');
+        lbl.setAttribute('x', x0 + 27.5); lbl.setAttribute('y', y0 + 17);
+        lbl.setAttribute('text-anchor', 'middle');
+        lbl.setAttribute('fill', '#ECECEC');
+        lbl.setAttribute('font-size', '8.5');
+        lbl.setAttribute('font-family', 'monospace');
+        lbl.textContent = dims[r];
+        matSvg.appendChild(lbl);
+      } else {
+        for (let k = 0; k < 12; k++) {
+          const d = document.createElementNS(ns, 'circle');
+          d.setAttribute('cx', (x0 + 6 + rnd() * 43).toFixed(1));
+          d.setAttribute('cy', (y0 + 5 + rnd() * 18).toFixed(1));
+          d.setAttribute('r', '1.5');
+          d.setAttribute('fill', cols[k % cols.length]);
+          matSvg.appendChild(d);
         }
       }
     }
   }
 
-  drawBarSvg();
-  drawMatrixSvg();
+  /* ---- Slide-Over Drawer & Analysis Modal Controls ---- */
+  const drawer = document.getElementById('voidDrawer');
+  const dialog = document.getElementById('analysisDialog');
+  document.getElementById('btnOpenDrawer').addEventListener('click', () => drawer.classList.add('is-open'));
+  document.getElementById('btnCloseDrawer').addEventListener('click', () => drawer.classList.remove('is-open'));
+  document.getElementById('btnOpenAnalysis').addEventListener('click', () => dialog.showModal());
+  document.getElementById('btnToastPopup').addEventListener('click', () => dialog.showModal());
+  document.getElementById('btnCloseAnalysis').addEventListener('click', () => dialog.close());
 
-  /* =====================================================================
-     2. SECTION 1 VIEWPORT: White Particle Sphere (Left) + Red/Green/Amber
-        3D Constellation (Right) with Subtle Continuous Motion & Rays
-     ===================================================================== */
-  const canvas = document.getElementById('viewportCanvas');
-  const ctx = canvas.getContext('2d');
-
-  // Seeded RNG matching kb-galaxy-mockup
-  function mulberry32(seed) {
-    return function () {
-      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  const rand = mulberry32(20261213);
-
-  // Build white particle-dot sphere points (extracted from starShell and placed on left)
-  const SPHERE_PARTICLES = [];
-  for (let i = 0; i < 680; i++) {
-    const u = rand() * 2 - 1;
-    const theta = rand() * Math.PI * 2;
-    const s = Math.sqrt(Math.max(0, 1 - u * u));
-    const r = 0.84 + (rand() + rand() - 1) * 0.16;
-    SPHERE_PARTICLES.push({
-      x: Math.cos(theta) * s * r,
-      y: u * r,
-      z: Math.sin(theta) * s * r,
-      size: rand() < 0.12 ? 2.1 : 1.15,
-      alpha: 0.45 + rand() * 0.55
-    });
-  }
-
-  // Build KB Galaxy clusters & nodes (placed directly beside the white particle sphere)
-  const TIER_COLORS = { green: '#3ddc84', amber: '#ffb020', red: '#ff4d5e' };
-  const CLUSTERS = [
-    { name: 'ENTITIES · 14', cx: 0.12, cy: -0.58, cz: 0.15, count: 22, tiers: [0.65, 0.25, 0.10] },
-    { name: 'VERIFIED KB · 31', cx: 0.28, cy: -0.10, cz: -0.12, count: 34, tiers: [0.75, 0.20, 0.05] },
-    { name: 'PLAYBOOKS · 4', cx: -0.18, cy: 0.02, cz: 0.22, count: 16, tiers: [0.80, 0.15, 0.05] },
-    { name: 'RAW MESA · 42', cx: 0.32, cy: 0.46, cz: 0.08, count: 28, tiers: [0.45, 0.32, 0.23] }
+  const WORKS = [
+    { num: '01', title: 'Allianz EI7 Rules', meta: 'VERIFIED KB · GREEN', col: '#3ddc84' },
+    { num: '02', title: 'Symbio R454B J14', meta: 'PLACEHOLDER · RED', col: '#ff4d5e' },
+    { num: '03', title: 'Accumulation Advantage', meta: 'ANNUITIES · AMBER', col: '#ffb020' },
+    { num: '04', title: '24VAC Transformer Isolation', meta: 'PLAYBOOK · GREEN', col: '#3ddc84' },
+    { num: '05', title: 'Wiring_Diagram.png', meta: 'RAW MESA · OCR', col: '#38BDF8' }
   ];
 
-  const SUBJECTS = [
-    'Allianz EI7 Rules', 'Symbio R454B J14', 'Accumulation Adv',
-    'Transformer Isolation', 'Wiring_Diagram.png', 'GLWB Rollup Cap',
-    'Surrender Schedule', 'Manual J Load Calc', 'Static Pressure Spec'
-  ];
+  document.getElementById('drawerIndexList').innerHTML = WORKS.map(w =>
+    `<button type="button" class="work-item" data-title="${w.title}">` +
+      `<span style="font:11px monospace;color:${w.col};">${w.num}</span>` +
+      `<span><strong style="display:block;font-size:14px;">${w.title}</strong>` +
+      `<small style="font:10px monospace;color:rgba(236,236,236,0.5);">${w.meta}</small></span>` +
+    `</button>`
+  ).join('');
 
-  const galaxyNodes = [];
-  CLUSTERS.forEach((cl, ci) => {
-    for (let i = 0; i < cl.count; i++) {
-      const p = rand();
-      const tier = p < cl.tiers[0] ? 'green' : (p < cl.tiers[0] + cl.tiers[1] ? 'amber' : 'red');
-      const title = (ci === 1 && i === 0)
-        ? 'Allianz EI7 Rules'
-        : SUBJECTS[(ci * 7 + i) % SUBJECTS.length] + ' #' + (i + 1);
-      galaxyNodes.push({
-        title,
-        cluster: cl.name,
-        tier,
-        x: cl.cx + (rand() - 0.5) * 0.44,
-        y: cl.cy + (rand() - 0.5) * 0.38,
-        z: cl.cz + (rand() - 0.5) * 0.44,
-        r: (ci === 1 && i === 0) ? 5.2 : (2.1 + rand() * 2.2)
-      });
-    }
+  document.getElementById('drawerIndexList').addEventListener('click', (e) => {
+    const item = e.target.closest('.work-item');
+    if (!item) return;
+    const title = item.getAttribute('data-title');
+    document.getElementById('responseToast').firstElementChild.innerHTML =
+      `Selected <strong>${title}</strong> from index · ready for inspection or voice query.`;
+    drawer.classList.remove('is-open');
   });
 
-  // Edges between nearby constellation nodes
-  const galaxyEdges = [];
-  for (let i = 0; i < galaxyNodes.length; i++) {
-    for (let j = i + 1; j < galaxyNodes.length; j++) {
-      const dx = galaxyNodes[i].x - galaxyNodes[j].x;
-      const dy = galaxyNodes[i].y - galaxyNodes[j].y;
-      const dz = galaxyNodes[i].z - galaxyNodes[j].z;
-      const d = Math.hypot(dx, dy, dz);
-      if (d < 0.27 && galaxyEdges.length < 180) {
-        galaxyEdges.push([i, j]);
-      }
-    }
-  }
+  const tabCards = document.getElementById('tabCards');
+  const tabDoc = document.getElementById('tabDoc');
+  const indexList = document.getElementById('drawerIndexList');
+  const docFrame = document.getElementById('drawerDocFrame');
 
-  let focusedNodeIdx = galaxyNodes.findIndex(n => n.title === 'Allianz EI7 Rules');
-  let rotY = 0;
-  let dragYaw = 0;
-  let isDragging = false;
-  let lastX = 0;
-  let isSearchingPulse = false;
-  let pulsePhase = 0;
-
-  canvas.addEventListener('pointerdown', (e) => {
-    isDragging = true;
-    lastX = e.clientX;
-  });
-  window.addEventListener('pointermove', (e) => {
-    if (!isDragging) return;
-    dragYaw += (e.clientX - lastX) * 0.006;
-    lastX = e.clientX;
-  });
-  window.addEventListener('pointerup', () => { isDragging = false; });
-
-  function selectGalaxyNode(idx) {
-    const nd = galaxyNodes[idx];
-    if (!nd) return;
-    focusedNodeIdx = idx;
-    document.getElementById('vpTitle').textContent = nd.title;
-    const sub = document.getElementById('vpSub');
-    sub.textContent = `${nd.cluster.split(' · ')[0]} · ${nd.tier.toUpperCase()}`;
-    sub.setAttribute('data-tier', nd.tier);
-  }
-
-  canvas.addEventListener('click', (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
-    const my = e.clientY - rect.top;
-    let best = -1, bestD = 22;
-    galaxyNodes.forEach((nd, i) => {
-      if (nd._sx === undefined) return;
-      const d = Math.hypot(nd._sx - mx, nd._sy - my);
-      if (d < bestD) { bestD = d; best = i; }
-    });
-    if (best >= 0) selectGalaxyNode(best);
+  tabCards.addEventListener('click', () => {
+    tabCards.setAttribute('aria-pressed', 'true');
+    tabDoc.setAttribute('aria-pressed', 'false');
+    indexList.hidden = false;
+    docFrame.hidden = true;
   });
 
-  function renderViewport() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-
-    // Subtle radial ambient glow matching 1 viewport.JPG
-    const bgGrad = ctx.createRadialGradient(w * 0.55, h * 0.5, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.7);
-    bgGrad.addColorStop(0, '#0d221e');
-    bgGrad.addColorStop(0.55, '#071016');
-    bgGrad.addColorStop(1, '#04070d');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, w, h);
-
-    // Slight gentle continuous rotation
-    if (!isDragging) rotY += 0.0022;
-    const totalAngle = rotY + dragYaw;
-    const cosA = Math.cos(totalAngle);
-    const sinA = Math.sin(totalAngle);
-
-    // 1) Draw White Particle Sphere on Left (matching 1 viewport.JPG)
-    const sphereCenterX = Math.min(135, w * 0.21);
-    const sphereCenterY = h * 0.54;
-    const sphereRadius = Math.min(82, w * 0.13, h * 0.24);
-
-    // Faint backdrop halo behind white sphere
-    const orbGlow = ctx.createRadialGradient(sphereCenterX, sphereCenterY, 6, sphereCenterX, sphereCenterY, sphereRadius * 1.35);
-    orbGlow.addColorStop(0, 'rgba(220, 235, 255, 0.14)');
-    orbGlow.addColorStop(1, 'rgba(220, 235, 255, 0)');
-    ctx.fillStyle = orbGlow;
-    ctx.beginPath();
-    ctx.arc(sphereCenterX, sphereCenterY, sphereRadius * 1.35, 0, Math.PI * 2);
-    ctx.fill();
-
-    SPHERE_PARTICLES.forEach((p) => {
-      const rx = p.x * cosA - p.z * sinA;
-      const rz = p.x * sinA + p.z * cosA;
-      const depth = (rz + 1.2) / 2.2;
-      const sx = sphereCenterX + rx * sphereRadius;
-      const sy = sphereCenterY + p.y * sphereRadius;
-      ctx.fillStyle = `rgba(240, 246, 255, ${(p.alpha * (0.35 + 0.65 * depth)).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(sx, sy, p.size * (0.75 + 0.35 * depth), 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // 2) Project Red/Amber/Green Constellation directly beside the Sphere on Right
-    const galCenterX = w * 0.65;
-    const galCenterY = h * 0.50;
-    const galScale = Math.min(w * 0.44, h * 0.72);
-
-    galaxyNodes.forEach((nd) => {
-      const rx = nd.x * cosA - nd.z * sinA;
-      const rz = nd.x * sinA + nd.z * cosA;
-      const persp = 1.45 / (1.45 - rz * 0.55);
-      nd._sx = galCenterX + rx * galScale * persp;
-      nd._sy = galCenterY + nd.y * galScale * persp;
-      nd._depth = persp;
-    });
-
-    // Draw constellation links
-    galaxyEdges.forEach(([ai, bi]) => {
-      const a = galaxyNodes[ai], b = galaxyNodes[bi];
-      const isFocusedEdge = ai === focusedNodeIdx || bi === focusedNodeIdx;
-      ctx.strokeStyle = isFocusedEdge
-        ? 'rgba(234, 255, 84, 0.55)'
-        : 'rgba(120, 155, 195, 0.16)';
-      ctx.lineWidth = isFocusedEdge ? 1.35 : 0.75;
-      ctx.beginPath();
-      ctx.moveTo(a._sx, a._sy);
-      ctx.lineTo(b._sx, b._sy);
-      ctx.stroke();
-    });
-
-    // Draw golden signal rays radiating from focused node (and animated pulse during search)
-    const focusNode = galaxyNodes[focusedNodeIdx];
-    if (focusNode) {
-      if (isSearchingPulse) pulsePhase = (pulsePhase + 0.025) % 1;
-      galaxyNodes.forEach((nd, idx) => {
-        if (idx === focusedNodeIdx || idx % 9 !== 0) return;
-        ctx.strokeStyle = isSearchingPulse
-          ? 'rgba(234, 255, 84, 0.42)'
-          : 'rgba(255, 212, 121, 0.24)';
-        ctx.lineWidth = 1.05;
-        ctx.beginPath();
-        ctx.moveTo(focusNode._sx, focusNode._sy);
-        ctx.lineTo(nd._sx, nd._sy);
-        ctx.stroke();
-
-        if (isSearchingPulse) {
-          const px = focusNode._sx + (nd._sx - focusNode._sx) * pulsePhase;
-          const py = focusNode._sy + (nd._sy - focusNode._sy) * pulsePhase;
-          ctx.fillStyle = '#eaff54';
-          ctx.beginPath();
-          ctx.arc(px, py, 2.3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      });
-    }
-
-    // Draw cluster labels
-    ctx.font = '600 10px ui-monospace, monospace';
-    ctx.fillStyle = 'rgba(180, 198, 224, 0.72)';
-    CLUSTERS.forEach((cl) => {
-      const rx = cl.cx * cosA - cl.cz * sinA;
-      const lx = galCenterX + rx * galScale;
-      const ly = galCenterY + cl.cy * galScale - 16;
-      ctx.fillText(cl.name, lx, ly);
-    });
-
-    // Draw constellation nodes
-    galaxyNodes.forEach((nd, idx) => {
-      const col = TIER_COLORS[nd.tier];
-      const rad = nd.r * nd._depth;
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.arc(nd._sx, nd._sy, rad, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (idx === focusedNodeIdx) {
-        ctx.strokeStyle = 'rgba(234, 255, 84, 0.9)';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(nd._sx, nd._sy, rad + 5.5, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Floating pill label next to focused node
-        const pillText = nd.title;
-        ctx.font = '600 11px system-ui, sans-serif';
-        const tw = ctx.measureText(pillText).width + 18;
-        const px = nd._sx - tw / 2;
-        const py = nd._sy - rad - 30;
-        ctx.fillStyle = 'rgba(12, 18, 28, 0.9)';
-        ctx.strokeStyle = 'rgba(234, 255, 84, 0.75)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(px, py, tw, 21, 10);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(pillText, px + 9, py + 14);
-      }
-    });
-
-    requestAnimationFrame(renderViewport);
-  }
-  requestAnimationFrame(renderViewport);
-
-  document.getElementById('btnPulseSearch').addEventListener('click', (e) => {
-    isSearchingPulse = !isSearchingPulse;
-    e.currentTarget.classList.toggle('is-active', isSearchingPulse);
-    e.currentTarget.textContent = isSearchingPulse ? 'Stop Search Pulse' : 'Simulate Search';
+  tabDoc.addEventListener('click', () => {
+    tabDoc.setAttribute('aria-pressed', 'true');
+    tabCards.setAttribute('aria-pressed', 'false');
+    indexList.hidden = true;
+    docFrame.hidden = false;
   });
 
-  document.getElementById('btnResetVp').addEventListener('click', () => {
-    dragYaw = 0;
-    const defaultIdx = galaxyNodes.findIndex(n => n.title === 'Allianz EI7 Rules');
-    if (defaultIdx >= 0) selectGalaxyNode(defaultIdx);
-  });
-
-  /* =====================================================================
-     3. SECTION 2 & 5 INTERACTIONS + ANALYSIS POPUP
-     ===================================================================== */
-  const modal = document.getElementById('analysisModal');
-  document.getElementById('openAnalysisBtn').addEventListener('click', () => modal.showModal());
-  document.getElementById('closeAnalysisBtn').addEventListener('click', () => modal.close());
-
-  document.getElementById('chatForm').addEventListener('submit', (e) => {
+  /* ---- Command Bar Query Handler ---- */
+  document.getElementById('voidCommandForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const input = document.getElementById('chatInput');
+    const input = document.getElementById('voidQueryInput');
     const q = input.value.trim();
     if (!q) return;
     input.value = '';
-
-    const stream = document.getElementById('chatStream');
-    const uDiv = document.createElement('div');
-    uDiv.className = 'msg user';
-    uDiv.innerHTML = `<div class="msg-meta"><span>QUERY</span><span>LIVE</span></div><div>${q}</div>`;
-    stream.appendChild(uDiv);
-
-    // Trigger brief search pulse in Section 1
-    isSearchingPulse = true;
+    const status = document.getElementById('timelineStatus');
+    status.textContent = '4. Querying kb.db…';
     setTimeout(() => {
-      isSearchingPulse = false;
-      const aDiv = document.createElement('div');
-      aDiv.className = 'msg assistant';
-      aDiv.innerHTML =
-        `<div class="msg-meta"><span>MESA SYNTHESIS</span><span>READY</span></div>` +
-        `<div>Updated constellation focus and telemetry for <strong>${q}</strong>. Open the deep analysis popup for the Bull/Base/Bear synthesis.</div>`;
-      stream.appendChild(aDiv);
-      stream.scrollTop = stream.scrollHeight;
-    }, 900);
-  });
-
-  // Section 5 Tab Switcher (Inline Web Frame vs KB Index)
-  const tabWeb = document.getElementById('tabWeb');
-  const tabIndex = document.getElementById('tabIndex');
-  const webFrame = document.getElementById('webFrame');
-  const kbIndexView = document.getElementById('kbIndexView');
-
-  function renderIndex(filter = '') {
-    const q = filter.toLowerCase();
-    const rows = galaxyNodes
-      .map((nd, idx) => ({ nd, idx }))
-      .filter(({ nd }) => !q || nd.title.toLowerCase().includes(q) || nd.cluster.toLowerCase().includes(q))
-      .slice(0, 24);
-
-    document.getElementById('indexRows').innerHTML = rows.map(({ nd, idx }) =>
-      `<div class="index-row" data-node-idx="${idx}">` +
-        `<div><div style="font-weight:600;font-size:12.5px;">${nd.title}</div>` +
-        `<div style="font:10px var(--mono);color:var(--ink-3);">${nd.cluster}</div></div>` +
-        `<span style="font:700 10px var(--mono);color:${TIER_COLORS[nd.tier]};">${nd.tier.toUpperCase()}</span>` +
-      `</div>`
-    ).join('');
-  }
-
-  document.getElementById('indexRows').addEventListener('click', (e) => {
-    const row = e.target.closest('[data-node-idx]');
-    if (!row) return;
-    selectGalaxyNode(Number(row.getAttribute('data-node-idx')));
-  });
-
-  document.getElementById('indexSearch').addEventListener('input', (e) => renderIndex(e.target.value));
-
-  tabWeb.addEventListener('click', () => {
-    tabWeb.setAttribute('aria-pressed', 'true');
-    tabIndex.setAttribute('aria-pressed', 'false');
-    webFrame.hidden = false;
-    kbIndexView.hidden = true;
-  });
-
-  tabIndex.addEventListener('click', () => {
-    tabIndex.setAttribute('aria-pressed', 'true');
-    tabWeb.setAttribute('aria-pressed', 'false');
-    webFrame.hidden = true;
-    kbIndexView.hidden = false;
-    renderIndex();
+      status.textContent = '4. Ready';
+      document.getElementById('responseToast').firstElementChild.innerHTML =
+        `Query: <strong>${q}</strong> · Matched verified KB cards &amp; updated Phoenix telemetry.`;
+    }, 650);
   });
 })();
 </script>
