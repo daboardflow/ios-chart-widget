@@ -230,7 +230,7 @@ html, body {
   box-shadow: 0 0 8px rgba(234, 255, 84, 0.85);
 }
 
-/* ---- Left Floating Telemetry Strips (Clean Borderless) ---- */
+/* ---- Left Floating Telemetry Strips (SVG-First + On-Demand Plotly) ---- */
 .hud-left-rail {
   position: fixed;
   left: 24px;
@@ -241,8 +241,13 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 18px;
+  gap: 14px;
   pointer-events: none;
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hud-left-rail.is-plotly {
+  width: 326px;
 }
 
 .hud-strip {
@@ -265,6 +270,14 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
+}
+
+.chip-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .swap-chip {
@@ -274,13 +287,14 @@ html, body {
   color: var(--acid);
   font: 600 9.5px var(--mono);
   text-transform: uppercase;
-  letter-spacing: 0.14em;
-  padding: 3px 7px;
+  letter-spacing: 0.12em;
+  padding: 3px 6px;
   cursor: pointer;
   transition: background 140ms ease, color 140ms ease;
 }
 
-.swap-chip:hover {
+.swap-chip:hover,
+.swap-chip[aria-pressed="true"] {
   background: var(--acid);
   color: var(--acid-ink);
 }
@@ -309,6 +323,17 @@ html, body {
   width: 100%;
   height: auto;
   display: block;
+}
+
+.plotly-mini {
+  width: 100%;
+  height: 118px;
+  min-height: 118px;
+}
+
+.plotly-mini.is-tall {
+  height: 148px;
+  min-height: 148px;
 }
 
 /* ---- Bottom Floating VTT / Command Dock & AgentTimeline ---- */
@@ -658,7 +683,56 @@ dialog.mesa-dialog {
 }
 
 dialog.mesa-dialog.viewer-dialog { width: min(860px, calc(100vw - 24px)); }
+dialog.mesa-dialog.stage-dialog { width: min(1040px, calc(100vw - 32px)); border-color: rgba(234, 255, 84, 0.45); }
 dialog.mesa-dialog::backdrop { background: rgba(3, 3, 5, 0.78); }
+
+.stage-catalog {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stage-chip {
+  appearance: none;
+  border: 1px solid var(--hairline-strong);
+  background: rgba(6, 6, 7, 0.72);
+  color: var(--ink-2);
+  font: 600 10px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  padding: 5px 9px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.stage-chip:hover {
+  border-color: var(--acid);
+  color: var(--acid);
+}
+
+.stage-chip[aria-pressed="true"] {
+  background: var(--acid);
+  color: var(--acid-ink);
+  border-color: var(--acid);
+}
+
+#plotlyStageWide {
+  width: 100%;
+  height: min(58dvh, 480px);
+  min-height: 320px;
+  background: rgba(6, 6, 7, 0.65);
+  border: 1px solid var(--hairline);
+}
+
+.stage-source-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 10.5px var(--mono);
+  color: var(--dim);
+}
 
 .dlg-head {
   display: flex;
@@ -797,12 +871,16 @@ dialog.mesa-dialog::backdrop { background: rgba(3, 3, 5, 0.78); }
   </div>
 </header>
 
-<!-- Left Floating Telemetry Strips (SVG-First, Clean No-Border) -->
-<aside class="hud-left-rail" aria-label="Telemetry HUD">
+<!-- Left Floating Telemetry Strips (SVG-First, On-Demand Live Plotly) -->
+<aside class="hud-left-rail" id="hudLeftRail" aria-label="Telemetry HUD">
   <div class="hud-strip">
     <div class="kicker">
       <span id="topStripTitle">Phoenix Pulse</span>
-      <button type="button" class="swap-chip" id="btnSwapGraphs" title="Cycle Telemetry Stage Preset">Swap View ↻</button>
+      <span class="chip-group">
+        <button type="button" class="swap-chip" id="btnTogglePlotly" aria-pressed="false" title="Lazy-load Plotly.js for interactive charts">Live</button>
+        <button type="button" class="swap-chip" id="btnExpandStage" title="Expand interactive Plotly chart modal">⤢</button>
+        <button type="button" class="swap-chip" id="btnSwapGraphs" title="Cycle Telemetry Stage Preset">↻</button>
+      </span>
     </div>
     <div class="kpi-pair">
       <div>
@@ -815,14 +893,16 @@ dialog.mesa-dialog::backdrop { background: rgba(3, 3, 5, 0.78); }
       </div>
     </div>
     <svg id="svgMiniBars" class="svg-clean" viewBox="0 0 220 76" aria-label="Primary telemetry chart"></svg>
+    <div id="plotlyMiniTop" class="plotly-mini" hidden></div>
   </div>
 
   <div class="hud-strip">
     <div class="kicker">
-      <span id="bottomStripTitle">Confidence Matrix</span>
-      <span id="bottomStripBadge">4×4</span>
+      <span id="bottomStripTitle">Scatter Matrix</span>
+      <span id="bottomStripBadge">4×4 · CSV</span>
     </div>
     <svg id="svgMiniMatrix" class="svg-clean" viewBox="0 0 220 112" aria-label="Secondary telemetry chart"></svg>
+    <div id="plotlyMiniBottom" class="plotly-mini is-tall" hidden></div>
   </div>
 </aside>
 
@@ -880,14 +960,14 @@ dialog.mesa-dialog::backdrop { background: rgba(3, 3, 5, 0.78); }
   <span id="tickerGenLabel">GEN 39BF · SVG-FIRST</span>
 </div>
 
-<!-- Slide-Over Right Drawer (Live KB & Mesa Index + Hosted Diagnostic Simulator) -->
-<aside class="void-drawer" id="voidDrawer" aria-label="Knowledge Index and Diagnostic Simulator">
+<!-- Slide-Over Right Drawer (Live Mesa Documents + Hosted Diagnostic Simulator) -->
+<aside class="void-drawer" id="voidDrawer" aria-label="Mesa Documents and Diagnostic Simulator">
   <div class="drawer-head">
-    <span class="kicker" style="color:var(--ink);" id="drawerHeaderTitle">Inspector — KB &amp; Mesa</span>
+    <span class="kicker" style="color:var(--ink);" id="drawerHeaderTitle">Inspector — Mesa Documents</span>
     <button type="button" class="hud-pill" style="padding:4px 10px;" id="btnCloseDrawer">Close ✕</button>
   </div>
   <div class="drawer-tabs">
-    <button type="button" id="tabCards" aria-pressed="true">KB &amp; Mesa Index</button>
+    <button type="button" id="tabCards" aria-pressed="true">Mesa Documents</button>
     <button type="button" id="tabDoc" aria-pressed="false">Diagnostic Sim</button>
   </div>
   <div class="drawer-body" id="drawerIndexList"></div>
@@ -1011,6 +1091,25 @@ dialog.mesa-dialog::backdrop { background: rgba(3, 3, 5, 0.78); }
   </div>
 </dialog>
 
+<!-- Interactive Plotly Chart Stage Modal (Lazy-loaded plotly.js-dist-min) -->
+<dialog class="mesa-dialog stage-dialog" id="stageModal" aria-labelledby="stageModalTitle">
+  <div class="dlg-head">
+    <div>
+      <div class="kicker" style="color:var(--acid);letter-spacing:0.18em;" id="stageModalMeta">PLOTLY INTERACTIVE STAGE · ON-DEMAND</div>
+      <h2 class="dlg-title" id="stageModalTitle" style="margin-top:3px;">Phoenix Pulse</h2>
+    </div>
+    <button type="button" class="dlg-close" data-close-dialog="stageModal">Close ✕</button>
+  </div>
+  <div class="dlg-body">
+    <div class="stage-catalog" id="stageCatalogBar" role="group" aria-label="Chart library"></div>
+    <div id="plotlyStageWide"></div>
+    <div class="stage-source-bar">
+      <span id="stageCsvSource">Source: Demo Manifest</span>
+      <span id="stageEngineTag">Engine: plotly.js-dist-min (lazy)</span>
+    </div>
+  </div>
+</dialog>
+
 <script type="module">
 const WORKLET_CODE = `
 class MesaPcm16kProcessor extends AudioWorkletProcessor {
@@ -1070,10 +1169,24 @@ function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
-/* ---- 1. Left Rail SVG Presets (Baseline + Alternate 2 Diagnostic) ---- */
+/* ---- 1. Left Rail Chart Library (Zero-Bloat SVG Default + Lazy plotly.js-dist-min + GitHub CSV Manifest) ---- */
+const PLOTLY_CDN_URL = 'https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js';
+const CHART_PALETTE = ['#eaff54', '#3ddc84', '#38BDF8', '#818CF8', '#ffb020', '#ff4d5e'];
+
 const ns = 'http://www.w3.org/2000/svg';
+const hudLeftRail = document.getElementById('hudLeftRail');
 const barSvg = document.getElementById('svgMiniBars');
 const matSvg = document.getElementById('svgMiniMatrix');
+const plotlyMiniTop = document.getElementById('plotlyMiniTop');
+const plotlyMiniBottom = document.getElementById('plotlyMiniBottom');
+const btnTogglePlotly = document.getElementById('btnTogglePlotly');
+const btnExpandStage = document.getElementById('btnExpandStage');
+const stageModal = document.getElementById('stageModal');
+const stageModalTitle = document.getElementById('stageModalTitle');
+const stageModalMeta = document.getElementById('stageModalMeta');
+const stageCatalogBar = document.getElementById('stageCatalogBar');
+const plotlyStageWide = document.getElementById('plotlyStageWide');
+const stageCsvSource = document.getElementById('stageCsvSource');
 
 function svgEl(tag, attrs = {}) {
   const el = document.createElementNS(ns, tag);
@@ -1081,15 +1194,823 @@ function svgEl(tag, attrs = {}) {
   return el;
 }
 
-function renderPresetPhoenix() {
-  document.getElementById('topStripTitle').textContent = 'Phoenix Pulse';
-  document.getElementById('kpiPrimaryVal').textContent = '412';
-  document.getElementById('kpiPrimaryCap').textContent = 'WORKFLOWS';
-  const secVal = document.getElementById('kpiSecondaryVal');
-  secVal.textContent = '84%';
-  secVal.style.color = 'var(--emerald)';
-  document.getElementById('kpiSecondaryCap').textContent = 'VERIFIED';
+// Lazy-load plotly.js-dist-min ONLY when user enables Live Plotly or opens the wide Stage Modal (0 KB on initial load)
+let plotlyLoadPromise = null;
+async function loadPlotly() {
+  if (window.Plotly) return window.Plotly;
+  if (!plotlyLoadPromise) {
+    plotlyLoadPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = PLOTLY_CDN_URL;
+      script.async = true;
+      script.onload = () => (window.Plotly ? resolve(window.Plotly) : reject(new Error('Plotly global missing')));
+      script.onerror = () => { plotlyLoadPromise = null; reject(new Error('Failed to load plotly.js-dist-min')); };
+      document.head.appendChild(script);
+    });
+  }
+  return plotlyLoadPromise;
+}
 
+// Lightweight RFC-4180 CSV parser + in-memory cache (swap any csvUrl in CHART_MANIFEST to your real Phoenix sales CSV)
+const csvCache = new Map();
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [], cell = '', inQuotes = false;
+  const s = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (inQuotes) {
+      if (ch === '"' && s[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') inQuotes = false;
+      else cell += ch;
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(cell.trim());
+      cell = '';
+    } else if (ch === '\n') {
+      row.push(cell.trim());
+      if (row.some((v) => v !== '')) rows.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell.trim());
+    if (row.some((v) => v !== '')) rows.push(row);
+  }
+  if (rows.length < 2) return { headers: rows[0] || [], objects: [], raw: rows };
+  const headers = rows[0];
+  const objects = rows.slice(1).map((vals) => {
+    const obj = {};
+    headers.forEach((h, idx) => {
+      const v = vals[idx] ?? '';
+      const num = Number(v);
+      obj[h] = v !== '' && Number.isFinite(num) ? num : v;
+    });
+    return obj;
+  });
+  return { headers, objects, raw: rows };
+}
+
+async function loadCsv(url, fallback) {
+  if (!url) return { ...(fallback || { headers: [], objects: [], raw: [] }), fromCache: true, source: 'inline' };
+  if (csvCache.has(url)) return csvCache.get(url);
+  try {
+    const resp = await fetch(url, { cache: 'force-cache' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const parsed = parseCsvRows(await resp.text());
+    const result = { ...parsed, source: url };
+    csvCache.set(url, result);
+    return result;
+  } catch {
+    const result = { ...(fallback || { headers: [], objects: [], raw: [] }), source: `${url} (offline fallback)` };
+    return result;
+  }
+}
+
+function fmtShortNum(n) {
+  const num = Number(n);
+  if (!Number.isFinite(num)) return String(n ?? '');
+  const abs = Math.abs(num);
+  if (abs >= 1e9) return (num / 1e9).toFixed(1) + 'B';
+  if (abs >= 1e6) return (num / 1e6).toFixed(1) + 'M';
+  if (abs >= 1e3) return (num / 1e3).toFixed(1) + 'k';
+  return Number.isInteger(num) ? String(num) : num.toFixed(1);
+}
+
+// Auto-detect label & numeric columns so swapping any csvUrl to a real Phoenix sales CSV works automatically
+function detectColumns(parsed) {
+  const headers = parsed?.headers || [];
+  const sample = (parsed?.objects || []).slice(0, 12);
+  const numericCols = [];
+  const textCols = [];
+  for (const h of headers) {
+    if (!h) continue;
+    const nums = sample.filter((r) => typeof r[h] === 'number' && Number.isFinite(r[h])).length;
+    if (nums >= Math.max(1, Math.floor(sample.length * 0.6))) numericCols.push(h);
+    else textCols.push(h);
+  }
+  return { textCols, numericCols };
+}
+
+function parseElevationMatrix(parsed) {
+  const raw = parsed?.raw || [];
+  if (raw.length < 2) return [[10, 20, 15], [18, 32, 24], [12, 22, 19]];
+  const hasIndexCol = raw[0][0] === '' || raw[0][0].toLowerCase() === 'index';
+  const startCol = hasIndexCol ? 1 : 0;
+  return raw.slice(1).map((r) => r.slice(startCol).map((v) => Number(v) || 0)).filter((r) => r.length > 0);
+}
+
+function darkPlotlyLayout(extra = {}, compact = false) {
+  return {
+    paper_bgcolor: 'rgba(0,0,0,0)',
+    plot_bgcolor: 'rgba(0,0,0,0)',
+    font: { family: '"Geist Mono", ui-monospace, monospace', size: compact ? 9 : 11, color: '#CBD5E1' },
+    margin: compact ? { l: 28, r: 8, t: 10, b: 24 } : { l: 48, r: 22, t: 28, b: 42 },
+    xaxis: { gridcolor: 'rgba(236,236,236,0.08)', zerolinecolor: 'rgba(236,236,236,0.16)', ...(extra.xaxis || {}) },
+    yaxis: { gridcolor: 'rgba(236,236,236,0.08)', zerolinecolor: 'rgba(236,236,236,0.16)', ...(extra.yaxis || {}) },
+    ...extra,
+  };
+}
+
+const PLOTLY_CONFIG_MINI = { displayModeBar: false, responsive: true };
+const PLOTLY_CONFIG_WIDE = { displaylogo: false, responsive: true, modeBarButtonsToRemove: ['lasso2d', 'select2d'] };
+
+// ---- Declarative Chart Catalog (swap any csvUrl to your GitHub raw CSV for live Phoenix sales) ----
+const CHART_MANIFEST = {
+  bar: {
+    id: 'bar',
+    name: 'Bar',
+    title: 'Regional Bar',
+    badge: 'BAR · CSV',
+    aliases: ['bar', 'bars', 'column', 'columns', 'ranking', 'states', 'regions'],
+    csvUrl: 'https://raw.githubusercontent.com/plotly/datasets/master/2014_usa_states.csv',
+    fallback: {
+      headers: ['Postal', 'State', 'Population'],
+      objects: [
+        { Postal: 'PHX', State: 'Phoenix', Population: 148 },
+        { Postal: 'EV', State: 'East Valley', Population: 121 },
+        { Postal: 'WV', State: 'West Valley', Population: 87 },
+        { Postal: 'TUC', State: 'Tucson', Population: 56 },
+      ],
+    },
+    extract(parsed) {
+      const objs = parsed?.objects || [];
+      if (objs.length && 'Postal' in objs[0] && 'Population' in objs[0]) {
+        return objs.slice(0, 6).map((r) => ({ label: String(r.Postal), full: String(r.State || r.Postal), value: Number(r.Population) || 0 }));
+      }
+      const { textCols, numericCols } = detectColumns(parsed);
+      const lCol = textCols[0] || parsed.headers[0];
+      const vCol = numericCols[numericCols.length - 1] || parsed.headers[1];
+      return objs.slice(0, 6).map((r) => ({ label: String(r[lCol] ?? '').slice(0, 6), full: String(r[lCol] ?? ''), value: Number(r[vCol]) || 0 }));
+    },
+    kpis(parsed) {
+      const items = this.extract(parsed);
+      const total = items.reduce((a, b) => a + b.value, 0);
+      const top = items[0] || { label: '—', value: 0 };
+      return { pVal: fmtShortNum(total), pCap: 'TOP 6 TOTAL', sVal: top.label, sCap: 'LEADER', sCol: 'var(--emerald)' };
+    },
+    renderSvg(svg, parsed) {
+      svg.replaceChildren();
+      const items = this.extract(parsed).slice(0, 4);
+      const maxVal = Math.max(1, ...items.map((b) => Math.abs(b.value)));
+      const slot = Math.floor(204 / Math.max(1, items.length));
+      const bw = Math.min(34, Math.max(18, slot - 14));
+      items.forEach((b, i) => {
+        const h = Math.max(4, Math.round((Math.abs(b.value) / maxVal) * 48));
+        const x = 8 + i * slot + Math.floor((slot - bw) / 2);
+        const y = 56 - h;
+        svg.appendChild(svgEl('rect', { x, y, width: bw, height: h, fill: CHART_PALETTE[i % CHART_PALETTE.length] }));
+        const t = svgEl('text', { x: x + bw / 2, y: 70, 'text-anchor': 'middle', fill: 'rgba(236,236,236,0.58)', 'font-size': '8.5', 'font-family': 'monospace' });
+        t.textContent = `${b.label.slice(0, 4)} ${fmtShortNum(b.value)}`;
+        svg.appendChild(t);
+      });
+    },
+    buildPlotly(parsed, subject, wide) {
+      const items = this.extract(parsed);
+      return {
+        data: [{
+          type: 'bar',
+          x: items.map((d) => (wide ? d.full : d.label)),
+          y: items.map((d) => d.value),
+          marker: { color: items.map((_, i) => CHART_PALETTE[i % CHART_PALETTE.length]) },
+          hovertemplate: '%{x}: <b>%{y:,.0f}</b><extra></extra>',
+        }],
+        layout: darkPlotlyLayout({ title: wide && subject ? `${subject} · Bar` : undefined }, !wide),
+      };
+    },
+  },
+
+  line: {
+    id: 'line',
+    name: 'Line',
+    title: 'Trend Line',
+    badge: 'LINE · CSV',
+    aliases: ['line', 'trend', 'timeseries', 'time series', 'over time', 'growth', 'stock', 'history', 'revenue'],
+    csvUrl: 'https://raw.githubusercontent.com/plotly/datasets/master/2014_apple_stock.csv',
+    fallback: {
+      headers: ['AAPL_x', 'AAPL_y'],
+      objects: [
+        { AAPL_x: '2026-01', AAPL_y: 74 }, { AAPL_x: '2026-02', AAPL_y: 82 },
+        { AAPL_x: '2026-03', AAPL_y: 79 }, { AAPL_x: '2026-04', AAPL_y: 94 },
+        { AAPL_x: '2026-05', AAPL_y: 108 }, { AAPL_x: '2026-06', AAPL_y: 118 },
+      ],
+    },
+    extract(parsed) {
+      const objs = parsed?.objects || [];
+      const { textCols, numericCols } = detectColumns(parsed);
+      const xCol = textCols[0] || parsed.headers[0];
+      const yCol = numericCols[0] || parsed.headers[1];
+      return objs.map((r) => ({ x: String(r[xCol] ?? ''), y: Number(r[yCol]) })).filter((p) => Number.isFinite(p.y));
+    },
+    kpis(parsed) {
+      const pts = this.extract(parsed);
+      const first = pts[0]?.y || 1;
+      const last = pts[pts.length - 1]?.y || 0;
+      const delta = ((last - first) / Math.abs(first || 1)) * 100;
+      return {
+        pVal: fmtShortNum(last),
+        pCap: 'LATEST',
+        sVal: `${delta >= 0 ? '+' : ''}${delta.toFixed(1)}%`,
+        sCap: 'PERIOD',
+        sCol: delta >= 0 ? 'var(--emerald)' : 'var(--red)',
+      };
+    },
+    renderSvg(svg, parsed) {
+      svg.replaceChildren();
+      const pts = this.extract(parsed);
+      if (pts.length < 2) return;
+      const step = Math.max(1, Math.floor(pts.length / 44));
+      const sampled = pts.filter((_, i) => i % step === 0 || i === pts.length - 1);
+      const ys = sampled.map((p) => p.y);
+      const minY = Math.min(...ys), maxY = Math.max(...ys), span = (maxY - minY) || 1;
+      const coords = sampled.map((p, i) => {
+        const x = 6 + (i / (sampled.length - 1)) * 208;
+        const y = 58 - ((p.y - minY) / span) * 48;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      svg.appendChild(svgEl('polygon', {
+        fill: 'rgba(234, 255, 84, 0.12)',
+        points: `6,60 ${coords.join(' ')} 214,60`,
+      }));
+      svg.appendChild(svgEl('polyline', { fill: 'none', stroke: '#eaff54', 'stroke-width': '1.8', points: coords.join(' ') }));
+      const tL = svgEl('text', { x: 6, y: 72, fill: 'rgba(236,236,236,0.52)', 'font-size': '8', 'font-family': 'monospace' });
+      tL.textContent = sampled[0].x.slice(0, 10);
+      const tR = svgEl('text', { x: 214, y: 72, 'text-anchor': 'end', fill: '#eaff54', 'font-size': '8', 'font-family': 'monospace' });
+      tR.textContent = `${sampled[sampled.length - 1].x.slice(0, 10)} · ${fmtShortNum(sampled[sampled.length - 1].y)}`;
+      svg.appendChild(tL);
+      svg.appendChild(tR);
+    },
+    buildPlotly(parsed, subject, wide) {
+      const pts = this.extract(parsed);
+      return {
+        data: [{
+          type: 'scatter',
+          mode: 'lines',
+          x: pts.map((p) => p.x),
+          y: pts.map((p) => p.y),
+          line: { color: '#eaff54', width: 2 },
+          fill: 'tozeroy',
+          fillcolor: 'rgba(234, 255, 84, 0.12)',
+          hovertemplate: '%{x}: <b>%{y:.2f}</b><extra></extra>',
+        }],
+        layout: darkPlotlyLayout({
+          title: wide && subject ? `${subject} · Trend Line` : undefined,
+          xaxis: { nticks: wide ? 8 : 4 },
+        }, !wide),
+      };
+    },
+  },
+
+  scatter: {
+    id: 'scatter',
+    name: 'Bubble',
+    title: 'Bubble Scatter',
+    badge: 'BUBBLE · CSV',
+    aliases: ['scatter', 'bubble', 'gapminder', 'correlation', 'distribution'],
+    csvUrl: 'https://raw.githubusercontent.com/plotly/datasets/master/gapminderDataFiveYear.csv',
+    fallback: {
+      headers: ['country', 'year', 'pop', 'continent', 'lifeExp', 'gdpPercap'],
+      objects: [
+        { country: 'PHX-N', year: 2007, pop: 42000000, continent: 'Americas', lifeExp: 78, gdpPercap: 38000 },
+        { country: 'Scottsdale', year: 2007, pop: 28000000, continent: 'Europe', lifeExp: 81, gdpPercap: 46000 },
+        { country: 'Mesa', year: 2007, pop: 55000000, continent: 'Asia', lifeExp: 74, gdpPercap: 24000 },
+        { country: 'Tempe', year: 2007, pop: 18000000, continent: 'Oceania', lifeExp: 79, gdpPercap: 32000 },
+      ],
+    },
+    extract(parsed) {
+      const objs = parsed?.objects || [];
+      if (objs.length && 'gdpPercap' in objs[0] && 'lifeExp' in objs[0]) {
+        const years = [...new Set(objs.map((r) => r.year).filter((y) => typeof y === 'number'))].sort((a, b) => a - b);
+        const latest = years[years.length - 1] || 2007;
+        return { mode: 'gapminder', years, latest, rows: objs };
+      }
+      const { textCols, numericCols } = detectColumns(parsed);
+      return {
+        mode: 'generic',
+        xCol: numericCols[0] || parsed.headers[0],
+        yCol: numericCols[1] || numericCols[0] || parsed.headers[1],
+        gCol: textCols[0] || '',
+        rows: objs,
+      };
+    },
+    kpis(parsed) {
+      const info = this.extract(parsed);
+      const count = info.mode === 'gapminder' ? info.rows.filter((r) => r.year === info.latest).length : info.rows.length;
+      return { pVal: String(count), pCap: 'POINTS', sVal: info.mode === 'gapminder' ? String(info.latest) : 'LIVE', sCap: 'SNAPSHOT', sCol: 'var(--sky)' };
+    },
+    renderSvg(svg, parsed) {
+      svg.replaceChildren();
+      const info = this.extract(parsed);
+      const pts = info.mode === 'gapminder'
+        ? info.rows.filter((r) => r.year === info.latest).map((r) => ({ x: Math.log10(Math.max(100, Number(r.gdpPercap) || 100)), y: Number(r.lifeExp) || 0, g: String(r.continent || '') }))
+        : info.rows.map((r) => ({ x: Number(r[info.xCol]) || 0, y: Number(r[info.yCol]) || 0, g: String(r[info.gCol] || '') }));
+      if (!pts.length) return;
+      const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+      const minX = Math.min(...xs), spanX = (Math.max(...xs) - minX) || 1;
+      const minY = Math.min(...ys), spanY = (Math.max(...ys) - minY) || 1;
+      const groups = [...new Set(pts.map((p) => p.g))];
+      svg.appendChild(svgEl('rect', { x: 4, y: 4, width: 212, height: 64, fill: 'rgba(236,236,236,0.03)' }));
+      pts.slice(0, 140).forEach((p) => {
+        const cx = 10 + ((p.x - minX) / spanX) * 200;
+        const cy = 62 - ((p.y - minY) / spanY) * 52;
+        const col = CHART_PALETTE[groups.indexOf(p.g) % CHART_PALETTE.length];
+        svg.appendChild(svgEl('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: '2.3', fill: col, 'fill-opacity': '0.82' }));
+      });
+    },
+    buildPlotly(parsed, subject, wide) {
+      const info = this.extract(parsed);
+      if (info.mode !== 'gapminder') {
+        return {
+          data: [{
+            type: 'scatter',
+            mode: 'markers',
+            x: info.rows.map((r) => r[info.xCol]),
+            y: info.rows.map((r) => r[info.yCol]),
+            text: info.gCol ? info.rows.map((r) => r[info.gCol]) : undefined,
+            marker: { color: '#38BDF8', size: wide ? 10 : 6 },
+          }],
+          layout: darkPlotlyLayout({ title: wide && subject ? `${subject} · Scatter` : undefined }, !wide),
+        };
+      }
+      const continents = [...new Set(info.rows.map((r) => String(r.continent || 'Other')))];
+      const makeTraces = (yr) => continents.map((cont, idx) => {
+        const sub = info.rows.filter((r) => r.year === yr && String(r.continent || 'Other') === cont);
+        return {
+          type: 'scatter',
+          mode: 'markers',
+          name: cont,
+          x: sub.map((r) => r.gdpPercap),
+          y: sub.map((r) => r.lifeExp),
+          text: sub.map((r) => `${r.country} (${yr})`),
+          marker: {
+            color: CHART_PALETTE[idx % CHART_PALETTE.length],
+            size: sub.map((r) => Math.max(wide ? 6 : 4, Math.sqrt(Number(r.pop) || 1e5) / (wide ? 1100 : 1900))),
+            opacity: 0.85,
+            line: { width: 0.5, color: '#060607' },
+          },
+          hovertemplate: '<b>%{text}</b><br>X: %{x:,.0f} · Y: %{y:.1f}<extra></extra>',
+        };
+      });
+      const frames = wide ? info.years.map((yr) => ({ name: String(yr), data: makeTraces(yr) })) : undefined;
+      return {
+        data: makeTraces(info.latest),
+        frames,
+        layout: darkPlotlyLayout({
+          title: wide ? `${subject || 'Gapminder'} · Animated Bubble (${info.years[0]}–${info.latest})` : undefined,
+          showlegend: wide,
+          legend: { orientation: 'h', y: -0.18 },
+          xaxis: { type: 'log', title: wide ? 'Value (log)' : undefined },
+          yaxis: { range: [25, 88], title: wide ? 'Score' : undefined },
+          updatemenus: wide && frames?.length > 1 ? [{
+            type: 'buttons',
+            showactive: false,
+            x: 0.0, y: 1.13,
+            bgcolor: 'rgba(234,255,84,0.14)',
+            bordercolor: 'rgba(234,255,84,0.5)',
+            font: { color: '#eaff54', size: 10 },
+            buttons: [{
+              label: '▶ Play',
+              method: 'animate',
+              args: [null, { fromcurrent: false, frame: { duration: 420, redraw: true }, transition: { duration: 220 } }],
+            }],
+          }] : undefined,
+        }, !wide),
+      };
+    },
+  },
+
+  splom: {
+    id: 'splom',
+    name: 'Matrix',
+    title: 'Scatter Matrix',
+    badge: '4×4 · CSV',
+    aliases: ['splom', 'matrix', 'scatter matrix', 'iris', 'confidence matrix', 'pairs'],
+    csvUrl: 'https://raw.githubusercontent.com/plotly/datasets/master/iris-data.csv',
+    fallback: {
+      headers: ['sepal length', 'sepal width', 'petal length', 'petal width', 'class'],
+      objects: [
+        { 'sepal length': 5.1, 'sepal width': 3.5, 'petal length': 1.4, 'petal width': 0.2, class: 'Iris-setosa' },
+        { 'sepal length': 6.4, 'sepal width': 3.2, 'petal length': 4.5, 'petal width': 1.5, class: 'Iris-versicolor' },
+        { 'sepal length': 6.3, 'sepal width': 3.3, 'petal length': 6.0, 'petal width': 2.5, class: 'Iris-virginica' },
+      ],
+    },
+    extract(parsed) {
+      const { textCols, numericCols } = detectColumns(parsed);
+      const dims = numericCols.slice(0, 4);
+      const classCol = textCols[0] || '';
+      const rows = (parsed?.objects || []).filter((r) => dims.every((d) => typeof r[d] === 'number'));
+      return { dims, classCol, rows };
+    },
+    kpis(parsed) {
+      const { dims, rows } = this.extract(parsed);
+      return { pVal: String(rows.length), pCap: 'SAMPLES', sVal: `${dims.length}×${dims.length}`, sCap: 'DIMS', sCol: 'var(--emerald)' };
+    },
+    renderSvg(svg, parsed) {
+      svg.replaceChildren();
+      const { dims, classCol, rows } = this.extract(parsed);
+      const n = Math.max(2, Math.min(4, dims.length));
+      const cw = 220 / n, ch = 112 / n, pad = 4;
+      const classes = [...new Set(rows.map((r) => String(r[classCol] || '')))];
+      const classCols = ['#19d3f3', '#e763fa', '#eaff54', '#3ddc84', '#ffb020'];
+      const ranges = dims.slice(0, n).map((d) => {
+        const vals = rows.map((r) => r[d]);
+        return { min: Math.min(...vals), max: Math.max(...vals) };
+      });
+      const step = Math.max(1, Math.floor(rows.length / 60));
+      const subset = rows.filter((_, i) => i % step === 0);
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const x0 = c * cw, y0 = r * ch;
+          svg.appendChild(svgEl('rect', {
+            x: (x0 + 1).toFixed(1), y: (y0 + 1).toFixed(1),
+            width: (cw - 2).toFixed(1), height: (ch - 2).toFixed(1),
+            fill: r === c ? 'rgba(236,236,236,0.08)' : 'rgba(236,236,236,0.025)',
+          }));
+          if (r === c) {
+            const lbl = svgEl('text', {
+              x: (x0 + cw / 2).toFixed(1), y: (y0 + ch / 2 + 3).toFixed(1),
+              'text-anchor': 'middle', fill: '#ECECEC', 'font-size': '7.5', 'font-family': 'monospace',
+            });
+            lbl.textContent = dims[r].replace(/\s+/g, ' ').slice(0, 7).toUpperCase();
+            svg.appendChild(lbl);
+          } else {
+            const rx = ranges[c], ry = ranges[r];
+            const sx = (rx.max - rx.min) || 1, sy = (ry.max - ry.min) || 1;
+            subset.forEach((row) => {
+              const px = x0 + pad + ((row[dims[c]] - rx.min) / sx) * (cw - 2 * pad);
+              const py = y0 + ch - pad - ((row[dims[r]] - ry.min) / sy) * (ch - 2 * pad);
+              const ci = Math.max(0, classes.indexOf(String(row[classCol] || '')));
+              svg.appendChild(svgEl('circle', { cx: px.toFixed(1), cy: py.toFixed(1), r: '1.35', fill: classCols[ci % classCols.length] }));
+            });
+          }
+        }
+      }
+    },
+    buildPlotly(parsed, subject, wide) {
+      const { dims, classCol, rows } = this.extract(parsed);
+      const classes = [...new Set(rows.map((r) => String(r[classCol] || '')))];
+      const classCols = ['#19d3f3', '#e763fa', '#eaff54', '#3ddc84'];
+      return {
+        data: [{
+          type: 'splom',
+          dimensions: dims.map((d) => ({ label: d.slice(0, wide ? 14 : 7), values: rows.map((r) => r[d]) })),
+          text: classCol ? rows.map((r) => String(r[classCol])) : undefined,
+          diagonal: { visible: false },
+          marker: {
+            color: rows.map((r) => classCols[Math.max(0, classes.indexOf(String(r[classCol] || ''))) % classCols.length]),
+            size: wide ? 5 : 3,
+            opacity: 0.85,
+          },
+        }],
+        layout: darkPlotlyLayout({
+          title: wide ? `${subject || 'Iris'} · 4×4 Scatter Matrix` : undefined,
+          dragmode: 'select',
+          margin: wide ? { l: 56, r: 24, t: 36, b: 40 } : { l: 26, r: 6, t: 6, b: 22 },
+        }, !wide),
+      };
+    },
+  },
+
+  pie: {
+    id: 'pie',
+    name: 'Donut',
+    title: 'Share Breakdown',
+    badge: 'DONUT · CSV',
+    aliases: ['pie', 'donut', 'share', 'breakdown', 'mix', 'split', 'proportion'],
+    csvUrl: 'https://raw.githubusercontent.com/plotly/datasets/master/tips.csv',
+    fallback: {
+      headers: ['day', 'total_bill'],
+      objects: [
+        { day: 'Thur', total_bill: 1096 }, { day: 'Fri', total_bill: 326 },
+        { day: 'Sat', total_bill: 1778 }, { day: 'Sun', total_bill: 1627 },
+      ],
+    },
+    extract(parsed) {
+      const objs = parsed?.objects || [];
+      const { textCols, numericCols } = detectColumns(parsed);
+      const gCol = (objs[0] && 'day' in objs[0]) ? 'day' : (textCols[0] || parsed.headers[0]);
+      const vCol = (objs[0] && 'total_bill' in objs[0]) ? 'total_bill' : (numericCols[0] || parsed.headers[1]);
+      const sums = new Map();
+      for (const r of objs) {
+        const k = String(r[gCol] || 'Other');
+        sums.set(k, (sums.get(k) || 0) + (Number(r[vCol]) || 0));
+      }
+      return [...sums.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([label, value]) => ({ label, value }));
+    },
+    kpis(parsed) {
+      const slices = this.extract(parsed);
+      const total = slices.reduce((a, b) => a + b.value, 0) || 1;
+      const top = slices[0] || { label: '—', value: 0 };
+      return { pVal: fmtShortNum(total), pCap: 'TOTAL', sVal: `${Math.round((top.value / total) * 100)}%`, sCap: top.label.toUpperCase(), sCol: 'var(--acid)' };
+    },
+    renderSvg(svg, parsed) {
+      svg.replaceChildren();
+      const slices = this.extract(parsed);
+      const total = slices.reduce((a, b) => a + Math.max(0, b.value), 0) || 1;
+      const cx = 46, cy = 38, r = 24, circ = 2 * Math.PI * r;
+      let offset = 0;
+      slices.forEach((s, i) => {
+        const frac = Math.max(0, s.value) / total;
+        const len = frac * circ;
+        svg.appendChild(svgEl('circle', {
+          cx, cy, r, fill: 'none', stroke: CHART_PALETTE[i % CHART_PALETTE.length], 'stroke-width': '10',
+          'stroke-dasharray': `${len.toFixed(2)} ${(circ - len).toFixed(2)}`,
+          'stroke-dashoffset': (-offset).toFixed(2),
+          transform: `rotate(-90 ${cx} ${cy})`,
+        }));
+        offset += len;
+        if (i < 4) {
+          const ly = 16 + i * 15;
+          svg.appendChild(svgEl('rect', { x: 96, y: ly - 6, width: 7, height: 7, fill: CHART_PALETTE[i % CHART_PALETTE.length] }));
+          const t = svgEl('text', { x: 108, y: ly, fill: '#CBD5E1', 'font-size': '8.5', 'font-family': 'monospace' });
+          t.textContent = `${s.label.slice(0, 8)} ${Math.round(frac * 100)}%`;
+          svg.appendChild(t);
+        }
+      });
+    },
+    buildPlotly(parsed, subject, wide) {
+      const slices = this.extract(parsed);
+      return {
+        data: [{
+          type: 'pie',
+          hole: 0.56,
+          labels: slices.map((s) => s.label),
+          values: slices.map((s) => s.value),
+          marker: { colors: slices.map((_, i) => CHART_PALETTE[i % CHART_PALETTE.length]) },
+          textinfo: wide ? 'label+percent' : 'percent',
+          textfont: { color: '#060607', size: wide ? 11 : 9 },
+        }],
+        layout: darkPlotlyLayout({
+          title: wide && subject ? `${subject} · Share Breakdown` : undefined,
+          showlegend: wide,
+          margin: wide ? { l: 20, r: 20, t: 36, b: 24 } : { l: 6, r: 6, t: 6, b: 6 },
+        }, !wide),
+      };
+    },
+  },
+
+  box: {
+    id: 'box',
+    name: 'Box',
+    title: 'Spread / Box Plot',
+    badge: 'BOX · CSV',
+    aliases: ['box', 'boxplot', 'whisker', 'spread', 'variance', 'violin'],
+    csvUrl: 'https://raw.githubusercontent.com/plotly/datasets/master/tips.csv',
+    fallback: {
+      headers: ['day', 'total_bill'],
+      objects: [
+        { day: 'Thur', total_bill: 14 }, { day: 'Thur', total_bill: 18 }, { day: 'Thur', total_bill: 27 },
+        { day: 'Fri', total_bill: 12 }, { day: 'Fri', total_bill: 19 }, { day: 'Fri', total_bill: 29 },
+        { day: 'Sat', total_bill: 15 }, { day: 'Sat', total_bill: 22 }, { day: 'Sat', total_bill: 38 },
+        { day: 'Sun', total_bill: 16 }, { day: 'Sun', total_bill: 24 }, { day: 'Sun', total_bill: 35 },
+      ],
+    },
+    extract(parsed) {
+      const objs = parsed?.objects || [];
+      const { textCols, numericCols } = detectColumns(parsed);
+      const gCol = (objs[0] && 'day' in objs[0]) ? 'day' : (textCols[0] || parsed.headers[0]);
+      const vCol = (objs[0] && 'total_bill' in objs[0]) ? 'total_bill' : (numericCols[0] || parsed.headers[1]);
+      const groups = new Map();
+      for (const r of objs) {
+        const k = String(r[gCol] || 'All');
+        const v = Number(r[vCol]);
+        if (!Number.isFinite(v)) continue;
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(v);
+      }
+      return [...groups.entries()].slice(0, 5).map(([label, values]) => {
+        values.sort((a, b) => a - b);
+        const q = (p) => values[Math.min(values.length - 1, Math.floor(p * (values.length - 1)))];
+        return { label, values, min: values[0], q1: q(0.25), med: q(0.5), q3: q(0.75), max: values[values.length - 1] };
+      });
+    },
+    kpis(parsed) {
+      const gs = this.extract(parsed);
+      const all = gs.flatMap((g) => g.values).sort((a, b) => a - b);
+      const med = all[Math.floor(all.length / 2)] || 0;
+      return { pVal: fmtShortNum(med), pCap: 'MEDIAN', sVal: String(gs.length), sCap: 'GROUPS', sCol: 'var(--sky)' };
+    },
+    renderSvg(svg, parsed) {
+      svg.replaceChildren();
+      const gs = this.extract(parsed).slice(0, 4);
+      if (!gs.length) return;
+      const gMin = Math.min(...gs.map((g) => g.min));
+      const gMax = Math.max(...gs.map((g) => g.max));
+      const span = (gMax - gMin) || 1;
+      const toX = (v) => 44 + ((v - gMin) / span) * 166;
+      gs.forEach((g, i) => {
+        const y = 12 + i * 16;
+        const col = CHART_PALETTE[i % CHART_PALETTE.length];
+        const t = svgEl('text', { x: 2, y: y + 4, fill: 'rgba(236,236,236,0.68)', 'font-size': '8.5', 'font-family': 'monospace' });
+        t.textContent = g.label.slice(0, 5);
+        svg.appendChild(t);
+        svg.appendChild(svgEl('line', { x1: toX(g.min).toFixed(1), y1: y, x2: toX(g.max).toFixed(1), y2: y, stroke: col, 'stroke-width': '1.2', 'stroke-opacity': '0.65' }));
+        svg.appendChild(svgEl('rect', { x: toX(g.q1).toFixed(1), y: y - 4, width: Math.max(2, toX(g.q3) - toX(g.q1)).toFixed(1), height: 8, fill: col, 'fill-opacity': '0.35', stroke: col, 'stroke-width': '1' }));
+        svg.appendChild(svgEl('line', { x1: toX(g.med).toFixed(1), y1: y - 5, x2: toX(g.med).toFixed(1), y2: y + 5, stroke: '#ECECEC', 'stroke-width': '1.6' }));
+      });
+    },
+    buildPlotly(parsed, subject, wide) {
+      const gs = this.extract(parsed);
+      return {
+        data: gs.map((g, i) => ({
+          type: 'box',
+          name: g.label,
+          y: g.values,
+          marker: { color: CHART_PALETTE[i % CHART_PALETTE.length] },
+          boxpoints: wide ? 'outliers' : false,
+        })),
+        layout: darkPlotlyLayout({
+          title: wide && subject ? `${subject} · Spread / Box` : undefined,
+          showlegend: false,
+        }, !wide),
+      };
+    },
+  },
+
+  heatmap: {
+    id: 'heatmap',
+    name: 'Heatmap',
+    title: 'Thermal Grid',
+    badge: 'HEAT · CSV',
+    aliases: ['heatmap', 'heat map', 'thermal', 'density', 'intensity', 'grid'],
+    csvUrl: 'https://raw.githubusercontent.com/plotly/datasets/master/api_docs/mt_bruno_elevation.csv',
+    fallback: { raw: [['', '0', '1', '2', '3'], ['0', '10', '40', '85', '30'], ['1', '25', '95', '120', '60'], ['2', '15', '50', '70', '20']] },
+    kpis(parsed) {
+      const z = parseElevationMatrix(parsed);
+      const flat = z.flat();
+      return { pVal: fmtShortNum(Math.max(...flat)), pCap: 'PEAK', sVal: `${z.length}×${z[0]?.length || 0}`, sCap: 'CELLS', sCol: 'var(--amber)' };
+    },
+    renderSvg(svg, parsed) {
+      svg.replaceChildren();
+      const z = parseElevationMatrix(parsed);
+      const rows = z.length, cols = z[0]?.length || 1;
+      const flat = z.flat();
+      const min = Math.min(...flat), span = (Math.max(...flat) - min) || 1;
+      const rStep = Math.max(1, Math.ceil(rows / 10));
+      const cStep = Math.max(1, Math.ceil(cols / 16));
+      const sampledR = Math.ceil(rows / rStep);
+      const sampledC = Math.ceil(cols / cStep);
+      const cw = 216 / sampledC, ch = 104 / sampledR;
+      const stops = ['#0b132b', '#1c2541', '#38BDF8', '#3ddc84', '#eaff54', '#ff4d5e'];
+      for (let r = 0; r < sampledR; r++) {
+        for (let c = 0; c < sampledC; c++) {
+          const val = z[Math.min(rows - 1, r * rStep)][Math.min(cols - 1, c * cStep)];
+          const t = (val - min) / span;
+          const col = stops[Math.min(stops.length - 1, Math.floor(t * stops.length))];
+          svg.appendChild(svgEl('rect', {
+            x: (2 + c * cw).toFixed(1), y: (4 + r * ch).toFixed(1),
+            width: Math.max(1, cw - 0.8).toFixed(1), height: Math.max(1, ch - 0.8).toFixed(1),
+            fill: col,
+          }));
+        }
+      }
+    },
+    buildPlotly(parsed, subject, wide) {
+      const z = parseElevationMatrix(parsed);
+      return {
+        data: [{
+          type: 'heatmap',
+          z,
+          colorscale: [[0, '#090d16'], [0.25, '#1e3a5f'], [0.55, '#38BDF8'], [0.8, '#3ddc84'], [1, '#eaff54']],
+          showscale: wide,
+        }],
+        layout: darkPlotlyLayout({ title: wide && subject ? `${subject} · Heatmap` : undefined }, !wide),
+      };
+    },
+  },
+
+  surface: {
+    id: 'surface',
+    name: '3D Surface',
+    title: '3D Elevation Surface',
+    badge: '3D · LIVE',
+    aliases: ['surface', '3d', '3d surface', 'elevation', 'terrain', 'bruno', 'mt bruno'],
+    csvUrl: 'https://raw.githubusercontent.com/plotly/datasets/master/api_docs/mt_bruno_elevation.csv',
+    fallback: { raw: [['', '0', '1', '2', '3'], ['0', '10', '40', '85', '30'], ['1', '25', '95', '120', '60'], ['2', '15', '50', '70', '20']] },
+    kpis(parsed) {
+      const z = parseElevationMatrix(parsed);
+      const flat = z.flat();
+      return { pVal: fmtShortNum(Math.max(...flat)), pCap: 'PEAK Z', sVal: '3D', sCap: 'ROTATE IN LIVE', sCol: 'var(--acid)' };
+    },
+    renderSvg(svg, parsed) {
+      // Zero-bloat 2D elevation preview in SVG mode; switches to full rotatable 3D surface in Live Plotly
+      CHART_MANIFEST.heatmap.renderSvg(svg, parsed);
+    },
+    buildPlotly(parsed, subject, wide) {
+      const z = parseElevationMatrix(parsed);
+      return {
+        data: [{
+          type: 'surface',
+          z,
+          colorscale: [[0, '#0b132b'], [0.3, '#38BDF8'], [0.65, '#3ddc84'], [1, '#eaff54']],
+          showscale: wide,
+        }],
+        layout: darkPlotlyLayout({
+          title: wide ? `${subject || 'Mt. Bruno'} · 3D Surface` : undefined,
+          margin: wide ? { l: 10, r: 10, t: 34, b: 10 } : { l: 0, r: 0, t: 0, b: 0 },
+          scene: {
+            bgcolor: 'rgba(0,0,0,0)',
+            xaxis: { gridcolor: 'rgba(236,236,236,0.12)', showticklabels: wide },
+            yaxis: { gridcolor: 'rgba(236,236,236,0.12)', showticklabels: wide },
+            zaxis: { gridcolor: 'rgba(236,236,236,0.12)', showticklabels: wide },
+          },
+        }, !wide),
+      };
+    },
+  },
+
+  diagnostic: {
+    id: 'diagnostic',
+    name: 'Diagnostic',
+    title: 'Diagnostic Rank',
+    badge: 'SIM.DB',
+    aliases: ['diagnostic', 'diag', 'fault', 'probe', 'j14', '24vac', 'volt', 'ohm', 'amp', 'relay', 'coil', 'wiring', 'schematic'],
+    csvUrl: '',
+    kpis() {
+      return { pVal: '74%', pCap: 'TOP FAULT', sVal: 'J14-1', sCap: 'NEXT PROBE', sCol: 'var(--acid)' };
+    },
+    renderSvg(svg) {
+      svg.replaceChildren();
+      const FAULTS = [
+        { label: 'OPEN_COIL', pct: 74, col: '#ff4d5e' },
+        { label: 'BLOWN_3A',  pct: 18, col: '#ffb020' },
+        { label: 'WHIP_OPEN', pct: 8,  col: '#38BDF8' }
+      ];
+      FAULTS.forEach((f, i) => {
+        const y = 6 + i * 24;
+        const lbl = svgEl('text', { x: 2, y: y + 11, fill: 'rgba(236,236,236,0.72)', 'font-size': '9', 'font-family': 'monospace' });
+        lbl.textContent = f.label;
+        svg.appendChild(lbl);
+        svg.appendChild(svgEl('rect', { x: 68, y: y + 2, width: 114, height: 11, fill: 'rgba(236,236,236,0.06)' }));
+        svg.appendChild(svgEl('rect', { x: 68, y: y + 2, width: Math.round((f.pct / 100) * 114), height: 11, fill: f.col }));
+        const val = svgEl('text', { x: 216, y: y + 11, 'text-anchor': 'end', fill: f.col, 'font-size': '9', 'font-family': 'monospace', 'font-weight': '700' });
+        val.textContent = `${f.pct}%`;
+        svg.appendChild(val);
+      });
+    },
+    renderBottomSvg(svg) {
+      svg.replaceChildren();
+      svg.appendChild(svgEl('rect', { x: 4, y: 12, width: 212, height: 22, fill: 'rgba(61, 220, 132, 0.08)' }));
+      const bandLbl = svgEl('text', { x: 10, y: 26, fill: '#3ddc84', 'font-size': '8.5', 'font-family': 'monospace' });
+      bandLbl.textContent = 'NOMINAL 24.0V ±2V · BOARD COOL_ACTIVE';
+      svg.appendChild(bandLbl);
+      svg.appendChild(svgEl('polyline', { fill: 'none', stroke: '#eaff54', 'stroke-width': '2', points: '8,58 46,56 84,56 122,58 158,94 212,94' }));
+      const NODES = [
+        { id: 'XFMR',  v: '24.1V', x: 8,   y: 58, col: '#3ddc84' },
+        { id: 'FUSE',  v: '24.0V', x: 64,  y: 56, col: '#3ddc84' },
+        { id: 'Y_OUT', v: '23.8V', x: 122, y: 58, col: '#eaff54' },
+        { id: 'CC.A1', v: '0.0V',  x: 178, y: 94, col: '#ff4d5e' }
+      ];
+      NODES.forEach((n) => {
+        svg.appendChild(svgEl('circle', { cx: n.x + 14, cy: n.y, r: '3.2', fill: n.col }));
+        const tTop = svgEl('text', { x: n.x + 14, y: 46, 'text-anchor': 'middle', fill: 'rgba(236,236,236,0.55)', 'font-size': '8', 'font-family': 'monospace' });
+        tTop.textContent = n.id;
+        svg.appendChild(tTop);
+        const tBot = svgEl('text', { x: n.x + 14, y: 107, 'text-anchor': 'middle', fill: n.col, 'font-size': '8.5', 'font-family': 'monospace', 'font-weight': '700' });
+        tBot.textContent = n.v;
+        svg.appendChild(tBot);
+      });
+    },
+    buildPlotly(_parsed, subject, wide) {
+      return {
+        data: [
+          {
+            type: 'scatter',
+            mode: 'lines+markers',
+            name: '24VAC Probe',
+            x: ['XFMR', 'FUSE', 'Y_OUT', 'CC.A1'],
+            y: [24.1, 24.0, 23.8, 0.0],
+            line: { color: '#eaff54', width: 2.5 },
+            marker: { color: ['#3ddc84', '#3ddc84', '#eaff54', '#ff4d5e'], size: wide ? 11 : 7 },
+            hovertemplate: '%{x}: <b>%{y:.1f}V</b><extra></extra>',
+          },
+        ],
+        layout: darkPlotlyLayout({
+          title: wide ? `${subject || 'Symbio J14'} · 24VAC Probe Trace` : undefined,
+          yaxis: { range: [-2, 28], title: wide ? 'Volts AC' : undefined },
+          shapes: [{ type: 'rect', xref: 'paper', x0: 0, x1: 1, y0: 22, y1: 26, fillcolor: 'rgba(61,220,132,0.1)', line: { width: 0 } }],
+        }, !wide),
+      };
+    },
+  },
+};
+
+const stageState = {
+  presetKey: 'phoenix',     // 'phoenix' | 'diagnostic' | any CHART_MANIFEST id
+  topChartId: 'bar',
+  bottomChartId: 'splom',
+  modalChartId: 'bar',
+  subject: 'Phoenix Pulse',
+  plotlyMode: false,        // false = zero-bloat SVG default; true = compact interactive Plotly on left rail
+  lastLabel: 'Phoenix Pulse',
+  renderSeq: 0,
+};
+
+function renderPhoenixBaseBarsSvg() {
   barSvg.replaceChildren();
   const BARS = [
     { name: 'PHX', val: 148, col: '#eaff54' },
@@ -1097,150 +2018,323 @@ function renderPresetPhoenix() {
     { name: 'WV',  val: 87,  col: '#38BDF8' },
     { name: 'TUC', val: 56,  col: '#818CF8' }
   ];
-  const maxBar = 148;
   BARS.forEach((b, i) => {
-    const h = Math.round((b.val / maxBar) * 48);
-    const x = 10 + i * 52;
-    const y = 56 - h;
+    const h = Math.round((b.val / 148) * 48);
+    const x = 10 + i * 52, y = 56 - h;
     barSvg.appendChild(svgEl('rect', { x, y, width: 32, height: h, fill: b.col }));
-    const t = svgEl('text', {
-      x: x + 16, y: 70, 'text-anchor': 'middle',
-      fill: 'rgba(236,236,236,0.55)', 'font-size': '9', 'font-family': 'monospace'
-    });
+    const t = svgEl('text', { x: x + 16, y: 70, 'text-anchor': 'middle', fill: 'rgba(236,236,236,0.55)', 'font-size': '9', 'font-family': 'monospace' });
     t.textContent = `${b.name} ${b.val}`;
     barSvg.appendChild(t);
   });
+}
 
-  document.getElementById('bottomStripTitle').textContent = 'Confidence Matrix';
-  document.getElementById('bottomStripBadge').textContent = '4×4';
-  matSvg.replaceChildren();
-  const dims = ['CONF', 'LINK', 'AGE', 'RATE'];
-  const cols = ['#3ddc84', '#3ddc84', '#ffb020', '#ff4d5e'];
-  let s = 17;
-  const rnd = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
-  for (let r = 0; r < 4; r++) {
-    for (let c = 0; c < 4; c++) {
-      const x0 = c * 55, y0 = r * 28;
-      matSvg.appendChild(svgEl('rect', {
-        x: x0 + 1, y: y0 + 1, width: 53, height: 26,
-        fill: r === c ? 'rgba(236,236,236,0.07)' : 'rgba(236,236,236,0.02)'
-      }));
-      if (r === c) {
-        const lbl = svgEl('text', {
-          x: x0 + 27.5, y: y0 + 17, 'text-anchor': 'middle',
-          fill: '#ECECEC', 'font-size': '8.5', 'font-family': 'monospace'
-        });
-        lbl.textContent = dims[r];
-        matSvg.appendChild(lbl);
-      } else {
-        for (let k = 0; k < 12; k++) {
-          matSvg.appendChild(svgEl('circle', {
-            cx: (x0 + 6 + rnd() * 43).toFixed(1),
-            cy: (y0 + 5 + rnd() * 18).toFixed(1),
-            r: '1.5',
-            fill: cols[k % cols.length]
-          }));
-        }
-      }
+function buildPhoenixBasePlotly(wide) {
+  return {
+    data: [{
+      type: 'bar',
+      x: ['PHX', 'EV', 'WV', 'TUC'],
+      y: [148, 121, 87, 56],
+      marker: { color: ['#eaff54', '#3ddc84', '#38BDF8', '#818CF8'] },
+      hovertemplate: '%{x}: <b>%{y}</b> workflows<extra></extra>',
+    }],
+    layout: darkPlotlyLayout({ title: wide ? `${stageState.subject} · Regional Pulse` : undefined }, !wide),
+  };
+}
+
+function applyCustomStageOverride(spec) {
+  if (!spec || typeof spec !== 'object') return;
+  if (spec.title) document.getElementById('topStripTitle').textContent = String(spec.title);
+  if (spec.primary_value != null) document.getElementById('kpiPrimaryVal').textContent = String(spec.primary_value);
+  if (spec.primary_label) document.getElementById('kpiPrimaryCap').textContent = String(spec.primary_label).toUpperCase();
+  if (spec.secondary_value != null) document.getElementById('kpiSecondaryVal').textContent = String(spec.secondary_value);
+  if (spec.secondary_label) document.getElementById('kpiSecondaryCap').textContent = String(spec.secondary_label).toUpperCase();
+  if (Array.isArray(spec.bars) && spec.bars.length > 0 && !stageState.plotlyMode) {
+    const slice = spec.bars.slice(0, 4);
+    const maxVal = Math.max(1, ...slice.map((b) => Math.abs(Number(b.value) || 0)));
+    const slotW = Math.floor(200 / slice.length);
+    const barW = Math.min(34, Math.max(18, slotW - 14));
+    barSvg.replaceChildren();
+    slice.forEach((b, i) => {
+      const val = Number(b.value) || 0;
+      const h = Math.max(4, Math.round((Math.abs(val) / maxVal) * 48));
+      const x = 10 + i * slotW + Math.floor((slotW - barW) / 2);
+      const y = 56 - h;
+      barSvg.appendChild(svgEl('rect', { x, y, width: barW, height: h, fill: b.color || CHART_PALETTE[i % CHART_PALETTE.length] }));
+      const t = svgEl('text', { x: x + barW / 2, y: 70, 'text-anchor': 'middle', fill: 'rgba(236,236,236,0.55)', 'font-size': '9', 'font-family': 'monospace' });
+      t.textContent = `${String(b.label || '').slice(0, 5)} ${val}`;
+      barSvg.appendChild(t);
+    });
+  }
+}
+
+async function renderLeftRailStage(customSpec) {
+  const seq = ++stageState.renderSeq;
+  const isPhoenixDefault = stageState.presetKey === 'phoenix';
+  const isDiagnostic = stageState.presetKey === 'diagnostic';
+  const topChart = CHART_MANIFEST[stageState.topChartId] || CHART_MANIFEST.bar;
+  const botChart = CHART_MANIFEST[stageState.bottomChartId] || CHART_MANIFEST.splom;
+
+  const [topData, botData] = await Promise.all([
+    isPhoenixDefault ? Promise.resolve(null) : loadCsv(topChart.csvUrl, topChart.fallback),
+    isDiagnostic ? Promise.resolve(null) : loadCsv(botChart.csvUrl, botChart.fallback),
+  ]);
+  if (seq !== stageState.renderSeq) return;
+
+  // Header & KPIs
+  const titleText = isPhoenixDefault
+    ? (stageState.subject || 'Phoenix Pulse')
+    : (stageState.subject && stageState.subject !== topChart.title ? `${stageState.subject}` : topChart.title);
+  document.getElementById('topStripTitle').textContent = titleText;
+  stageState.lastLabel = titleText;
+
+  if (isPhoenixDefault) {
+    document.getElementById('kpiPrimaryVal').textContent = '412';
+    document.getElementById('kpiPrimaryCap').textContent = 'WORKFLOWS';
+    const sec = document.getElementById('kpiSecondaryVal');
+    sec.textContent = '84%';
+    sec.style.color = 'var(--emerald)';
+    document.getElementById('kpiSecondaryCap').textContent = 'VERIFIED';
+    document.getElementById('bottomStripTitle').textContent = 'Scatter Matrix';
+    document.getElementById('bottomStripBadge').textContent = stageState.plotlyMode ? 'LIVE · CSV' : '4×4 · CSV';
+  } else {
+    const k = topChart.kpis(topData);
+    document.getElementById('kpiPrimaryVal').textContent = k.pVal;
+    document.getElementById('kpiPrimaryCap').textContent = k.pCap;
+    const sec = document.getElementById('kpiSecondaryVal');
+    sec.textContent = k.sVal;
+    sec.style.color = k.sCol || 'var(--emerald)';
+    document.getElementById('kpiSecondaryCap').textContent = k.sCap;
+    document.getElementById('bottomStripTitle').textContent = isDiagnostic ? '24VAC Probe Trace' : botChart.title;
+    document.getElementById('bottomStripBadge').textContent = stageState.plotlyMode ? 'LIVE · PLOTLY' : (isDiagnostic ? 'SIM.DB' : botChart.badge);
+  }
+
+  hudLeftRail?.classList.toggle('is-plotly', stageState.plotlyMode);
+  btnTogglePlotly?.setAttribute('aria-pressed', String(stageState.plotlyMode));
+
+  if (!stageState.plotlyMode) {
+    // Zero-bloat SVG path
+    if (barSvg) barSvg.hidden = false;
+    if (matSvg) matSvg.hidden = false;
+    if (plotlyMiniTop) plotlyMiniTop.hidden = true;
+    if (plotlyMiniBottom) plotlyMiniBottom.hidden = true;
+
+    if (isPhoenixDefault) renderPhoenixBaseBarsSvg();
+    else topChart.renderSvg(barSvg, topData);
+
+    if (isDiagnostic) CHART_MANIFEST.diagnostic.renderBottomSvg(matSvg);
+    else botChart.renderSvg(matSvg, botData);
+
+    if (customSpec) applyCustomStageOverride(customSpec);
+    return;
+  }
+
+  // Interactive Live Plotly path (lazy-loaded on demand)
+  if (btnTogglePlotly) btnTogglePlotly.textContent = window.Plotly ? 'Live' : 'Loading…';
+  try {
+    const Plotly = await loadPlotly();
+    if (seq !== stageState.renderSeq) return;
+    if (btnTogglePlotly) btnTogglePlotly.textContent = 'Live';
+
+    if (barSvg) barSvg.hidden = true;
+    if (matSvg) matSvg.hidden = true;
+    if (plotlyMiniTop) plotlyMiniTop.hidden = false;
+    if (plotlyMiniBottom) plotlyMiniBottom.hidden = false;
+
+    const topSpec = isPhoenixDefault ? buildPhoenixBasePlotly(false) : topChart.buildPlotly(topData, stageState.subject, false);
+    const botSpec = isDiagnostic ? CHART_MANIFEST.diagnostic.buildPlotly(null, stageState.subject, false) : botChart.buildPlotly(botData, stageState.subject, false);
+
+    Plotly.react(plotlyMiniTop, topSpec.data, topSpec.layout, PLOTLY_CONFIG_MINI);
+    Plotly.react(plotlyMiniBottom, botSpec.data, botSpec.layout, PLOTLY_CONFIG_MINI);
+    if (customSpec) applyCustomStageOverride(customSpec);
+  } catch (err) {
+    stageState.plotlyMode = false;
+    if (btnTogglePlotly) { btnTogglePlotly.textContent = 'Live'; btnTogglePlotly.setAttribute('aria-pressed', 'false'); }
+    hudLeftRail?.classList.remove('is-plotly');
+    setToast(`<strong>Plotly Notice:</strong> ${escapeHtml(err?.message || 'Unable to load Plotly CDN')} — staying in SVG mode.`);
+    renderLeftRailStage(customSpec);
+  }
+}
+
+function renderStageCatalogChips() {
+  if (!stageCatalogBar) return;
+  const ids = Object.keys(CHART_MANIFEST);
+  stageCatalogBar.innerHTML = ids.map((id) => {
+    const c = CHART_MANIFEST[id];
+    const active = stageState.modalChartId === id;
+    return `<button type="button" class="stage-chip" data-chart-id="${id}" aria-pressed="${active}">${escapeHtml(c.name)}</button>`;
+  }).join('');
+}
+
+async function openStageModal(chartId, subject) {
+  const id = CHART_MANIFEST[chartId] ? chartId : (stageState.presetKey === 'phoenix' ? 'bar' : stageState.topChartId);
+  stageState.modalChartId = id;
+  if (subject) stageState.subject = subject;
+  const chart = CHART_MANIFEST[id] || CHART_MANIFEST.bar;
+
+  renderStageCatalogChips();
+  if (stageModalTitle) stageModalTitle.textContent = stageState.subject ? `${stageState.subject} — ${chart.title}` : chart.title;
+  if (stageModalMeta) stageModalMeta.textContent = `PLOTLY INTERACTIVE STAGE · ${chart.badge}`;
+  if (stageCsvSource) stageCsvSource.textContent = chart.csvUrl ? `CSV: ${chart.csvUrl}` : 'Source: Inline Diagnostic Telemetry';
+  if (plotlyStageWide) plotlyStageWide.innerHTML = '<div style="padding:24px;font:11px var(--mono);color:var(--dim);">Loading plotly.js-dist-min &amp; CSV…</div>';
+
+  if (stageModal && !stageModal.open) stageModal.showModal();
+
+  try {
+    const [Plotly, parsed] = await Promise.all([
+      loadPlotly(),
+      loadCsv(chart.csvUrl, chart.fallback),
+    ]);
+    if (stageState.modalChartId !== id) return;
+    if (plotlyStageWide) plotlyStageWide.innerHTML = '';
+    const spec = chart.buildPlotly(parsed, stageState.subject, true);
+    await Plotly.newPlot(plotlyStageWide, spec.data, spec.layout, PLOTLY_CONFIG_WIDE);
+    if (spec.frames?.length) await Plotly.addFrames(plotlyStageWide, spec.frames);
+    if (stageCsvSource && parsed?.source) stageCsvSource.textContent = `CSV: ${parsed.source}`;
+  } catch (err) {
+    if (plotlyStageWide) {
+      plotlyStageWide.innerHTML = `<div style="padding:24px;font:12px var(--mono);color:var(--red);">${escapeHtml(err?.message || 'Unable to render Plotly chart.')}</div>`;
     }
   }
 }
 
-function renderPresetDiagnostic() {
-  document.getElementById('topStripTitle').textContent = 'Diagnostic Rank';
-  document.getElementById('kpiPrimaryVal').textContent = '74%';
-  document.getElementById('kpiPrimaryCap').textContent = 'TOP FAULT';
-  const secVal = document.getElementById('kpiSecondaryVal');
-  secVal.textContent = 'J14-1';
-  secVal.style.color = 'var(--acid)';
-  document.getElementById('kpiSecondaryCap').textContent = 'NEXT PROBE';
+stageCatalogBar?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-chart-id]');
+  if (!btn) return;
+  const id = btn.getAttribute('data-chart-id');
+  setStageChart({ id, subject: stageState.subject, expand: true });
+});
 
-  barSvg.replaceChildren();
-  const FAULTS = [
-    { label: 'OPEN_COIL', pct: 74, col: '#ff4d5e' },
-    { label: 'BLOWN_3A',  pct: 18, col: '#ffb020' },
-    { label: 'WHIP_OPEN', pct: 8,  col: '#38BDF8' }
-  ];
-  FAULTS.forEach((f, i) => {
-    const y = 6 + i * 24;
-    const lbl = svgEl('text', {
-      x: 2, y: y + 11, fill: 'rgba(236,236,236,0.72)',
-      'font-size': '9', 'font-family': 'monospace'
-    });
-    lbl.textContent = f.label;
-    barSvg.appendChild(lbl);
+async function setStageChart(opts = {}) {
+  const rawId = String(opts.id || opts.preset || 'toggle').trim().toLowerCase();
+  const cycleOrder = ['phoenix', 'diagnostic', 'line', 'scatter', 'pie', 'box', 'heatmap', 'surface'];
+  let targetKey = rawId;
 
-    barSvg.appendChild(svgEl('rect', {
-      x: 68, y: y + 2, width: 114, height: 11,
-      fill: 'rgba(236,236,236,0.06)'
-    }));
-    barSvg.appendChild(svgEl('rect', {
-      x: 68, y: y + 2, width: Math.round((f.pct / 100) * 114), height: 11,
-      fill: f.col
-    }));
+  if (rawId === 'toggle' || rawId === 'next') {
+    const cur = cycleOrder.indexOf(stageState.presetKey);
+    targetKey = cycleOrder[(cur + 1) % cycleOrder.length];
+  } else if (rawId === 'phoenix') {
+    targetKey = 'phoenix';
+  } else if (!CHART_MANIFEST[rawId]) {
+    // Match by alias
+    const found = Object.values(CHART_MANIFEST).find((c) => c.aliases.some((a) => rawId.includes(a)));
+    targetKey = found ? found.id : 'phoenix';
+  }
 
-    const val = svgEl('text', {
-      x: 216, y: y + 11, 'text-anchor': 'end',
-      fill: f.col, 'font-size': '9', 'font-family': 'monospace', 'font-weight': '700'
-    });
-    val.textContent = `${f.pct}%`;
-    barSvg.appendChild(val);
-  });
+  if (typeof opts.svgOnly === 'boolean' && opts.svgOnly) stageState.plotlyMode = false;
+  else if (typeof opts.interactive === 'boolean') stageState.plotlyMode = opts.interactive;
 
-  document.getElementById('bottomStripTitle').textContent = '24VAC Probe Trace';
-  document.getElementById('bottomStripBadge').textContent = 'SIM.DB';
-  matSvg.replaceChildren();
+  stageState.presetKey = targetKey;
+  if (targetKey === 'phoenix') {
+    stageState.topChartId = 'bar';
+    stageState.bottomChartId = 'splom';
+    stageState.modalChartId = 'bar';
+    stageState.subject = opts.subject || 'Phoenix Pulse';
+  } else if (targetKey === 'diagnostic') {
+    stageState.topChartId = 'diagnostic';
+    stageState.bottomChartId = 'diagnostic';
+    stageState.modalChartId = 'diagnostic';
+    stageState.subject = opts.subject || 'Diagnostic Rank';
+  } else {
+    const isBottomHeavy = targetKey === 'splom' || targetKey === 'heatmap' || targetKey === 'surface';
+    stageState.topChartId = isBottomHeavy ? 'bar' : targetKey;
+    stageState.bottomChartId = isBottomHeavy ? targetKey : 'splom';
+    if (!isBottomHeavy) stageState.topChartId = targetKey;
+    stageState.modalChartId = targetKey;
+    stageState.subject = opts.subject || CHART_MANIFEST[targetKey].title;
+  }
 
-  matSvg.appendChild(svgEl('rect', {
-    x: 4, y: 12, width: 212, height: 22,
-    fill: 'rgba(61, 220, 132, 0.08)'
-  }));
-  const bandLbl = svgEl('text', {
-    x: 10, y: 26, fill: '#3ddc84', 'font-size': '8.5', 'font-family': 'monospace'
-  });
-  bandLbl.textContent = 'NOMINAL 24.0V ±2V · BOARD COOL_ACTIVE';
-  matSvg.appendChild(bandLbl);
-
-  matSvg.appendChild(svgEl('polyline', {
-    fill: 'none',
-    stroke: '#eaff54',
-    'stroke-width': '2',
-    points: '8,58 46,56 84,56 122,58 158,94 212,94'
-  }));
-
-  const NODES = [
-    { id: 'XFMR',  v: '24.1V', x: 8,   y: 58, col: '#3ddc84' },
-    { id: 'FUSE',  v: '24.0V', x: 64,  y: 56, col: '#3ddc84' },
-    { id: 'Y_OUT', v: '23.8V', x: 122, y: 58, col: '#eaff54' },
-    { id: 'CC.A1', v: '0.0V',  x: 178, y: 94, col: '#ff4d5e' }
-  ];
-  NODES.forEach((n) => {
-    matSvg.appendChild(svgEl('circle', { cx: n.x + 14, cy: n.y, r: '3.2', fill: n.col }));
-    const tTop = svgEl('text', {
-      x: n.x + 14, y: 46, 'text-anchor': 'middle',
-      fill: 'rgba(236,236,236,0.55)', 'font-size': '8', 'font-family': 'monospace'
-    });
-    tTop.textContent = n.id;
-    matSvg.appendChild(tTop);
-
-    const tBot = svgEl('text', {
-      x: n.x + 14, y: 107, 'text-anchor': 'middle',
-      fill: n.col, 'font-size': '8.5', 'font-family': 'monospace', 'font-weight': '700'
-    });
-    tBot.textContent = n.v;
-    matSvg.appendChild(tBot);
-  });
+  await renderLeftRailStage(opts.customSpec);
+  if (opts.expand || (stageModal && stageModal.open)) {
+    await openStageModal(stageState.modalChartId, stageState.subject);
+  }
+  return {
+    preset: stageState.presetKey,
+    chart: stageState.modalChartId,
+    label: stageState.lastLabel,
+    mode: stageState.plotlyMode ? 'plotly' : 'svg',
+    expanded: Boolean(stageModal?.open),
+  };
 }
 
-let activePreset = 0;
+function setStagePreset(target, customSpec) {
+  if (typeof target === 'number') {
+    return setStageChart({ id: target % 2 === 1 ? 'diagnostic' : 'phoenix', customSpec });
+  }
+  return setStageChart({ id: target, customSpec });
+}
+
 function swapGraphPreset(idx) {
-  activePreset = typeof idx === 'number' ? idx % 2 : (activePreset + 1) % 2;
-  if (activePreset === 1) renderPresetDiagnostic();
-  else renderPresetPhoenix();
+  return setStagePreset(typeof idx === 'number' ? idx : 'toggle');
 }
+
+function parseStageCommand(text) {
+  const q = String(text || '').trim();
+  if (!q) return null;
+
+  const interactive = /\b(live chart|live view|interactive|plotly|animate|animated|3d)\b/i.test(q);
+  const svgOnly = /\b(svg|static chart|compact view)\b/i.test(q);
+  const expand = /\b(expand|full\s*screen|wide\s*chart|big\s*chart|open\s*stage|chart\s*modal)\b/i.test(q);
+
+  // Extract optional "for <subject>" (e.g., "show me line chart for phoenix sales")
+  const subjMatch = q.match(/\b(?:for|of|on)\s+([a-z0-9][a-z0-9\s\-]{1,28}?)(?=\s+(?:chart|graph|view|plot|in|as|with|$)|[?.!,]|$)/i);
+  let subject = subjMatch ? subjMatch[1].trim().replace(/\b\w/g, (c) => c.toUpperCase()) : '';
+
+  if (/\b(swap|switch|toggle|change|flip|cycle)\b.*\b(chart|graph|view|stage|preset|panel)\b|\b(chart|graph|view|stage)\b.*\b(swap|switch|toggle|next)\b/i.test(q) && !interactive && !svgOnly) {
+    return { id: 'toggle', subject, interactive: interactive || undefined, expand, svgOnly };
+  }
+
+  // Match explicit chart types from CHART_MANIFEST first (most specific first)
+  const orderedIds = ['surface', 'splom', 'heatmap', 'pie', 'box', 'scatter', 'line', 'bar', 'diagnostic'];
+  for (const id of orderedIds) {
+    const aliases = CHART_MANIFEST[id].aliases;
+    for (const alias of aliases) {
+      const re = new RegExp(`\\b${alias.replace(/\s+/g, '\\s+')}\\b`, 'i');
+      if (re.test(q)) {
+        if (id === 'surface' && !svgOnly) return { id, subject, interactive: true, expand };
+        return { id, subject, interactive: interactive || undefined, expand, svgOnly };
+      }
+    }
+  }
+
+  if (/\b(phoenix|sales|pulse|workflow\w*|overview|pipeline|metrics?)\b/i.test(q)) {
+    return { id: 'phoenix', subject: subject || (/phoenix\s+sales/i.test(q) ? 'Phoenix Sales' : 'Phoenix Pulse'), interactive: interactive || undefined, expand, svgOnly };
+  }
+
+  if (interactive || svgOnly || expand) {
+    return { id: stageState.presetKey, subject: subject || stageState.subject, interactive: interactive || undefined, expand, svgOnly };
+  }
+  return null;
+}
+
+btnTogglePlotly?.addEventListener('click', () => {
+  stageState.plotlyMode = !stageState.plotlyMode;
+  renderLeftRailStage();
+});
+
+btnExpandStage?.addEventListener('click', () => {
+  openStageModal(stageState.modalChartId, stageState.subject);
+});
+
+document.getElementById('btnSwapGraphs')?.addEventListener('click', () => swapGraphPreset());
+
+window.addEventListener('resize', () => {
+  if (!window.Plotly) return;
+  if (stageState.plotlyMode) {
+    if (plotlyMiniTop && !plotlyMiniTop.hidden) window.Plotly.Plots.resize(plotlyMiniTop);
+    if (plotlyMiniBottom && !plotlyMiniBottom.hidden) window.Plotly.Plots.resize(plotlyMiniBottom);
+  }
+  if (stageModal?.open && plotlyStageWide) window.Plotly.Plots.resize(plotlyStageWide);
+});
+
+window.CHART_MANIFEST = CHART_MANIFEST;
+window.loadCsv = loadCsv;
+window.loadPlotly = loadPlotly;
+window.setStageChart = setStageChart;
+window.setStagePreset = setStagePreset;
 window.swapGraphPreset = swapGraphPreset;
-renderPresetPhoenix();
-document.getElementById('btnSwapGraphs').addEventListener('click', () => swapGraphPreset());
+window.openStageModal = openStageModal;
+
+renderLeftRailStage();
 
 /* ---- 2. Storage & Connection State (Same-Origin Compatible with sphere_analysis.html) ---- */
 const KEY_STORAGE = 'mesa.sphere.gemini_key.v1';
@@ -1249,11 +2343,7 @@ const MESA_SESSION_KEY = 'mesa.browser.connection';
 const MESA_VOICE_KEY = 'mesa.sphere.voice.v1';
 
 const DEFAULT_WORKS = [
-  { id: 'kb-ei7', title: 'Allianz EI7 Rules', meta: 'VERIFIED KB · GREEN', col: '#3ddc84', kind: 'kb', cardId: 'entity-allianz-essential-income-7' },
-  { id: 'kb-symbio', title: 'Symbio R454B J14', meta: 'PLACEHOLDER · RED', col: '#ff4d5e', kind: 'kb', cardId: 'entity-symbio-r454b-j14' },
-  { id: 'kb-aa', title: 'Accumulation Advantage', meta: 'ANNUITIES · AMBER', col: '#ffb020', kind: 'kb', cardId: 'entity-allianz-accumulation-advantage' },
-  { id: 'kb-24vac', title: '24VAC Transformer Isolation', meta: 'PLAYBOOK · GREEN', col: '#3ddc84', kind: 'kb', cardId: 'concept-24vac-isolation' },
-  { id: 'sample-wiring', title: 'Wiring_Diagram.png', meta: 'RAW MESA · OCR', col: '#38BDF8', kind: 'sample', content: 'Raw schematic placeholder. Connect Mesa to load live files from your PC.' }
+  { id: 'sample-wiring', title: 'Wiring_Diagram.png', meta: 'RAW MESA · DEMO', col: '#38BDF8', kind: 'sample', content: 'Raw schematic placeholder. Connect Mesa to load live files from your PC.' }
 ];
 
 const state = {
@@ -1471,30 +2561,20 @@ async function refreshKbStatusAndInitialFiles() {
   } catch {}
 }
 
-/* ---- 5. Live Drawer Index Rendering & File/Card Previewer ---- */
+/* ---- 5. Live Drawer Index Rendering & File Previewer (Mesa Documents Only; kb.db stays behind the scenes) ---- */
 function renderDrawerIndex() {
   if (!drawerIndexList) return;
-  const items = [];
-
-  for (const k of state.kbResults) {
-    const col = k.is_placeholder || k.confidence === 'low' ? '#ff4d5e' : (k.confidence === 'high' ? '#3ddc84' : '#ffb020');
-    items.push({
-      id: 'kb-' + k.card_id,
-      cardId: k.card_id,
-      title: k.title || k.card_id,
-      meta: `KB · ${(k.confidence || 'AMBER').toUpperCase()}`,
-      col,
-      kind: 'kb',
-      gist: k.gist || '',
-      text: k.text || '',
-    });
-  }
-
-  for (const m of state.mesaResults) {
-    items.push(m);
-  }
+  const isMesaConnected = Boolean(state.mesaBase && state.mesaToken);
+  const items = state.mesaResults.slice();
 
   if (items.length === 0) {
+    if (isMesaConnected) {
+      drawerIndexList.innerHTML =
+        `<div style="padding:18px 20px;font:11px var(--mono);color:var(--dim);letter-spacing:0.12em;text-transform:uppercase;">` +
+        `No Mesa documents matched this search.</div>`;
+      drawerIndexList._currentItems = [];
+      return;
+    }
     items.push(...DEFAULT_WORKS);
   }
 
@@ -1888,61 +2968,94 @@ function startBrowserSpeechFallback() {
   } catch {}
 }
 
-const LIVE_MCP_TOOLS = [
+const LIVE_UI_TOOL_DECLS = [
   {
-    functionDeclarations: [
-      {
-        name: 'kb_search',
-        description: 'Search the verified structured Markdown knowledge base (kb.db) first for rules, product specs, playbooks, and verified diagrams.',
-        parameters: {
-          type: 'OBJECT',
-          properties: {
-            query: { type: 'STRING' },
-            limit: { type: 'INTEGER' },
+    name: 'set_telemetry_chart',
+    description: 'Switch, customize, or expand the telemetry chart stage. Supports named charts from the library: "phoenix", "diagnostic", "bar", "line", "scatter", "splom", "pie", "box", "heatmap", "surface", or "toggle".',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        preset: {
+          type: 'STRING',
+          description: 'Chart or preset name: "phoenix", "diagnostic", "bar", "line", "scatter", "splom", "pie", "box", "heatmap", "surface", or "toggle".',
+        },
+        subject: { type: 'STRING', description: 'Optional topic title, e.g. "Phoenix Sales".' },
+        interactive: { type: 'BOOLEAN', description: 'Set true to switch the left rail to interactive Live Plotly mode (lazy-loads plotly.js-dist-min).' },
+        expand: { type: 'BOOLEAN', description: 'Set true to open the wide interactive Plotly modal stage.' },
+        title: { type: 'STRING', description: 'Optional custom header title for the top telemetry card.' },
+        primary_value: { type: 'STRING', description: 'Optional custom primary KPI figure (e.g. "$1.4M" or "412").' },
+        primary_label: { type: 'STRING', description: 'Optional primary KPI caption (1-2 words).' },
+        secondary_value: { type: 'STRING', description: 'Optional custom secondary KPI figure (e.g. "+18%").' },
+        secondary_label: { type: 'STRING', description: 'Optional secondary KPI caption (1-2 words).' },
+        bars: {
+          type: 'ARRAY',
+          description: 'Optional up to 4 custom bars to plot on the top chart.',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              label: { type: 'STRING' },
+              value: { type: 'NUMBER' },
+            },
+            required: ['label', 'value'],
           },
-          required: ['query'],
         },
       },
-      {
-        name: 'kb_get_card',
-        description: 'Fetch a full verified card from kb.db by card_id.',
-        parameters: {
-          type: 'OBJECT',
-          properties: { card_id: { type: 'STRING' } },
-          required: ['card_id'],
-        },
+      required: ['preset'],
+    },
+  },
+];
+
+const LIVE_MCP_TOOL_DECLS = [
+  {
+    name: 'kb_search',
+    description: 'Search the verified structured Markdown knowledge base (kb.db) first for rules, product specs, playbooks, and verified diagrams.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        query: { type: 'STRING' },
+        limit: { type: 'INTEGER' },
       },
-      {
-        name: 'search_mesa',
-        description: 'Fallback search across raw local Mesa documents when kb.db has no match or returns low-confidence placeholder cards.',
-        parameters: {
-          type: 'OBJECT',
-          properties: {
-            query: { type: 'STRING' },
-            limit: { type: 'INTEGER' },
-          },
-          required: ['query'],
-        },
+      required: ['query'],
+    },
+  },
+  {
+    name: 'kb_get_card',
+    description: 'Fetch a full verified card from kb.db by card_id.',
+    parameters: {
+      type: 'OBJECT',
+      properties: { card_id: { type: 'STRING' } },
+      required: ['card_id'],
+    },
+  },
+  {
+    name: 'search_mesa',
+    description: 'Fallback search across raw local Mesa documents when kb.db has no match or returns low-confidence placeholder cards.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        query: { type: 'STRING' },
+        limit: { type: 'INTEGER' },
       },
-      {
-        name: 'read_mesa_text',
-        description: 'Read plain-text content for a Mesa file ID.',
-        parameters: {
-          type: 'OBJECT',
-          properties: { file_id: { type: 'STRING' } },
-          required: ['file_id'],
-        },
-      },
-      {
-        name: 'read_mesa_image',
-        description: 'Read OCR text and visual details for a Mesa image file ID.',
-        parameters: {
-          type: 'OBJECT',
-          properties: { file_id: { type: 'STRING' }, filename: { type: 'STRING' }, question: { type: 'STRING' } },
-          required: ['file_id'],
-        },
-      },
-    ],
+      required: ['query'],
+    },
+  },
+  {
+    name: 'read_mesa_text',
+    description: 'Read plain-text content for a Mesa file ID.',
+    parameters: {
+      type: 'OBJECT',
+      properties: { file_id: { type: 'STRING' } },
+      required: ['file_id'],
+    },
+  },
+  {
+    name: 'read_mesa_image',
+    description: 'Read OCR text and visual details for a Mesa image file ID.',
+    parameters: {
+      type: 'OBJECT',
+      properties: { file_id: { type: 'STRING' }, filename: { type: 'STRING' }, question: { type: 'STRING' } },
+      required: ['file_id'],
+    },
   },
 ];
 
@@ -1950,6 +3063,20 @@ async function handleLiveMcpToolCall(toolCall) {
   const calls = toolCall?.functionCalls || [];
   const responses = [];
   for (const call of calls) {
+    if (call.name === 'set_telemetry_chart') {
+      const args = call.args || {};
+      const out = await setStageChart({
+        id: args.preset || 'toggle',
+        subject: args.subject,
+        interactive: args.interactive,
+        expand: args.expand,
+        customSpec: args,
+      });
+      voiceStatusLabel.textContent = `Stage · ${out.label}`;
+      responses.push({ id: call.id, name: call.name, response: { result: { ok: true, ...out } } });
+      continue;
+    }
+
     voiceStatusLabel.textContent = `MCP · ${call.name}…`;
     try {
       const res = await mesaPost('api/mcp-tool', { name: call.name, args: call.args || {} });
@@ -1957,7 +3084,6 @@ async function handleLiveMcpToolCall(toolCall) {
       if (call.name === 'kb_search' && payload?.results) {
         if (payload.generation) state.activeKbGeneration = payload.generation;
         state.kbResults = payload.results;
-        renderDrawerIndex();
         payload = {
           ok: true,
           generation: payload.generation,
@@ -2048,10 +3174,20 @@ async function connectGeminiLive() {
       speechConfig: {
         voiceConfig: { prebuiltVoiceConfig: { voiceName: state.voiceName || 'Zephyr' } },
       },
-      ...(isMesaConnected && !isTranscribe ? { tools: LIVE_MCP_TOOLS } : {}),
+      ...(!isTranscribe
+        ? {
+            tools: [
+              {
+                functionDeclarations: isMesaConnected
+                  ? [...LIVE_UI_TOOL_DECLS, ...LIVE_MCP_TOOL_DECLS]
+                  : LIVE_UI_TOOL_DECLS,
+              },
+            ],
+          }
+        : {}),
       systemInstruction: isTranscribe
         ? "Transcribe user speech verbatim. Domain terms include: Allianz, Allianz Essential Income 7, Allianz Accumulation Advantage, Symbio R454B, J14, 24VAC. Do not converse; reply with a single brief 'OK'."
-        : "You are Sphere, a fast field-ops assistant. Reply in 1 to 2 crisp, action-oriented sentences (under 35 words). Lead immediately with the exact figure, terminal, rule, or next action. Never use preamble, greetings, filler, or repeat the question. If info is missing or unverified, state it in one clause and name the next check. Query kb_search first when tools are available.",
+        : "You are Sphere, a fast field-ops assistant. Reply in 1 to 2 crisp, action-oriented sentences (under 35 words). Lead immediately with the exact figure, terminal, rule, or next action. Never use preamble, greetings, filler, or repeat the question. If info is missing or unverified, state it in one clause and name the next check. Query kb_search first when tools are available. Call set_telemetry_chart whenever the user asks for a chart by name or topic (presets: 'phoenix', 'diagnostic', 'bar', 'line', 'scatter', 'splom', 'pie', 'box', 'heatmap', 'surface', 'toggle'; pass subject e.g. 'Phoenix Sales', interactive:true for Live Plotly/3D, expand:true to open the wide modal).",
     };
 
     state.liveUserTurn = '';
@@ -2270,13 +3406,18 @@ async function runQuery(rawPrompt) {
   const isScan = state.voiceMode === 'scan' && Boolean(state.activeScanDoc);
   if ((!prompt && !isScan) || state.busy) return;
 
-  if (/diag|volt|ohm|amp|j14|fault|probe/i.test(prompt)) {
-    swapGraphPreset(1);
+  const stageCmd = parseStageCommand(prompt);
+  if (stageCmd) {
+    await setStageChart(stageCmd);
   }
 
   const isMesaConnected = Boolean(state.mesaBase && state.mesaToken);
   if (!isMesaConnected) {
-    setToast(`<strong>Not connected to Mesa:</strong> Click <em>Connect Mesa</em> in the top bar to query live kb.db &amp; Mesa files.`);
+    if (stageCmd) {
+      setToast(`Stage → <strong>${escapeHtml(stageState.lastLabel)}</strong> (${stageState.plotlyMode ? 'Live Plotly' : 'SVG'}).`);
+    } else {
+      setToast(`<strong>Not connected to Mesa:</strong> Click <em>Connect Mesa</em> in the top bar to query live kb.db &amp; Mesa files.`);
+    }
     setTimeline('4. Ready', true);
     return;
   }
@@ -2378,6 +3519,8 @@ voidCommandForm?.addEventListener('submit', (e) => {
     voiceStatusLabel.textContent = 'VTT Live · 16 kHz';
   }
   if (state.voiceMode === 'live' && state.micActive && state.liveSession && q) {
+    const stageCmd = parseStageCommand(q);
+    if (stageCmd) setStageChart(stageCmd);
     try {
       setTimeline('4. Live Query…', false);
       setToast(`<strong>Query:</strong> ${escapeHtml(q)}`);
