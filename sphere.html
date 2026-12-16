@@ -53,10 +53,12 @@ html, body {
   margin: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   background: var(--void);
   color: var(--ink);
   font-family: var(--display);
+  touch-action: manipulation;
 }
 
 /* ---- Full-Bleed Spatial Void Canvas ---- */
@@ -64,61 +66,30 @@ html, body {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: radial-gradient(140% 110% at 50% 40%, rgb(10, 10, 13) 0%, rgb(6, 6, 7) 60%);
+  background: #000000;
 }
 
-.glow-indigo {
-  pointer-events: none;
-  position: absolute;
-  left: -18%;
-  top: -28%;
-  width: 78vw;
-  height: 78vh;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(80, 60, 160, 0.13) 0%, transparent 65%);
-  filter: blur(42px);
-  z-index: 1;
-}
-
-.glow-ember {
-  pointer-events: none;
-  position: absolute;
-  right: -14%;
-  bottom: -32%;
-  width: 68vw;
-  height: 85vh;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 110, 50, 0.08) 0%, transparent 65%);
-  filter: blur(48px);
-  z-index: 1;
-}
-
+.glow-indigo,
+.glow-ember,
 .void-watermark {
-  pointer-events: none;
-  position: absolute;
-  left: 50%;
-  top: 48%;
-  transform: translate(-50%, -50%);
-  font-size: clamp(140px, 24vw, 360px);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(236, 236, 236, 0.055);
-  user-select: none;
-  z-index: 1;
+  display: none;
 }
 
-/* Hosted KB Galaxy & Sphere Iframe */
+/* Hosted KB Galaxy & Sphere Iframe (framed cleanly above the Start bar / bottom dock) */
 #galaxyFrame {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  top: 56px;
   width: 100%;
-  height: 100%;
+  height: calc(100dvh - 280px);
+  min-height: 260px;
   border: 0;
   display: block;
   z-index: 2;
   background: transparent;
+  -webkit-mask-image: linear-gradient(to bottom, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 90%, transparent 100%);
 }
 
 .vignette {
@@ -821,15 +792,446 @@ dialog.mesa-dialog::backdrop { background: rgba(3, 3, 5, 0.78); }
   cursor: pointer;
 }
 
-/* ---- Responsive Collapse ---- */
+/* ---- Desktop-Only Easter Egg Slide-In Panel (Unframed, 1px Acid Border) ---- */
+.office-egg-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 115;
+  background: rgba(3, 3, 5, 0.56);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms ease;
+}
+
+.office-egg-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.office-egg-panel {
+  position: fixed;
+  top: 50%;
+  right: 24px;
+  transform: translate(112%, -50%);
+  width: min(84vw, 940px);
+  height: min(86dvh, 800px);
+  z-index: 120;
+  background: #060607;
+  border: 1px solid rgba(234, 255, 84, 0.55);
+  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.82), 0 0 22px rgba(234, 255, 84, 0.12);
+  overflow: hidden;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.office-egg-panel.is-open {
+  transform: translate(0, -50%);
+}
+
+.office-egg-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  appearance: none;
+  background: rgba(6, 6, 7, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(234, 255, 84, 0.55);
+  color: var(--acid);
+  font: 600 11px var(--mono);
+  padding: 4px 8px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.office-egg-close:hover {
+  background: var(--acid);
+  color: var(--acid-ink);
+}
+
+/* ---- Mobile Web-App Bottom Tab Bar & Mobile Charts Helpers (Hidden on Desktop) ---- */
+.mobile-tab-bar,
+.mobile-chart-strip,
+.mobile-report-card,
+.mobile-kpi-footer {
+  display: none;
+}
+
+/* ---- Responsive Mobile Web-App Layout (<= 900px; Desktop > 900px Untouched) ---- */
+@media (max-width: 640px) {
+  .office-egg-backdrop,
+  .office-egg-panel {
+    display: none !important;
+  }
+}
+
 @media (max-width: 900px) {
-  .hud-left-rail, .hud-coords, .brand-sub { display: none; }
-  .hud-bottom-dock { bottom: 26px; width: calc(100vw - 24px); }
+  .hud-coords,
+  .brand-sub,
+  .void-ticker,
+  #btnOpenAnalysis,
+  #btnOpenDrawer {
+    display: none !important;
+  }
+
+  .hud-header {
+    padding: max(10px, env(safe-area-inset-top)) 12px 10px;
+    gap: 8px;
+    background: linear-gradient(180deg, rgba(6, 6, 7, 0.88) 0%, rgba(6, 6, 7, 0.45) 75%, rgba(6, 6, 7, 0) 100%);
+  }
+
+  /* Match iframe's pure black canvas & hide background watermark/glows so there is no lighter bar seam */
+  .void-stage {
+    background: #000000;
+  }
+
+  .void-watermark,
+  .glow-indigo,
+  .glow-ember {
+    display: none;
+  }
+
+  /* Frame sphere to fill the full open band between header and Start button on mobile */
+  #galaxyFrame {
+    top: calc(46px + env(safe-area-inset-top));
+    bottom: auto;
+    height: calc(100dvh - 276px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    min-height: 220px;
+    width: 100%;
+    -webkit-mask-image: linear-gradient(to bottom, #000 92%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 92%, transparent 100%);
+  }
+
+  .brand-cluster {
+    gap: 8px;
+    min-width: 0;
+    flex-shrink: 0;
+  }
+
+  .brandmark {
+    width: 26px;
+    height: 26px;
+  }
+
+  .brand-title {
+    font-size: 16px;
+  }
+
+  .header-actions {
+    gap: 6px;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .hud-pill {
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    padding: 6px 9px;
+    white-space: nowrap;
+  }
+
+  /* Bottom App Tab Bar */
+  .mobile-tab-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 85;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: rgba(6, 6, 7, 0.94);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid var(--hairline);
+    padding: 4px 6px calc(6px + env(safe-area-inset-bottom));
+  }
+
+  .mobile-tab-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--dim);
+    font: 600 9.5px var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    padding: 7px 4px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .mobile-tab-btn[aria-selected="true"] {
+    color: var(--acid);
+  }
+
+  .mobile-tab-btn[aria-selected="true"]::before {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 18%;
+    right: 18%;
+    height: 2px;
+    background: var(--acid);
+  }
+
+  /* Sphere Tab (Default) */
+  .hud-bottom-dock {
+    left: 50%;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    width: calc(100vw - 20px);
+    gap: 6px;
+  }
+
+  .voice-dock-row {
+    gap: 6px;
+  }
+
+  .voice-seg-btn {
+    padding: 5px 7px;
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+  }
+
+  .voice-start-btn {
+    padding: 5px 8px;
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+  }
+
+  .voice-status-tag {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    text-align: right;
+  }
+
+  .timeline-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 8px;
+    padding: 5px 10px;
+    font-size: 9.5px;
+    scrollbar-width: none;
+  }
+
+  .timeline-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .step-tag {
+    white-space: nowrap;
+  }
+
+  .response-toast {
+    padding: 8px 10px;
+    font-size: 12.5px;
+    gap: 8px;
+  }
+
+  .toast-text {
+    max-height: 62px;
+  }
+
+  /* 16px prevents iOS Safari/Chrome automatic zoom-on-focus */
+  .command-bar input,
+  .dlg-input {
+    font-size: 16px;
+  }
+
+  .command-bar input {
+    padding: 10px 12px;
+  }
+
+  .command-bar button {
+    padding: 11px 12px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    white-space: nowrap;
+  }
+
+  /* Tab Visibility Rules */
+  body[data-mobile-tab="sphere"] .hud-left-rail,
+  body[data-mobile-tab="sphere"] .void-drawer {
+    display: none;
+  }
+
+  body[data-mobile-tab="charts"] .hud-bottom-dock,
+  body[data-mobile-tab="charts"] .void-drawer {
+    display: none;
+  }
+
+  body[data-mobile-tab="charts"] .hud-left-rail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(200px, 1fr) minmax(200px, 1fr) auto;
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: calc(52px + env(safe-area-inset-top));
+    bottom: calc(58px + env(safe-area-inset-bottom));
+    width: 100% !important;
+    padding: 12px 12px 14px;
+    column-gap: 10px;
+    row-gap: 12px;
+    overflow-y: auto;
+    pointer-events: auto;
+    background: rgba(6, 6, 7, 0.92);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    z-index: 65;
+  }
+
+  body[data-mobile-tab="charts"] .hud-left-rail.is-plotly {
+    grid-template-rows: auto;
+    align-content: start;
+  }
+
+  body[data-mobile-tab="charts"] .mobile-chart-strip {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px 0 12px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--hairline);
+    scrollbar-width: none;
+  }
+
+  body[data-mobile-tab="charts"] .mobile-chart-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  body[data-mobile-tab="charts"] .mobile-chart-strip .swap-chip {
+    flex-shrink: 0;
+    padding: 5px 8px;
+  }
+
+  body[data-mobile-tab="charts"] .hud-strip {
+    min-width: 0;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: rgba(6, 6, 7, 0.72);
+    border: 1px solid var(--hairline);
+    padding: 12px 11px 10px;
+    gap: 8px;
+  }
+
+  body[data-mobile-tab="charts"] .mobile-report-card {
+    display: flex;
+  }
+
+  body[data-mobile-tab="charts"] .hud-strip .kicker {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  body[data-mobile-tab="charts"] .hud-strip .kicker > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body[data-mobile-tab="charts"] .hud-strip .kpi-pair {
+    gap: 12px;
+  }
+
+  body[data-mobile-tab="charts"] .hud-strip .kpi-num {
+    font-size: 21px;
+  }
+
+  body[data-mobile-tab="charts"] .hud-strip .svg-clean {
+    margin-top: auto;
+    min-height: 98px;
+    max-height: 136px;
+    width: 100%;
+  }
+
+  body[data-mobile-tab="charts"] .hud-left-rail.is-plotly .hud-strip {
+    grid-column: 1 / -1;
+    min-height: 0;
+    padding: 12px 14px;
+  }
+
+  body[data-mobile-tab="charts"] .mobile-kpi-footer {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  body[data-mobile-tab="charts"] .mobile-kpi-tile {
+    background: rgba(6, 6, 7, 0.72);
+    border: 1px solid var(--hairline);
+    padding: 9px 10px;
+    min-width: 0;
+  }
+
+  body[data-mobile-tab="charts"] .mobile-kpi-tile .kpi-cap {
+    margin-top: 0;
+    margin-bottom: 4px;
+    font-size: 8.5px;
+  }
+
+  body[data-mobile-tab="charts"] .mobile-kpi-tile .kpi-num {
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  body[data-mobile-tab="docs"] .hud-bottom-dock,
+  body[data-mobile-tab="docs"] .hud-left-rail,
+  body[data-mobile-tab="sim"] .hud-bottom-dock,
+  body[data-mobile-tab="sim"] .hud-left-rail {
+    display: none;
+  }
+
+  body[data-mobile-tab="docs"] .void-drawer,
+  body[data-mobile-tab="sim"] .void-drawer {
+    display: flex;
+    inset: calc(52px + env(safe-area-inset-top)) 0 calc(58px + env(safe-area-inset-bottom)) 0;
+    width: 100% !important;
+    transform: none !important;
+    border-left: 0;
+    background: rgba(6, 6, 7, 0.92);
+    z-index: 65;
+  }
+
+  body[data-mobile-tab="docs"] .void-drawer .drawer-head,
+  body[data-mobile-tab="docs"] .void-drawer .drawer-tabs,
+  body[data-mobile-tab="sim"] .void-drawer .drawer-head,
+  body[data-mobile-tab="sim"] .void-drawer .drawer-tabs {
+    display: none;
+  }
+
+  /* When soft keyboard is open on mobile, tuck tab bar away so command bar sits cleanly above keyboard */
+  body.is-keyboard-open .mobile-tab-bar {
+    display: none;
+  }
+
+  body.is-keyboard-open .hud-bottom-dock {
+    bottom: 10px;
+  }
+
   .dialog-grid { grid-template-columns: 1fr; }
 }
 </style>
 </head>
-<body>
+<body data-mobile-tab="sphere">
 
 <div class="void-stage">
   <div class="glow-indigo"></div>
@@ -873,6 +1275,7 @@ dialog.mesa-dialog::backdrop { background: rgba(3, 3, 5, 0.78); }
 
 <!-- Left Floating Telemetry Strips (SVG-First, On-Demand Live Plotly) -->
 <aside class="hud-left-rail" id="hudLeftRail" aria-label="Telemetry HUD">
+  <div class="mobile-chart-strip" id="mobileChartStrip" role="group" aria-label="Chart selector"></div>
   <div class="hud-strip">
     <div class="kicker">
       <span id="topStripTitle">Phoenix Pulse</span>
@@ -898,11 +1301,64 @@ dialog.mesa-dialog::backdrop { background: rgba(3, 3, 5, 0.78); }
 
   <div class="hud-strip">
     <div class="kicker">
-      <span id="bottomStripTitle">Scatter Matrix</span>
-      <span id="bottomStripBadge">4×4 · CSV</span>
+      <span id="bottomStripTitle">3D Surface</span>
+      <span id="bottomStripBadge">3D · CSV</span>
     </div>
     <svg id="svgMiniMatrix" class="svg-clean" viewBox="0 0 220 112" aria-label="Secondary telemetry chart"></svg>
     <div id="plotlyMiniBottom" class="plotly-mini is-tall" hidden></div>
+  </div>
+
+  <div class="hud-strip mobile-report-card" id="mobileReportCard3">
+    <div class="kicker">
+      <span id="card3Title">Trend Line</span>
+      <button type="button" class="swap-chip" id="btnExpandCard3" title="Expand Trend Line">⤢</button>
+    </div>
+    <div class="kpi-pair">
+      <div>
+        <div class="kpi-num" id="card3PrimaryVal">—</div>
+        <div class="kpi-cap" id="card3PrimaryCap">LATEST</div>
+      </div>
+      <div>
+        <div class="kpi-num" id="card3SecondaryVal" style="color:var(--emerald);">—</div>
+        <div class="kpi-cap" id="card3SecondaryCap">PERIOD</div>
+      </div>
+    </div>
+    <svg id="svgMiniCard3" class="svg-clean" viewBox="0 0 220 76" aria-label="Trend Line report"></svg>
+    <div id="plotlyMiniCard3" class="plotly-mini" hidden></div>
+  </div>
+
+  <div class="hud-strip mobile-report-card" id="mobileReportCard4">
+    <div class="kicker">
+      <span id="card4Title">Share Breakdown</span>
+      <button type="button" class="swap-chip" id="btnExpandCard4" title="Expand Share Breakdown">⤢</button>
+    </div>
+    <div class="kpi-pair">
+      <div>
+        <div class="kpi-num" id="card4PrimaryVal">—</div>
+        <div class="kpi-cap" id="card4PrimaryCap">TOTAL</div>
+      </div>
+      <div>
+        <div class="kpi-num" id="card4SecondaryVal" style="color:var(--acid);">—</div>
+        <div class="kpi-cap" id="card4SecondaryCap">SHARE</div>
+      </div>
+    </div>
+    <svg id="svgMiniCard4" class="svg-clean" viewBox="0 0 220 76" aria-label="Share Breakdown report"></svg>
+    <div id="plotlyMiniCard4" class="plotly-mini" hidden></div>
+  </div>
+
+  <div class="mobile-kpi-footer" aria-label="Stage summary">
+    <div class="mobile-kpi-tile">
+      <div class="kpi-cap" id="mKpi1Cap">WORKFLOWS</div>
+      <div class="kpi-num" id="mKpi1Val">412</div>
+    </div>
+    <div class="mobile-kpi-tile">
+      <div class="kpi-cap" id="mKpi2Cap">VERIFIED</div>
+      <div class="kpi-num" id="mKpi2Val" style="color:var(--emerald);">84%</div>
+    </div>
+    <div class="mobile-kpi-tile">
+      <div class="kpi-cap">KB GEN</div>
+      <div class="kpi-num" id="mKpi3Val" style="color:var(--acid);">39BF</div>
+    </div>
   </div>
 </aside>
 
@@ -959,6 +1415,39 @@ dialog.mesa-dialog::backdrop { background: rgba(3, 3, 5, 0.78); }
   <span>Drag to orbit ✦ Scroll to dive ✦ Click node to focus</span>
   <span id="tickerGenLabel">GEN 39BF · SVG-FIRST</span>
 </div>
+
+<!-- Mobile Web-App Bottom Tab Bar (<= 900px Only) -->
+<nav class="mobile-tab-bar" id="mobileTabBar" role="tablist" aria-label="Mobile Workspace Views">
+  <button type="button" class="mobile-tab-btn" data-mobile-tab="sphere" role="tab" aria-selected="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><path d="M12 3a9 9 0 0 1 0 18"/></svg>
+    <span>Sphere</span>
+  </button>
+  <button type="button" class="mobile-tab-btn" data-mobile-tab="charts" role="tab" aria-selected="false">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 19h16"/><rect x="6" y="10" width="3" height="6"/><rect x="11" y="6" width="3" height="10"/><rect x="16" y="12" width="3" height="4"/></svg>
+    <span>Charts</span>
+  </button>
+  <button type="button" class="mobile-tab-btn" data-mobile-tab="docs" role="tab" aria-selected="false">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    <span>Docs</span>
+  </button>
+  <button type="button" class="mobile-tab-btn" data-mobile-tab="sim" role="tab" aria-selected="false">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    <span>Sim</span>
+  </button>
+</nav>
+
+<!-- Desktop-Only Easter Egg: Unframed Slide-In In-Office Report -->
+<div class="office-egg-backdrop" id="officeEggBackdrop" aria-hidden="true"></div>
+<aside class="office-egg-panel" id="officeEggPanel" aria-label="In-Office Report" aria-hidden="true">
+  <button type="button" class="office-egg-close" id="btnCloseOfficeEgg" aria-label="Close In-Office Report">✕</button>
+  <iframe
+    id="officeReportFrame"
+    data-src="https://daboardflow.github.io/daboardflow-lab/office-report.html"
+    style="width:100%;height:100%;border:0;display:block;"
+    loading="lazy"
+    title="In-Office Report">
+  </iframe>
+</aside>
 
 <!-- Slide-Over Right Drawer (Live Mesa Documents + Hosted Diagnostic Simulator) -->
 <aside class="void-drawer" id="voidDrawer" aria-label="Mesa Documents and Diagnostic Simulator">
@@ -1177,14 +1666,19 @@ const ns = 'http://www.w3.org/2000/svg';
 const hudLeftRail = document.getElementById('hudLeftRail');
 const barSvg = document.getElementById('svgMiniBars');
 const matSvg = document.getElementById('svgMiniMatrix');
+const card3Svg = document.getElementById('svgMiniCard3');
+const card4Svg = document.getElementById('svgMiniCard4');
 const plotlyMiniTop = document.getElementById('plotlyMiniTop');
 const plotlyMiniBottom = document.getElementById('plotlyMiniBottom');
+const plotlyMiniCard3 = document.getElementById('plotlyMiniCard3');
+const plotlyMiniCard4 = document.getElementById('plotlyMiniCard4');
 const btnTogglePlotly = document.getElementById('btnTogglePlotly');
 const btnExpandStage = document.getElementById('btnExpandStage');
 const stageModal = document.getElementById('stageModal');
 const stageModalTitle = document.getElementById('stageModalTitle');
 const stageModalMeta = document.getElementById('stageModalMeta');
 const stageCatalogBar = document.getElementById('stageCatalogBar');
+const mobileChartStrip = document.getElementById('mobileChartStrip');
 const plotlyStageWide = document.getElementById('plotlyStageWide');
 const stageCsvSource = document.getElementById('stageCsvSource');
 
@@ -1583,98 +2077,6 @@ const CHART_MANIFEST = {
     },
   },
 
-  splom: {
-    id: 'splom',
-    name: 'Matrix',
-    title: 'Scatter Matrix',
-    badge: '4×4 · CSV',
-    aliases: ['splom', 'matrix', 'scatter matrix', 'iris', 'confidence matrix', 'pairs'],
-    csvUrl: 'https://raw.githubusercontent.com/plotly/datasets/master/iris-data.csv',
-    fallback: {
-      headers: ['sepal length', 'sepal width', 'petal length', 'petal width', 'class'],
-      objects: [
-        { 'sepal length': 5.1, 'sepal width': 3.5, 'petal length': 1.4, 'petal width': 0.2, class: 'Iris-setosa' },
-        { 'sepal length': 6.4, 'sepal width': 3.2, 'petal length': 4.5, 'petal width': 1.5, class: 'Iris-versicolor' },
-        { 'sepal length': 6.3, 'sepal width': 3.3, 'petal length': 6.0, 'petal width': 2.5, class: 'Iris-virginica' },
-      ],
-    },
-    extract(parsed) {
-      const { textCols, numericCols } = detectColumns(parsed);
-      const dims = numericCols.slice(0, 4);
-      const classCol = textCols[0] || '';
-      const rows = (parsed?.objects || []).filter((r) => dims.every((d) => typeof r[d] === 'number'));
-      return { dims, classCol, rows };
-    },
-    kpis(parsed) {
-      const { dims, rows } = this.extract(parsed);
-      return { pVal: String(rows.length), pCap: 'SAMPLES', sVal: `${dims.length}×${dims.length}`, sCap: 'DIMS', sCol: 'var(--emerald)' };
-    },
-    renderSvg(svg, parsed) {
-      svg.replaceChildren();
-      const { dims, classCol, rows } = this.extract(parsed);
-      const n = Math.max(2, Math.min(4, dims.length));
-      const cw = 220 / n, ch = 112 / n, pad = 4;
-      const classes = [...new Set(rows.map((r) => String(r[classCol] || '')))];
-      const classCols = ['#19d3f3', '#e763fa', '#eaff54', '#3ddc84', '#ffb020'];
-      const ranges = dims.slice(0, n).map((d) => {
-        const vals = rows.map((r) => r[d]);
-        return { min: Math.min(...vals), max: Math.max(...vals) };
-      });
-      const step = Math.max(1, Math.floor(rows.length / 60));
-      const subset = rows.filter((_, i) => i % step === 0);
-      for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
-          const x0 = c * cw, y0 = r * ch;
-          svg.appendChild(svgEl('rect', {
-            x: (x0 + 1).toFixed(1), y: (y0 + 1).toFixed(1),
-            width: (cw - 2).toFixed(1), height: (ch - 2).toFixed(1),
-            fill: r === c ? 'rgba(236,236,236,0.08)' : 'rgba(236,236,236,0.025)',
-          }));
-          if (r === c) {
-            const lbl = svgEl('text', {
-              x: (x0 + cw / 2).toFixed(1), y: (y0 + ch / 2 + 3).toFixed(1),
-              'text-anchor': 'middle', fill: '#ECECEC', 'font-size': '7.5', 'font-family': 'monospace',
-            });
-            lbl.textContent = dims[r].replace(/\s+/g, ' ').slice(0, 7).toUpperCase();
-            svg.appendChild(lbl);
-          } else {
-            const rx = ranges[c], ry = ranges[r];
-            const sx = (rx.max - rx.min) || 1, sy = (ry.max - ry.min) || 1;
-            subset.forEach((row) => {
-              const px = x0 + pad + ((row[dims[c]] - rx.min) / sx) * (cw - 2 * pad);
-              const py = y0 + ch - pad - ((row[dims[r]] - ry.min) / sy) * (ch - 2 * pad);
-              const ci = Math.max(0, classes.indexOf(String(row[classCol] || '')));
-              svg.appendChild(svgEl('circle', { cx: px.toFixed(1), cy: py.toFixed(1), r: '1.35', fill: classCols[ci % classCols.length] }));
-            });
-          }
-        }
-      }
-    },
-    buildPlotly(parsed, subject, wide) {
-      const { dims, classCol, rows } = this.extract(parsed);
-      const classes = [...new Set(rows.map((r) => String(r[classCol] || '')))];
-      const classCols = ['#19d3f3', '#e763fa', '#eaff54', '#3ddc84'];
-      return {
-        data: [{
-          type: 'splom',
-          dimensions: dims.map((d) => ({ label: d.slice(0, wide ? 14 : 7), values: rows.map((r) => r[d]) })),
-          text: classCol ? rows.map((r) => String(r[classCol])) : undefined,
-          diagonal: { visible: false },
-          marker: {
-            color: rows.map((r) => classCols[Math.max(0, classes.indexOf(String(r[classCol] || ''))) % classCols.length]),
-            size: wide ? 5 : 3,
-            opacity: 0.85,
-          },
-        }],
-        layout: darkPlotlyLayout({
-          title: wide ? `${subject || 'Iris'} · 4×4 Scatter Matrix` : undefined,
-          dragmode: 'select',
-          margin: wide ? { l: 56, r: 24, t: 36, b: 40 } : { l: 26, r: 6, t: 6, b: 22 },
-        }, !wide),
-      };
-    },
-  },
-
   pie: {
     id: 'pie',
     name: 'Donut',
@@ -2002,7 +2404,7 @@ const CHART_MANIFEST = {
 const stageState = {
   presetKey: 'phoenix',     // 'phoenix' | 'diagnostic' | any CHART_MANIFEST id
   topChartId: 'bar',
-  bottomChartId: 'splom',
+  bottomChartId: 'surface',
   modalChartId: 'bar',
   subject: 'Phoenix Pulse',
   plotlyMode: false,        // false = zero-bloat SVG default; true = compact interactive Plotly on left rail
@@ -2067,18 +2469,78 @@ function applyCustomStageOverride(spec) {
   }
 }
 
+function syncMobileChartsChrome() {
+  const m1Cap = document.getElementById('mKpi1Cap');
+  const m1Val = document.getElementById('mKpi1Val');
+  const m2Cap = document.getElementById('mKpi2Cap');
+  const m2Val = document.getElementById('mKpi2Val');
+  const m3Val = document.getElementById('mKpi3Val');
+  const pCap = document.getElementById('kpiPrimaryCap');
+  const pVal = document.getElementById('kpiPrimaryVal');
+  const sCap = document.getElementById('kpiSecondaryCap');
+  const sVal = document.getElementById('kpiSecondaryVal');
+  if (m1Cap && pCap) m1Cap.textContent = pCap.textContent;
+  if (m1Val && pVal) m1Val.textContent = pVal.textContent;
+  if (m2Cap && sCap) m2Cap.textContent = sCap.textContent;
+  if (m2Val && sVal) {
+    m2Val.textContent = sVal.textContent;
+    m2Val.style.color = sVal.style.color || 'var(--emerald)';
+  }
+  if (m3Val) {
+    const genMatch = (document.getElementById('coordsGenLabel')?.textContent || '').match(/GEN\s+([A-Z0-9]+)/i);
+    m3Val.textContent = genMatch ? genMatch[1].toUpperCase() : '39BF';
+  }
+
+  if (mobileChartStrip) {
+    const entries = [
+      { id: 'phoenix', name: 'Phoenix' },
+      ...Object.keys(CHART_MANIFEST).map((id) => ({ id, name: CHART_MANIFEST[id].name })),
+    ];
+    mobileChartStrip.innerHTML = entries.map((e) =>
+      `<button type="button" class="swap-chip" data-mobile-chart="${e.id}" aria-pressed="${stageState.presetKey === e.id}">${escapeHtml(e.name)}</button>`
+    ).join('');
+  }
+}
+
+mobileChartStrip?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-mobile-chart]');
+  if (!btn) return;
+  setStageChart({ id: btn.getAttribute('data-mobile-chart') });
+});
+
 async function renderLeftRailStage(customSpec) {
   const seq = ++stageState.renderSeq;
   const isPhoenixDefault = stageState.presetKey === 'phoenix';
   const isDiagnostic = stageState.presetKey === 'diagnostic';
   const topChart = CHART_MANIFEST[stageState.topChartId] || CHART_MANIFEST.bar;
-  const botChart = CHART_MANIFEST[stageState.bottomChartId] || CHART_MANIFEST.splom;
+  const botChart = CHART_MANIFEST[stageState.bottomChartId] || CHART_MANIFEST.surface;
 
-  const [topData, botData] = await Promise.all([
+  const card3Chart = CHART_MANIFEST.line;
+  const card4Chart = CHART_MANIFEST.pie;
+
+  const [topData, botData, card3Data, card4Data] = await Promise.all([
     isPhoenixDefault ? Promise.resolve(null) : loadCsv(topChart.csvUrl, topChart.fallback),
     isDiagnostic ? Promise.resolve(null) : loadCsv(botChart.csvUrl, botChart.fallback),
+    loadCsv(card3Chart.csvUrl, card3Chart.fallback),
+    loadCsv(card4Chart.csvUrl, card4Chart.fallback),
   ]);
   if (seq !== stageState.renderSeq) return;
+
+  // Populate Mobile 4-Report Cards 3 & 4 KPIs
+  const k3 = card3Chart.kpis(card3Data);
+  const k4 = card4Chart.kpis(card4Data);
+  const c3p = document.getElementById('card3PrimaryVal'), c3pc = document.getElementById('card3PrimaryCap');
+  const c3s = document.getElementById('card3SecondaryVal'), c3sc = document.getElementById('card3SecondaryCap');
+  if (c3p) c3p.textContent = k3.pVal;
+  if (c3pc) c3pc.textContent = k3.pCap;
+  if (c3s) { c3s.textContent = k3.sVal; c3s.style.color = k3.sCol || 'var(--emerald)'; }
+  if (c3sc) c3sc.textContent = k3.sCap;
+  const c4p = document.getElementById('card4PrimaryVal'), c4pc = document.getElementById('card4PrimaryCap');
+  const c4s = document.getElementById('card4SecondaryVal'), c4sc = document.getElementById('card4SecondaryCap');
+  if (c4p) c4p.textContent = k4.pVal;
+  if (c4pc) c4pc.textContent = k4.pCap;
+  if (c4s) { c4s.textContent = k4.sVal; c4s.style.color = k4.sCol || 'var(--acid)'; }
+  if (c4sc) c4sc.textContent = k4.sCap;
 
   // Header & KPIs
   const titleText = isPhoenixDefault
@@ -2094,8 +2556,8 @@ async function renderLeftRailStage(customSpec) {
     sec.textContent = '84%';
     sec.style.color = 'var(--emerald)';
     document.getElementById('kpiSecondaryCap').textContent = 'VERIFIED';
-    document.getElementById('bottomStripTitle').textContent = 'Scatter Matrix';
-    document.getElementById('bottomStripBadge').textContent = stageState.plotlyMode ? 'LIVE · CSV' : '4×4 · CSV';
+    document.getElementById('bottomStripTitle').textContent = '3D Surface';
+    document.getElementById('bottomStripBadge').textContent = stageState.plotlyMode ? '3D · LIVE' : '3D · CSV';
   } else {
     const k = topChart.kpis(topData);
     document.getElementById('kpiPrimaryVal').textContent = k.pVal;
@@ -2110,19 +2572,27 @@ async function renderLeftRailStage(customSpec) {
 
   hudLeftRail?.classList.toggle('is-plotly', stageState.plotlyMode);
   btnTogglePlotly?.setAttribute('aria-pressed', String(stageState.plotlyMode));
+  syncMobileChartsChrome();
 
   if (!stageState.plotlyMode) {
     // Zero-bloat SVG path
     if (barSvg) barSvg.hidden = false;
     if (matSvg) matSvg.hidden = false;
+    if (card3Svg) card3Svg.hidden = false;
+    if (card4Svg) card4Svg.hidden = false;
     if (plotlyMiniTop) plotlyMiniTop.hidden = true;
     if (plotlyMiniBottom) plotlyMiniBottom.hidden = true;
+    if (plotlyMiniCard3) plotlyMiniCard3.hidden = true;
+    if (plotlyMiniCard4) plotlyMiniCard4.hidden = true;
 
     if (isPhoenixDefault) renderPhoenixBaseBarsSvg();
     else topChart.renderSvg(barSvg, topData);
 
     if (isDiagnostic) CHART_MANIFEST.diagnostic.renderBottomSvg(matSvg);
     else botChart.renderSvg(matSvg, botData);
+
+    if (card3Svg) card3Chart.renderSvg(card3Svg, card3Data);
+    if (card4Svg) card4Chart.renderSvg(card4Svg, card4Data);
 
     if (customSpec) applyCustomStageOverride(customSpec);
     return;
@@ -2137,14 +2607,22 @@ async function renderLeftRailStage(customSpec) {
 
     if (barSvg) barSvg.hidden = true;
     if (matSvg) matSvg.hidden = true;
+    if (card3Svg) card3Svg.hidden = true;
+    if (card4Svg) card4Svg.hidden = true;
     if (plotlyMiniTop) plotlyMiniTop.hidden = false;
     if (plotlyMiniBottom) plotlyMiniBottom.hidden = false;
+    if (plotlyMiniCard3) plotlyMiniCard3.hidden = false;
+    if (plotlyMiniCard4) plotlyMiniCard4.hidden = false;
 
     const topSpec = isPhoenixDefault ? buildPhoenixBasePlotly(false) : topChart.buildPlotly(topData, stageState.subject, false);
     const botSpec = isDiagnostic ? CHART_MANIFEST.diagnostic.buildPlotly(null, stageState.subject, false) : botChart.buildPlotly(botData, stageState.subject, false);
+    const c3Spec = card3Chart.buildPlotly(card3Data, 'Trend Line', false);
+    const c4Spec = card4Chart.buildPlotly(card4Data, 'Share Breakdown', false);
 
     Plotly.react(plotlyMiniTop, topSpec.data, topSpec.layout, PLOTLY_CONFIG_MINI);
     Plotly.react(plotlyMiniBottom, botSpec.data, botSpec.layout, PLOTLY_CONFIG_MINI);
+    if (plotlyMiniCard3) Plotly.react(plotlyMiniCard3, c3Spec.data, c3Spec.layout, PLOTLY_CONFIG_MINI);
+    if (plotlyMiniCard4) Plotly.react(plotlyMiniCard4, c4Spec.data, c4Spec.layout, PLOTLY_CONFIG_MINI);
     if (customSpec) applyCustomStageOverride(customSpec);
   } catch (err) {
     stageState.plotlyMode = false;
@@ -2226,7 +2704,7 @@ async function setStageChart(opts = {}) {
   stageState.presetKey = targetKey;
   if (targetKey === 'phoenix') {
     stageState.topChartId = 'bar';
-    stageState.bottomChartId = 'splom';
+    stageState.bottomChartId = 'surface';
     stageState.modalChartId = 'bar';
     stageState.subject = opts.subject || 'Phoenix Pulse';
   } else if (targetKey === 'diagnostic') {
@@ -2235,15 +2713,18 @@ async function setStageChart(opts = {}) {
     stageState.modalChartId = 'diagnostic';
     stageState.subject = opts.subject || 'Diagnostic Rank';
   } else {
-    const isBottomHeavy = targetKey === 'splom' || targetKey === 'heatmap' || targetKey === 'surface';
+    const isBottomHeavy = targetKey === 'heatmap' || targetKey === 'surface';
     stageState.topChartId = isBottomHeavy ? 'bar' : targetKey;
-    stageState.bottomChartId = isBottomHeavy ? targetKey : 'splom';
+    stageState.bottomChartId = isBottomHeavy ? targetKey : 'surface';
     if (!isBottomHeavy) stageState.topChartId = targetKey;
     stageState.modalChartId = targetKey;
     stageState.subject = opts.subject || CHART_MANIFEST[targetKey].title;
   }
 
   await renderLeftRailStage(opts.customSpec);
+  if (isMobileViewport() && !opts.expand && document.body.getAttribute('data-mobile-tab') === 'sphere' && opts.autoFocusTab) {
+    setMobileTab('charts');
+  }
   if (opts.expand || (stageModal && stageModal.open)) {
     await openStageModal(stageState.modalChartId, stageState.subject);
   }
@@ -2284,7 +2765,7 @@ function parseStageCommand(text) {
   }
 
   // Match explicit chart types from CHART_MANIFEST first (most specific first)
-  const orderedIds = ['surface', 'splom', 'heatmap', 'pie', 'box', 'scatter', 'line', 'bar', 'diagnostic'];
+  const orderedIds = ['surface', 'heatmap', 'pie', 'box', 'scatter', 'line', 'bar', 'diagnostic'];
   for (const id of orderedIds) {
     const aliases = CHART_MANIFEST[id].aliases;
     for (const alias of aliases) {
@@ -2314,6 +2795,9 @@ btnTogglePlotly?.addEventListener('click', () => {
 btnExpandStage?.addEventListener('click', () => {
   openStageModal(stageState.modalChartId, stageState.subject);
 });
+
+document.getElementById('btnExpandCard3')?.addEventListener('click', () => openStageModal('line', 'Trend Line'));
+document.getElementById('btnExpandCard4')?.addEventListener('click', () => openStageModal('pie', 'Share Breakdown'));
 
 document.getElementById('btnSwapGraphs')?.addEventListener('click', () => swapGraphPreset());
 
@@ -2488,7 +2972,10 @@ function updateKeyUi() {
   const hasKey = Boolean(state.apiKey && state.apiKey.trim());
   const hasMesa = Boolean(state.mesaBase && state.mesaToken);
   if (openKeyBtn) {
-    openKeyBtn.textContent = hasKey ? 'API Key · Live' : (hasMesa ? 'API Key · Mesa' : 'API Key · Demo');
+    const compact = isMobileViewport();
+    openKeyBtn.textContent = hasKey
+      ? (compact ? 'Key · Live' : 'API Key · Live')
+      : (hasMesa ? (compact ? 'Key · Mesa' : 'API Key · Mesa') : (compact ? 'Key · Demo' : 'API Key · Demo'));
     openKeyBtn.classList.toggle('is-configured', hasKey || hasMesa);
   }
   if (keyStatusMsg) {
@@ -2971,13 +3458,13 @@ function startBrowserSpeechFallback() {
 const LIVE_UI_TOOL_DECLS = [
   {
     name: 'set_telemetry_chart',
-    description: 'Switch, customize, or expand the telemetry chart stage. Supports named charts from the library: "phoenix", "diagnostic", "bar", "line", "scatter", "splom", "pie", "box", "heatmap", "surface", or "toggle".',
+    description: 'Switch, customize, or expand the telemetry chart stage. Supports named charts from the library: "phoenix", "diagnostic", "bar", "line", "scatter", "pie", "box", "heatmap", "surface", or "toggle".',
     parameters: {
       type: 'OBJECT',
       properties: {
         preset: {
           type: 'STRING',
-          description: 'Chart or preset name: "phoenix", "diagnostic", "bar", "line", "scatter", "splom", "pie", "box", "heatmap", "surface", or "toggle".',
+          description: 'Chart or preset name: "phoenix", "diagnostic", "bar", "line", "scatter", "pie", "box", "heatmap", "surface", or "toggle".',
         },
         subject: { type: 'STRING', description: 'Optional topic title, e.g. "Phoenix Sales".' },
         interactive: { type: 'BOOLEAN', description: 'Set true to switch the left rail to interactive Live Plotly mode (lazy-loads plotly.js-dist-min).' },
@@ -3001,6 +3488,20 @@ const LIVE_UI_TOOL_DECLS = [
         },
       },
       required: ['preset'],
+    },
+  },
+  {
+    name: 'open_office_report',
+    description: 'Open, close, or toggle the desktop In-Office Report slide-in panel when the user asks to see or hide their in-office report.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        action: {
+          type: 'STRING',
+          description: '"open", "close", or "toggle".',
+        },
+      },
+      required: ['action'],
     },
   },
 ];
@@ -3063,6 +3564,13 @@ async function handleLiveMcpToolCall(toolCall) {
   const calls = toolCall?.functionCalls || [];
   const responses = [];
   for (const call of calls) {
+    if (call.name === 'open_office_report') {
+      const act = String(call.args?.action || 'open').toLowerCase();
+      const openState = toggleOfficeReport(act === 'close' ? false : (act === 'toggle' ? undefined : true));
+      responses.push({ id: call.id, name: call.name, response: { result: { ok: true, open: openState } } });
+      continue;
+    }
+
     if (call.name === 'set_telemetry_chart') {
       const args = call.args || {};
       const out = await setStageChart({
@@ -3187,7 +3695,7 @@ async function connectGeminiLive() {
         : {}),
       systemInstruction: isTranscribe
         ? "Transcribe user speech verbatim. Domain terms include: Allianz, Allianz Essential Income 7, Allianz Accumulation Advantage, Symbio R454B, J14, 24VAC. Do not converse; reply with a single brief 'OK'."
-        : "You are Sphere, a fast field-ops assistant. Reply in 1 to 2 crisp, action-oriented sentences (under 35 words). Lead immediately with the exact figure, terminal, rule, or next action. Never use preamble, greetings, filler, or repeat the question. If info is missing or unverified, state it in one clause and name the next check. Query kb_search first when tools are available. Call set_telemetry_chart whenever the user asks for a chart by name or topic (presets: 'phoenix', 'diagnostic', 'bar', 'line', 'scatter', 'splom', 'pie', 'box', 'heatmap', 'surface', 'toggle'; pass subject e.g. 'Phoenix Sales', interactive:true for Live Plotly/3D, expand:true to open the wide modal).",
+        : "You are Sphere, a fast field-ops assistant. Reply in 1 to 2 crisp, action-oriented sentences (under 35 words). Lead immediately with the exact figure, terminal, rule, or next action. Never use preamble, greetings, filler, or repeat the question. If info is missing or unverified, state it in one clause and name the next check. Query kb_search first when tools are available. Call set_telemetry_chart whenever the user asks for a chart by name or topic (presets: 'phoenix', 'diagnostic', 'bar', 'line', 'scatter', 'pie', 'box', 'heatmap', 'surface', 'toggle'; pass subject e.g. 'Phoenix Sales', interactive:true for Live Plotly/3D, expand:true to open the wide modal). Call open_office_report when the user asks to show or hide their in-office report.",
     };
 
     state.liveUserTurn = '';
@@ -3406,9 +3914,21 @@ async function runQuery(rawPrompt) {
   const isScan = state.voiceMode === 'scan' && Boolean(state.activeScanDoc);
   if ((!prompt && !isScan) || state.busy) return;
 
+  const officeAction = matchOfficeReportPhrase(prompt);
+  if (officeAction) {
+    if (isPhoneViewport()) {
+      setToast('<strong>In-Office Report</strong> is desktop-only.');
+    } else {
+      const isOpen = toggleOfficeReport(officeAction === 'open');
+      setToast(isOpen ? 'Opened <strong>In-Office Report</strong>.' : 'Closed <strong>In-Office Report</strong>.');
+    }
+    setTimeline('4. Ready', true);
+    return;
+  }
+
   const stageCmd = parseStageCommand(prompt);
   if (stageCmd) {
-    await setStageChart(stageCmd);
+    await setStageChart({ ...stageCmd, autoFocusTab: true });
   }
 
   const isMesaConnected = Boolean(state.mesaBase && state.mesaToken);
@@ -3519,6 +4039,10 @@ voidCommandForm?.addEventListener('submit', (e) => {
     voiceStatusLabel.textContent = 'VTT Live · 16 kHz';
   }
   if (state.voiceMode === 'live' && state.micActive && state.liveSession && q) {
+    const officeAction = matchOfficeReportPhrase(q);
+    if (officeAction && !isPhoneViewport()) {
+      toggleOfficeReport(officeAction === 'open');
+    }
     const stageCmd = parseStageCommand(q);
     if (stageCmd) setStageChart(stageCmd);
     try {
@@ -3665,6 +4189,92 @@ viewerDialog?.addEventListener('close', () => {
 for (const btn of document.querySelectorAll('[data-close-dialog]')) {
   btn.addEventListener('click', () => document.getElementById(btn.getAttribute('data-close-dialog'))?.close());
 }
+
+function isMobileViewport() {
+  return window.matchMedia('(max-width: 900px)').matches;
+}
+
+function setMobileTab(tab) {
+  const valid = ['sphere', 'charts', 'docs', 'sim'].includes(tab) ? tab : 'sphere';
+  document.body.setAttribute('data-mobile-tab', valid);
+  for (const btn of document.querySelectorAll('.mobile-tab-btn')) {
+    btn.setAttribute('aria-selected', String(btn.getAttribute('data-mobile-tab') === valid));
+  }
+  if (valid === 'docs') {
+    tabCards?.setAttribute('aria-pressed', 'true');
+    tabDoc?.setAttribute('aria-pressed', 'false');
+    if (drawerIndexList) drawerIndexList.hidden = false;
+    if (drawerDocFrame) drawerDocFrame.hidden = true;
+  } else if (valid === 'sim') {
+    tabDoc?.setAttribute('aria-pressed', 'true');
+    tabCards?.setAttribute('aria-pressed', 'false');
+    if (drawerIndexList) drawerIndexList.hidden = true;
+    if (drawerDocFrame) drawerDocFrame.hidden = false;
+  } else if (valid === 'charts' && stageState.plotlyMode && window.Plotly) {
+    requestAnimationFrame(() => {
+      if (plotlyMiniTop && !plotlyMiniTop.hidden) window.Plotly.Plots.resize(plotlyMiniTop);
+      if (plotlyMiniBottom && !plotlyMiniBottom.hidden) window.Plotly.Plots.resize(plotlyMiniBottom);
+    });
+  }
+}
+window.setMobileTab = setMobileTab;
+
+document.getElementById('mobileTabBar')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-mobile-tab]');
+  if (!btn) return;
+  setMobileTab(btn.getAttribute('data-mobile-tab'));
+});
+
+if (window.visualViewport) {
+  const syncKeyboardState = () => {
+    const keyboardOpen = isMobileViewport() && (window.innerHeight - window.visualViewport.height > 120);
+    document.body.classList.toggle('is-keyboard-open', keyboardOpen);
+  };
+  window.visualViewport.addEventListener('resize', syncKeyboardState);
+}
+
+const officeEggPanel = document.getElementById('officeEggPanel');
+const officeEggBackdrop = document.getElementById('officeEggBackdrop');
+const officeReportFrame = document.getElementById('officeReportFrame');
+
+function matchOfficeReportPhrase(text) {
+  const q = String(text || '').trim();
+  if (!q) return null;
+  if (!/\b(?:in[\s-]*office|office)\s+report\b/i.test(q)) return null;
+  if (/\b(close|hide|dismiss|exit)\b/i.test(q)) return 'close';
+  return 'open';
+}
+
+function isPhoneViewport() {
+  return window.matchMedia('(max-width: 640px)').matches;
+}
+
+function toggleOfficeReport(forceOpen) {
+  if (isPhoneViewport() || !officeEggPanel || !officeEggBackdrop) return false;
+  const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !officeEggPanel.classList.contains('is-open');
+  if (nextOpen && officeReportFrame && !officeReportFrame.getAttribute('src')) {
+    officeReportFrame.setAttribute('src', officeReportFrame.getAttribute('data-src') || '');
+  }
+  officeEggPanel.classList.toggle('is-open', nextOpen);
+  officeEggBackdrop.classList.toggle('is-open', nextOpen);
+  officeEggPanel.setAttribute('aria-hidden', String(!nextOpen));
+  officeEggBackdrop.setAttribute('aria-hidden', String(!nextOpen));
+  return nextOpen;
+}
+window.toggleOfficeReport = toggleOfficeReport;
+
+document.getElementById('btnCloseOfficeEgg')?.addEventListener('click', () => toggleOfficeReport(false));
+officeEggBackdrop?.addEventListener('click', () => toggleOfficeReport(false));
+document.querySelector('.brandmark')?.addEventListener('dblclick', () => toggleOfficeReport());
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && officeEggPanel?.classList.contains('is-open')) {
+    toggleOfficeReport(false);
+  } else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'o') {
+    e.preventDefault();
+    toggleOfficeReport();
+  }
+});
 
 /* ---- 10. Boot ---- */
 updateMesaLoginUi();
