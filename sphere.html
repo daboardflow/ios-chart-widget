@@ -372,6 +372,7 @@ html, body {
 }
 
 .voice-start-btn {
+  --voice-lvl: 0;
   appearance: none;
   background: rgba(6, 6, 7, 0.72);
   backdrop-filter: blur(14px);
@@ -386,7 +387,8 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: background 140ms ease, color 140ms ease;
+  box-shadow: 0 0 calc(var(--voice-lvl) * 18px) rgba(234, 255, 84, calc(var(--voice-lvl) * 0.65));
+  transition: background 140ms ease, color 140ms ease, box-shadow 80ms linear;
 }
 
 .voice-start-btn:hover,
@@ -1274,6 +1276,15 @@ const state = {
   lastAnswerText: '',
   viewerItem: null,
   viewerObjectUrl: null,
+  vttBaseText: '',
+  vttUtterance: '',
+  vttAutoSubmitTimer: null,
+  vttSubmitAt: 0,
+  liveUserTurn: '',
+  liveReplyBuffer: '',
+  liveHasOutputTranscript: false,
+  micRms: 0,
+  aiRms: 0,
 };
 
 function normalizeMesaURL(value) {
@@ -1363,13 +1374,14 @@ function setTimeline(text, done = false) {
   timelineStatus.classList.toggle('active', !done);
 }
 
-function postGalaxyVoice(level, active) {
+function postGalaxyVoice(level, active, speaker = 'user') {
   try {
     galaxyFrame?.contentWindow?.postMessage({
       type: 'voice-level',
-      level,
+      level: Number(Math.max(0, Math.min(1, level || 0)).toFixed(3)),
       mode: state.voiceMode,
-      active,
+      active: Boolean(active),
+      speaker,
     }, '*');
   } catch {}
 }
@@ -1566,15 +1578,162 @@ async function openDocumentPreview(item) {
   viewerBody.appendChild(pre);
 }
 
-/* ---- 6. Audio Capture + Live Gemini Voice / VTT Engine ---- */
-let micStream = null, inCtx = null, inSource = null, workletNode = null, scriptProcessor = null;
-let outCtx = null, nextStartTime = 0, workletUrl = null;
+/* ---- 6. Audio Capture + Dual-Source RMS + Live Gemini Voice / VTT Engine ---- */
+const VTT_AUTO_SUBMIT_MS = 2000;
+const VTT_SPEECH_HOLD_LEVEL = 0.14;
+
+let micStream = null, inCtx = null, inSource = null, inAnalyser = null, inTimeData = null;
+let workletNode = null, scriptProcessor = null;
+let outCtx = null, outAnalyser = null, outTimeData = null, nextStartTime = 0, workletUrl = null;
+let voiceMeterRaf = 0, lastGalaxyPostMs = 0, lastCountdownSec = -1;
 const activeSources = new Set();
+
+function mergeTranscriptChunk(current, rawChunk) {
+  if (typeof rawChunk !== 'string' || !rawChunk) return current;
+  if (!current) return rawChunk.replace(/^\s+/, '');
+  return (current + rawChunk).replace(/[ \t]{2,}/g, ' ');
+}
+
+function syncVttInputBox() {
+  const base = state.vttBaseText.trimEnd();
+  const utt = state.vttUtterance.trimStart();
+  const combined = base && utt ? `${base} ${utt}` : (base || utt);
+  if (voidQueryInput) voidQueryInput.value = combined;
+  return combined;
+}
+
+function clearVttAutoSubmit() {
+  if (state.vttAutoSubmitTimer) {
+    clearTimeout(state.vttAutoSubmitTimer);
+    state.vttAutoSubmitTimer = null;
+  }
+  state.vttSubmitAt = 0;
+  lastCountdownSec = -1;
+}
+
+function resetVttBuffers() {
+  clearVttAutoSubmit();
+  state.vttBaseText = '';
+  state.vttUtterance = '';
+}
+
+function commitVttUtterance() {
+  const combined = syncVttInputBox().trim();
+  state.vttBaseText = combined;
+  state.vttUtterance = '';
+}
+
+function fireVttAutoSubmit() {
+  state.vttAutoSubmitTimer = null;
+  if (!state.micActive || state.voiceMode !== 'vtt') {
+    state.vttSubmitAt = 0;
+    return;
+  }
+  const remaining = state.vttSubmitAt - Date.now();
+  if (remaining > 60) {
+    state.vttAutoSubmitTimer = setTimeout(fireVttAutoSubmit, remaining);
+    return;
+  }
+  if (state.busy) {
+    state.vttSubmitAt = Date.now() + 400;
+    state.vttAutoSubmitTimer = setTimeout(fireVttAutoSubmit, 400);
+    return;
+  }
+  const q = (voidQueryInput?.value || '').trim();
+  clearVttAutoSubmit();
+  if (!q) return;
+  if (voidQueryInput) voidQueryInput.value = '';
+  resetVttBuffers();
+  if (voiceStatusLabel) voiceStatusLabel.textContent = 'VTT Live · 16 kHz';
+  runQuery(q);
+}
+
+function scheduleVttAutoSubmit() {
+  if (!state.micActive || state.voiceMode !== 'vtt') return;
+  const q = (voidQueryInput?.value || '').trim();
+  if (!q) { clearVttAutoSubmit(); return; }
+  state.vttSubmitAt = Date.now() + VTT_AUTO_SUBMIT_MS;
+  if (state.vttAutoSubmitTimer) clearTimeout(state.vttAutoSubmitTimer);
+  state.vttAutoSubmitTimer = setTimeout(fireVttAutoSubmit, VTT_AUTO_SUBMIT_MS);
+  lastCountdownSec = -1;
+}
+
+function computeAnalyserLevel(analyser, buf, noiseFloor = 0.015, gain = 4.2) {
+  if (!analyser || !buf) return 0;
+  analyser.getByteTimeDomainData(buf);
+  let sumSq = 0;
+  for (let i = 0; i < buf.length; i++) {
+    const v = (buf[i] - 128) / 128;
+    sumSq += v * v;
+  }
+  const rms = Math.sqrt(sumSq / buf.length);
+  if (rms <= noiseFloor) return 0;
+  const norm = Math.min(1, (rms - noiseFloor) * gain);
+  return Math.pow(norm, 0.72);
+}
+
+function voiceMeterTick(now) {
+  const micLive = Boolean(state.micActive && inAnalyser);
+  const aiLive = Boolean(activeSources.size > 0 && outAnalyser);
+  const rawMic = micLive ? computeAnalyserLevel(inAnalyser, inTimeData, 0.018, 4.5) : 0;
+  const rawAi = aiLive ? computeAnalyserLevel(outAnalyser, outTimeData, 0.01, 3.8) : 0;
+
+  state.micRms += (rawMic - state.micRms) * (rawMic > state.micRms ? 0.38 : 0.14);
+  state.aiRms += (rawAi - state.aiRms) * (rawAi > state.aiRms ? 0.42 : 0.16);
+  if (state.micRms < 0.004) state.micRms = 0;
+  if (state.aiRms < 0.004) state.aiRms = 0;
+
+  const level = Math.max(state.micRms, state.aiRms);
+  const active = micLive || aiLive;
+  const speaker = state.aiRms > state.micRms + 0.03 ? 'ai' : 'user';
+
+  if (voiceStartBtn) {
+    voiceStartBtn.style.setProperty('--voice-lvl', active ? level.toFixed(3) : '0');
+  }
+
+  // While VTT has pending text, hold auto-submit if active speech is still detected
+  if (state.voiceMode === 'vtt' && state.micActive && state.vttSubmitAt > 0) {
+    const ts = Date.now();
+    if (rawMic >= VTT_SPEECH_HOLD_LEVEL) {
+      state.vttSubmitAt = ts + VTT_AUTO_SUBMIT_MS;
+    }
+    const secLeft = Math.max(1, Math.ceil((state.vttSubmitAt - ts) / 1000));
+    if (secLeft !== lastCountdownSec && voiceStatusLabel) {
+      lastCountdownSec = secLeft;
+      voiceStatusLabel.textContent = `VTT · Sending in ${secLeft}s`;
+    }
+  }
+
+  if (now - lastGalaxyPostMs >= 33) {
+    lastGalaxyPostMs = now;
+    postGalaxyVoice(level, active, active ? speaker : 'idle');
+  }
+
+  if (active || level > 0.005) {
+    voiceMeterRaf = requestAnimationFrame(voiceMeterTick);
+  } else {
+    voiceMeterRaf = 0;
+    postGalaxyVoice(0, false, 'idle');
+    if (voiceStartBtn) voiceStartBtn.style.setProperty('--voice-lvl', '0');
+  }
+}
+
+function ensureVoiceMeterLoop() {
+  if (!voiceMeterRaf) {
+    lastGalaxyPostMs = 0;
+    voiceMeterRaf = requestAnimationFrame(voiceMeterTick);
+  }
+}
 
 function ensureOutputCtx() {
   if (!outCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     outCtx = new AC({ sampleRate: 24000 });
+    outAnalyser = outCtx.createAnalyser();
+    outAnalyser.fftSize = 256;
+    outAnalyser.smoothingTimeConstant = 0.45;
+    outTimeData = new Uint8Array(outAnalyser.fftSize);
+    outAnalyser.connect(outCtx.destination);
   }
   if (outCtx.state === 'suspended') outCtx.resume().catch(() => {});
   return outCtx;
@@ -1592,12 +1751,13 @@ function pushAudio24k(base64Pcm) {
   for (let i = 0; i < sampleCount; i++) channel[i] = view.getInt16(i * 2, true) / 32768;
   const src = ctx.createBufferSource();
   src.buffer = buffer;
-  src.connect(ctx.destination);
+  src.connect(outAnalyser || ctx.destination);
   const now = ctx.currentTime;
   if (nextStartTime < now + 0.01) nextStartTime = now + 0.025;
   src.start(nextStartTime);
   nextStartTime += buffer.duration;
   activeSources.add(src);
+  ensureVoiceMeterLoop();
   src.onended = () => activeSources.delete(src);
 }
 
@@ -1620,6 +1780,12 @@ async function startMicCapture() {
     inCtx = new AC();
     if (inCtx.state === 'suspended') await inCtx.resume();
     inSource = inCtx.createMediaStreamSource(micStream);
+
+    inAnalyser = inCtx.createAnalyser();
+    inAnalyser.fftSize = 256;
+    inAnalyser.smoothingTimeConstant = 0.5;
+    inTimeData = new Uint8Array(inAnalyser.fftSize);
+    inSource.connect(inAnalyser);
 
     const silentSink = inCtx.createGain();
     silentSink.gain.value = 0;
@@ -1664,12 +1830,16 @@ async function startMicCapture() {
 function stopMicCapture() {
   try { workletNode?.disconnect(); } catch {}
   try { scriptProcessor?.disconnect(); } catch {}
+  try { inAnalyser?.disconnect(); } catch {}
   try { inSource?.disconnect(); } catch {}
   if (micStream) { for (const t of micStream.getTracks()) t.stop(); micStream = null; }
   if (inCtx) { inCtx.close().catch(() => {}); inCtx = null; }
   if (workletUrl) { URL.revokeObjectURL(workletUrl); workletUrl = null; }
   workletNode = null;
   scriptProcessor = null;
+  inAnalyser = null;
+  inTimeData = null;
+  inSource = null;
 }
 
 function startBrowserSpeechFallback() {
@@ -1682,14 +1852,34 @@ function startBrowserSpeechFallback() {
     rec.lang = 'en-US';
     rec.onresult = (ev) => {
       let finalSeg = '';
+      let interimSeg = '';
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
-        if (ev.results[i].isFinal) finalSeg += ev.results[i][0].transcript;
+        const seg = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) finalSeg += seg;
+        else interimSeg += seg;
       }
-      if (finalSeg) {
+      if (state.voiceMode === 'vtt') {
+        if (finalSeg) {
+          state.vttUtterance = finalSeg;
+          commitVttUtterance();
+          state.lastTranscript = state.vttBaseText;
+          if (interimSeg) {
+            state.vttUtterance = interimSeg;
+            syncVttInputBox();
+          }
+          scheduleVttAutoSubmit();
+        } else if (interimSeg) {
+          state.vttUtterance = interimSeg;
+          syncVttInputBox();
+          scheduleVttAutoSubmit();
+        }
+      } else if (finalSeg) {
         const clean = finalSeg.trim();
-        state.lastTranscript = clean;
-        voidQueryInput.value = (voidQueryInput.value ? voidQueryInput.value + ' ' : '') + clean;
-        if (state.voiceMode === 'live' && clean.length > 3) runQuery(clean);
+        if (clean.length > 2) {
+          state.lastTranscript = clean;
+          setToast(`<strong>Voice:</strong> ${escapeHtml(clean)}`);
+          runQuery(clean);
+        }
       }
     };
     rec.onend = () => { if (state.micActive && state.speechRec === rec) { try { rec.start(); } catch {} } };
@@ -1772,13 +1962,13 @@ async function handleLiveMcpToolCall(toolCall) {
           ok: true,
           generation: payload.generation,
           low_confidence_warning: payload.low_confidence_warning,
-          results: payload.results.slice(0, 4).map((r) => ({
+          results: payload.results.slice(0, 3).map((r) => ({
             card_id: r.card_id,
             title: r.title,
             confidence: r.confidence,
             is_placeholder: r.is_placeholder,
             gist: r.gist,
-            text: (r.text || '').slice(0, 360),
+            text: (r.text || '').slice(0, 260),
             source_locators: r.source_locators,
           })),
         };
@@ -1840,9 +2030,19 @@ async function connectGeminiLive() {
     const config = {
       responseModalities: [Modality.AUDIO],
       inputAudioTranscription: {},
-      outputAudioTranscription: {},
+      ...(isTranscribe ? {} : { outputAudioTranscription: {} }),
+      contextWindowCompression: isTranscribe
+        ? { triggerTokens: '4000', slidingWindow: { targetTokens: '1500' } }
+        : { triggerTokens: '12000', slidingWindow: { targetTokens: '6000' } },
+      realtimeInputConfig: {
+        automaticActivityDetection: {
+          disabled: false,
+          endOfSpeechSensitivity: isTranscribe ? 'END_SENSITIVITY_LOW' : 'END_SENSITIVITY_HIGH',
+          silenceDurationMs: isTranscribe ? 900 : 500,
+        },
+      },
       generationConfig: {
-        maxOutputTokens: 450,
+        maxOutputTokens: isTranscribe ? 16 : 180,
         thinkingConfig: { thinkingBudget: 0 },
       },
       speechConfig: {
@@ -1850,11 +2050,16 @@ async function connectGeminiLive() {
       },
       ...(isMesaConnected && !isTranscribe ? { tools: LIVE_MCP_TOOLS } : {}),
       systemInstruction: isTranscribe
-        ? "Transcribe user speech accurately. Domain terms include: Allianz, Allianz Essential Income 7, Allianz Accumulation Advantage, Symbio R454B, J14, 24VAC. Output only a brief 'OK'."
-        : "You are Sphere. Speak only the final answer in 1 to 3 concise sentences (under 45 words), leading with the exact figure, terminal, or rule. Always query kb_search first if tools are available.",
+        ? "Transcribe user speech verbatim. Domain terms include: Allianz, Allianz Essential Income 7, Allianz Accumulation Advantage, Symbio R454B, J14, 24VAC. Do not converse; reply with a single brief 'OK'."
+        : "You are Sphere, a fast field-ops assistant. Reply in 1 to 2 crisp, action-oriented sentences (under 35 words). Lead immediately with the exact figure, terminal, rule, or next action. Never use preamble, greetings, filler, or repeat the question. If info is missing or unverified, state it in one clause and name the next check. Query kb_search first when tools are available.",
     };
 
-    let liveReplyBuffer = '';
+    state.liveUserTurn = '';
+    state.liveReplyBuffer = '';
+    state.liveHasOutputTranscript = false;
+    state.vttBaseText = (voidQueryInput?.value || '').trim();
+    state.vttUtterance = '';
+
     state.liveSession = await liveAi.live.connect({
       model,
       config,
@@ -1869,48 +2074,70 @@ async function connectGeminiLive() {
 
           if (sc.interrupted) {
             interruptAudio();
-            voiceStatusLabel.textContent = 'Listening · Interrupted';
+            state.liveReplyBuffer = '';
+            state.liveHasOutputTranscript = false;
+            if (!isTranscribe) voiceStatusLabel.textContent = 'Listening · Interrupted';
           }
 
           if (sc.inputTranscription?.text) {
-            const txt = sc.inputTranscription.text.trim();
-            if (txt) {
-              state.lastTranscript = txt;
-              if (isTranscribe) {
-                voidQueryInput.value = (voidQueryInput.value ? voidQueryInput.value + ' ' : '') + txt;
-              } else {
+            const raw = sc.inputTranscription.text;
+            if (isTranscribe) {
+              state.vttUtterance = mergeTranscriptChunk(state.vttUtterance, raw);
+              const full = syncVttInputBox();
+              if (full.trim()) {
+                state.lastTranscript = full.trim();
+                scheduleVttAutoSubmit();
+              }
+            } else {
+              state.liveUserTurn = mergeTranscriptChunk(state.liveUserTurn, raw);
+              const clean = state.liveUserTurn.trim();
+              if (clean) {
+                state.lastTranscript = clean;
                 setTimeline('4. Voice Query…', false);
-                setToast(`<strong>Voice:</strong> ${escapeHtml(txt)}`);
+                setToast(`<strong>Voice:</strong> ${escapeHtml(clean)}`);
               }
             }
           }
 
-          if (sc.outputTranscription?.text) {
-            liveReplyBuffer += sc.outputTranscription.text;
-            setToast(escapeHtml(liveReplyBuffer));
-          }
-
-          for (const part of sc.modelTurn?.parts || []) {
-            if (!isTranscribe && part.inlineData?.data) {
-              voiceStatusLabel.textContent = 'Speaking · 24 kHz PCM';
-              pushAudio24k(part.inlineData.data);
+          // In VTT mode, discard all model output (audio, text, outputTranscription) so "OK" never leaks
+          if (!isTranscribe) {
+            if (sc.outputTranscription?.text) {
+              state.liveUserTurn = '';
+              if (!state.liveHasOutputTranscript) {
+                state.liveReplyBuffer = '';
+                state.liveHasOutputTranscript = true;
+              }
+              state.liveReplyBuffer = mergeTranscriptChunk(state.liveReplyBuffer, sc.outputTranscription.text);
+              setToast(escapeHtml(state.liveReplyBuffer));
             }
-            if (part.text) {
-              if (isTranscribe) {
-                voidQueryInput.value = (voidQueryInput.value ? voidQueryInput.value + ' ' : '') + part.text.trim();
-              } else {
-                liveReplyBuffer += part.text;
-                setToast(escapeHtml(liveReplyBuffer));
+
+            for (const part of sc.modelTurn?.parts || []) {
+              if (part.inlineData?.data) {
+                state.liveUserTurn = '';
+                voiceStatusLabel.textContent = 'Speaking · 24 kHz PCM';
+                pushAudio24k(part.inlineData.data);
+              }
+              if (part.text && !part.thought && !state.liveHasOutputTranscript) {
+                state.liveUserTurn = '';
+                state.liveReplyBuffer = mergeTranscriptChunk(state.liveReplyBuffer, part.text);
+                setToast(escapeHtml(state.liveReplyBuffer));
               }
             }
           }
 
           if (sc.turnComplete) {
-            if (liveReplyBuffer) state.lastAnswerText = liveReplyBuffer;
-            liveReplyBuffer = '';
-            setTimeline('4. Ready', true);
-            if (state.micActive) {
-              voiceStatusLabel.textContent = isTranscribe ? 'VTT Live · 16 kHz' : `Live (${state.voiceName}) · Listening`;
+            if (isTranscribe) {
+              commitVttUtterance();
+              if (state.vttBaseText) scheduleVttAutoSubmit();
+            } else {
+              if (state.liveReplyBuffer) state.lastAnswerText = state.liveReplyBuffer;
+              state.liveReplyBuffer = '';
+              state.liveUserTurn = '';
+              state.liveHasOutputTranscript = false;
+              setTimeline('4. Ready', true);
+              if (state.micActive) {
+                voiceStatusLabel.textContent = `Live (${state.voiceName}) · Listening`;
+              }
             }
           }
         },
@@ -1936,11 +2163,20 @@ function syncVoiceButtons() {
   });
   voiceStartBtn?.setAttribute('aria-pressed', String(state.micActive));
   if (voiceStartLabel) voiceStartLabel.textContent = state.micActive ? 'Stop' : 'Start';
-  postGalaxyVoice(state.micActive ? 0.72 : 0, state.micActive);
+  if (state.micActive) {
+    ensureVoiceMeterLoop();
+  } else if (activeSources.size === 0) {
+    postGalaxyVoice(0, false, 'idle');
+    if (voiceStartBtn) voiceStartBtn.style.setProperty('--voice-lvl', '0');
+  }
 }
 
 async function stopVoiceSession() {
   state.micActive = false;
+  clearVttAutoSubmit();
+  state.liveUserTurn = '';
+  state.liveReplyBuffer = '';
+  state.liveHasOutputTranscript = false;
   stopMicCapture();
   interruptAudio();
   if (state.speechRec) { try { state.speechRec.stop(); } catch {} state.speechRec = null; }
@@ -1957,6 +2193,8 @@ async function startVoiceSession() {
   const ok = await startMicCapture();
   if (!ok) return;
   state.micActive = true;
+  state.vttBaseText = (voidQueryInput?.value || '').trim();
+  state.vttUtterance = '';
   syncVoiceButtons();
   await connectGeminiLive();
 }
@@ -2049,7 +2287,7 @@ async function runQuery(rawPrompt) {
 
   try {
     if (isScan && state.activeScanDoc) {
-      const scanPrompt = prompt || 'Inspect this image closely, zoom into key labels or details, and summarize what you see.';
+      const scanPrompt = prompt || 'Identify key labels, readings, or faults in this image and state the immediate next action in 2 concise sentences.';
       setToast(`Running Visual Thinking on <strong>${escapeHtml(state.activeScanDoc.title)}</strong>…`);
       const res = await mesaPost('api/visual-think', {
         prompt: scanPrompt,
@@ -2101,7 +2339,8 @@ async function runQuery(rawPrompt) {
 
     const res = await mesaPost('api/analyze', {
       prompt:
-        `Answer directly and concisely.\n${lowConfNote}\n` +
+        `Respond in 1 to 2 crisp, action-oriented sentences (under 40 words unless a list is explicitly requested). ` +
+        `Lead with the exact figure, terminal, rule, or immediate next action. No preamble, filler, or restating the question.\n${lowConfNote}\n` +
         `Verified/Draft KB Matches:\n${kbContext || '(none)'}\n\n` +
         `Mesa & Attached Files:\n${docContext || '(none)'}\n\nQuestion: ${prompt}`,
       docs: [],
@@ -2119,11 +2358,36 @@ async function runQuery(rawPrompt) {
   }
 }
 
+voidQueryInput?.addEventListener('input', () => {
+  if (state.voiceMode === 'vtt' && state.micActive) {
+    clearVttAutoSubmit();
+    state.vttBaseText = voidQueryInput.value;
+    state.vttUtterance = '';
+    if (voiceStatusLabel) voiceStatusLabel.textContent = 'VTT Live · Editing';
+  }
+});
+
 voidCommandForm?.addEventListener('submit', (e) => {
   e.preventDefault();
+  clearVttAutoSubmit();
   const q = voidQueryInput.value.trim();
   if (!q && !(state.voiceMode === 'scan' && state.activeScanDoc)) return;
   voidQueryInput.value = '';
+  resetVttBuffers();
+  if (state.voiceMode === 'vtt' && state.micActive && voiceStatusLabel) {
+    voiceStatusLabel.textContent = 'VTT Live · 16 kHz';
+  }
+  if (state.voiceMode === 'live' && state.micActive && state.liveSession && q) {
+    try {
+      setTimeline('4. Live Query…', false);
+      setToast(`<strong>Query:</strong> ${escapeHtml(q)}`);
+      state.liveSession.sendClientContent({
+        turns: [{ role: 'user', parts: [{ text: q }] }],
+        turnComplete: true,
+      });
+      return;
+    } catch {}
+  }
   runQuery(q);
 });
 
