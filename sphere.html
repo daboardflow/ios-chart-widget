@@ -1463,7 +1463,7 @@ dialog.mesa-dialog::backdrop { background: rgba(3, 3, 5, 0.78); }
   <div class="drawer-body is-frame" id="drawerDocFrame" hidden>
     <iframe
       id="diagnosticSimFrame"
-      src="https://diagnostic-sim-two.vercel.app"
+      src="https://diagnostic-sim-two.vercel.app/?embed=sphere"
       style="width:100%;height:100%;border:0"
       loading="lazy"
       title="Diagnostic Core Multi-Modal Simulator">
@@ -3017,6 +3017,69 @@ async function mesaPost(route, payload = {}, signal) {
   return data;
 }
 
+const MESA_STOP_WORDS = new Set([
+  'a', 'an', 'the', 'is', 'are', 'was', 'were', 'be', 'been', 'to', 'of', 'in', 'on', 'at', 'for', 'from', 'with',
+  'by', 'about', 'as', 'into', 'like', 'through', 'after', 'over', 'between', 'out', 'against', 'during', 'without',
+  'and', 'or', 'but', 'if', 'then', 'so', 'than', 'that', 'this', 'these', 'those', 'it', 'its', 'my', 'your', 'our',
+  'me', 'you', 'we', 'i', 'can', 'could', 'would', 'should', 'do', 'does', 'did', 'have', 'has', 'had', 'what',
+  'where', 'when', 'how', 'why', 'which', 'who', 'show', 'find', 'get', 'pull', 'open', 'look', 'up', 'search',
+  'check', 'tell', 'give', 'please', 'any', 'some', 'all', 'files', 'file', 'doc', 'docs', 'document', 'documents'
+]);
+
+function mapMesaSearchItems(rawList) {
+  return (Array.isArray(rawList) ? rawList : []).map((f, idx) => ({
+    id: 'mesa-' + (f.file_id || f.id || idx),
+    mesaId: f.file_id || f.id || '',
+    title: f.filename || f.name || `File_${idx + 1}`,
+    folder: f.folder || '',
+    extension: (f.extension || (f.filename || f.name || '').split('.').pop() || '').replace(/^\./, ''),
+    mime: f.mime || '',
+    size: f.size || 0,
+    kind: 'mesa',
+    col: '#38BDF8',
+    meta: `MESA · ${(f.folder || 'RAW').toUpperCase()}`,
+  }));
+}
+
+async function searchMesaFilesSmart(rawQuery) {
+  if (!state.mesaBase || !state.mesaToken) return [];
+  const q = String(rawQuery || '').trim();
+  const trySearch = async (term) => {
+    const res = await mesaApi('api/search', { q: term }).then((r) => r.json()).catch(() => null);
+    return Array.isArray(res?.items) ? res.items : (Array.isArray(res?.results) ? res.results : []);
+  };
+
+  let raw = await trySearch(q);
+  if (raw.length === 0 && q) {
+    const keywords = q
+      .toLowerCase()
+      .replace(/[^a-z0-9\s\-_]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 1 && !MESA_STOP_WORDS.has(w));
+    if (keywords.length > 0) {
+      const reduced = keywords.join(' ');
+      if (reduced !== q.toLowerCase()) raw = await trySearch(reduced);
+      if (raw.length === 0 && keywords.length > 1) {
+        // Try longest/most specific keywords individually and merge unique matches
+        const byId = new Map();
+        const topTerms = [...keywords].sort((a, b) => b.length - a.length).slice(0, 3);
+        const batches = await Promise.all(topTerms.map((t) => trySearch(t)));
+        for (const list of batches) {
+          for (const item of list) {
+            const key = item.id || item.file_id || item.name || item.filename;
+            if (key && !byId.has(key)) byId.set(key, item);
+          }
+        }
+        raw = [...byId.values()];
+      }
+    }
+  }
+  const mapped = mapMesaSearchItems(raw);
+  state.mesaResults = mapped;
+  renderDrawerIndex();
+  return mapped;
+}
+
 async function refreshKbStatusAndInitialFiles() {
   if (!state.mesaBase || !state.mesaToken) return;
   try {
@@ -3592,6 +3655,8 @@ async function handleLiveMcpToolCall(toolCall) {
       if (call.name === 'kb_search' && payload?.results) {
         if (payload.generation) state.activeKbGeneration = payload.generation;
         state.kbResults = payload.results;
+        // Also fetch matching real Mesa files in parallel so Docs/Index stays populated during Live voice queries
+        const mesaHits = await searchMesaFilesSmart(call.args?.query || '').catch(() => []);
         payload = {
           ok: true,
           generation: payload.generation,
@@ -3605,23 +3670,15 @@ async function handleLiveMcpToolCall(toolCall) {
             text: (r.text || '').slice(0, 260),
             source_locators: r.source_locators,
           })),
+          mesa_files: mesaHits.slice(0, 5).map((f) => ({ file_id: f.mesaId, filename: f.title, folder: f.folder })),
         };
       } else if (call.name === 'search_mesa' && payload) {
         const list = payload.results || payload.items || [];
         if (Array.isArray(list) && list.length > 0) {
-          state.mesaResults = list.map((f, idx) => ({
-            id: 'mesa-' + (f.file_id || f.id || idx),
-            mesaId: f.file_id || f.id || '',
-            title: f.filename || f.name || `File_${idx + 1}`,
-            folder: f.folder || '',
-            extension: (f.extension || '').replace(/^\./, ''),
-            mime: f.mime || '',
-            size: f.size || 0,
-            kind: 'mesa',
-            col: '#38BDF8',
-            meta: `MESA · ${(f.folder || 'RAW').toUpperCase()}`,
-          }));
+          state.mesaResults = mapMesaSearchItems(list);
           renderDrawerIndex();
+        } else if (call.args?.query) {
+          await searchMesaFilesSmart(call.args.query).catch(() => []);
         }
       }
       responses.push({ id: call.id, name: call.name, response: { result: payload } });
@@ -3695,7 +3752,7 @@ async function connectGeminiLive() {
         : {}),
       systemInstruction: isTranscribe
         ? "Transcribe user speech verbatim. Domain terms include: Allianz, Allianz Essential Income 7, Allianz Accumulation Advantage, Symbio R454B, J14, 24VAC. Do not converse; reply with a single brief 'OK'."
-        : "You are Sphere, a fast field-ops assistant. Reply in 1 to 2 crisp, action-oriented sentences (under 35 words). Lead immediately with the exact figure, terminal, rule, or next action. Never use preamble, greetings, filler, or repeat the question. If info is missing or unverified, state it in one clause and name the next check. Query kb_search first when tools are available. Call set_telemetry_chart whenever the user asks for a chart by name or topic (presets: 'phoenix', 'diagnostic', 'bar', 'line', 'scatter', 'pie', 'box', 'heatmap', 'surface', 'toggle'; pass subject e.g. 'Phoenix Sales', interactive:true for Live Plotly/3D, expand:true to open the wide modal). Call open_office_report when the user asks to show or hide their in-office report.",
+        : "You are Sphere, a fast field-ops assistant. Reply in 1 to 2 crisp, action-oriented sentences (under 35 words). Lead immediately with the exact figure, terminal, rule, or next action. Never use preamble, greetings, filler, or repeat the question. If info is missing or unverified, state it in one clause and name the next check. Query kb_search first when tools are available, and mention matching mesa_files or call search_mesa when the user asks for a document, diagram, or file. Call set_telemetry_chart whenever the user asks for a chart by name or topic (presets: 'phoenix', 'diagnostic', 'bar', 'line', 'scatter', 'pie', 'box', 'heatmap', 'surface', 'toggle'; pass subject e.g. 'Phoenix Sales', interactive:true for Live Plotly/3D, expand:true to open the wide modal). Call open_office_report when the user asks to show or hide their in-office report.",
     };
 
     state.liveUserTurn = '';
@@ -3961,33 +4018,15 @@ async function runQuery(rawPrompt) {
       return;
     }
 
-    const [kbOut, mesaOut] = await Promise.all([
+    const [kbOut, mesaItems] = await Promise.all([
       mesaPost('api/mcp-tool', { name: 'kb_search', args: { query: prompt, limit: 6 } }).catch(() => null),
-      mesaApi('api/search', { q: prompt }).then((r) => r.json()).catch(() => ({ items: [] })),
+      searchMesaFilesSmart(prompt).catch(() => []),
     ]);
 
     const kbRes = kbOut?.result || null;
     if (kbRes?.generation) state.activeKbGeneration = kbRes.generation;
     const kbHits = Array.isArray(kbRes?.results) ? kbRes.results : [];
     state.kbResults = kbHits;
-
-    let mesaItems = [];
-    if (Array.isArray(mesaOut?.items)) {
-      mesaItems = mesaOut.items.map((f) => ({
-        id: 'mesa-' + f.id,
-        mesaId: f.id,
-        title: f.name,
-        folder: f.folder || '',
-        extension: f.extension || f.name.split('.').pop() || '',
-        mime: f.mime || '',
-        size: f.size || 0,
-        kind: 'mesa',
-        col: '#38BDF8',
-        meta: `MESA · ${(f.folder || 'RAW').toUpperCase()}`,
-      }));
-      state.mesaResults = mesaItems;
-    }
-    renderDrawerIndex();
 
     const kbContext = kbHits
       .map((r) => `[KB:${r.card_id} | conf=${r.confidence}${r.is_placeholder ? ' | PLACEHOLDER_UNVERIFIED' : ''}] ${r.title}: ${r.gist} — ${r.text}`)
